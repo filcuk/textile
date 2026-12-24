@@ -33,7 +33,26 @@ pageSizeOption.Validators.Add(result =>
     }
 });
 
-var serve = new Command("serve", "Start the emulator.") { portOption, dataOption, seedOption, pageSizeOption };
+var operationSecondsOption = new Option<double>("--operation-seconds")
+{
+    Description = "Emulated seconds a long-running operation takes. 0 finishes by the first poll.",
+};
+operationSecondsOption.Validators.Add(result =>
+{
+    if (result.GetValueOrDefault<double>() is not (>= 0 and <= 86400))
+    {
+        result.AddError("--operation-seconds must be between 0 and 86400.");
+    }
+});
+var synchronousOption = new Option<bool>("--synchronous")
+{
+    Description = "Answer definition calls directly (200/201) instead of with long-running operations (202).",
+};
+
+var serve = new Command("serve", "Start the emulator.")
+{
+    portOption, dataOption, seedOption, pageSizeOption, operationSecondsOption, synchronousOption,
+};
 serve.SetAction(async (parsed, cancellationToken) =>
 {
     var port = parsed.GetValue(portOption);
@@ -42,6 +61,8 @@ serve.SetAction(async (parsed, cancellationToken) =>
         DataPath = parsed.GetValue(dataOption),
         Seed = parsed.GetValue(seedOption),
         PageSize = parsed.GetValue(pageSizeOption),
+        OperationDuration = TimeSpan.FromSeconds(parsed.GetValue(operationSecondsOption)),
+        Synchronous = parsed.GetValue(synchronousOption),
     };
 
     WebApplication app;

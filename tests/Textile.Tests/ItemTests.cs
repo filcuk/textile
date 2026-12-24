@@ -88,7 +88,8 @@ public sealed class ItemTests() : ApiTestBase(new TextileOptions { PageSize = 2 
     [InlineData(400, "InvalidRequest", """{"displayName":"X","type":"Report"}""")]
     [InlineData(404, "FolderNotFound", """{"displayName":"X","type":"Notebook","folderId":"x"}""")]
     [InlineData(501, "TextileNotEmulated", """{"displayName":"X","type":"Lakehouse"}""")]
-    [InlineData(501, "TextileNotEmulated", """{"displayName":"X","type":"Notebook","definition":{"parts":[]}}""")]
+    [InlineData(400, "CorruptedPayload", """{"displayName":"X","type":"Notebook","definition":{"parts":[]}}""")]
+    [InlineData(501, "TextileNotEmulated", """{"displayName":"X","type":"Notebook","creationPayload":{"a":1}}""")]
     public async Task Creation_errors_are_explicit_and_create_nothing(int status, string code, string json)
     {
         var root = $"/v1/workspaces/{await CreateWorkspaceAsync()}";

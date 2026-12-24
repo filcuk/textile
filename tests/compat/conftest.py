@@ -11,7 +11,10 @@ from pathlib import Path
 
 import httpx
 import pytest
+from fabric_tools.cli import app
 from fabric_tools.client import FabricClient
+from fabric_tools.powerbi_client import PowerBiClient
+from typer.testing import CliRunner
 
 TEXTILE = Path(__file__).parents[2] / "src/Textile/bin/Debug/net10.0/textile.dll"
 STARTUP_SECONDS = 30
@@ -63,3 +66,27 @@ def fabric(textile: str) -> Iterator[FabricClient]:
         get_token=lambda: "fake", base_url=f"{textile}/v1", sleep=lambda _: None
     ) as client:
         yield client
+
+
+@pytest.fixture
+def cli(textile: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
+    """Runs the real fabric-tools CLI with every client it builds aimed at textile."""
+    for client, base in ((FabricClient, "/v1"), (PowerBiClient, "/v1.0/myorg")):
+        original = client.__init__
+        defaults = {"get_token": lambda: "fake", "base_url": textile + base, "sleep": lambda _: None}
+
+        def init(self, _original=original, _defaults=defaults, **kwargs) -> None:
+            _original(self, **{**_defaults, **kwargs})
+
+        monkeypatch.setattr(client, "__init__", init)
+    for name in ("AZURE_TENANT_ID", "AZURE_CLIENT_ID", "AZURE_CLIENT_SECRET", "FABRIC_TOOLS_READONLY"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("FABRIC_TOOLS_DISABLE_UPDATE_CHECK", "1")
+    monkeypatch.chdir(tmp_path)
+
+    def run(*args: str, expect: int = 0) -> str:
+        result = CliRunner().invoke(app, list(args))
+        assert result.exit_code == expect, f"{args}: exit {result.exit_code}\n{result.output}\n{result.exception!r}"
+        return result.output
+
+    return run

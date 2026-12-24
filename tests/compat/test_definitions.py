@@ -1,0 +1,152 @@
+"""Deploy, compare, overwrite, download and delete each kind through the fabric-tools CLI."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+from fabric_tools.client import FabricClient
+
+DEV = "10000000-0000-4000-8000-000000000001"
+TEST = "10000000-0000-4000-8000-000000000002"
+
+NOTEBOOK = {
+    "nbformat": 4,
+    "nbformat_minor": 5,
+    "metadata": {"language_info": {"name": "python"}},
+    "cells": [
+        {"cell_type": "code", "id": "a", "metadata": {}, "execution_count": None, "outputs": [], "source": ["x = 1"]}
+    ],
+}
+GIT_NOTEBOOK = "# Fabric notebook source\n\n# CELL ********************\n\nx = 1\n"
+
+
+def platform(kind: str) -> dict:
+    return {"metadata": {"type": kind, "displayName": "Sample"}, "config": {"version": "2.0"}}
+
+
+# command, item type, local suffix, files, file to change
+KINDS = {
+    "notebook": ("notebook", "Notebook", ".ipynb", {"": NOTEBOOK}, ""),
+    "notebook-git": (
+        "notebook",
+        "Notebook",
+        ".Notebook",
+        {"notebook-content.py": GIT_NOTEBOOK, ".platform": platform("Notebook")},
+        "notebook-content.py",
+    ),
+    "dataflow": (
+        "dataflow",
+        "Dataflow",
+        ".Dataflow",
+        {"queryMetadata.json": {"formatVersion": "202502", "name": "Sample"}, "mashup.pq": "section Section1;\n"},
+        "mashup.pq",
+    ),
+    "pipeline": (
+        "pipeline",
+        "DataPipeline",
+        ".DataPipeline",
+        {"pipeline-content.json": {"properties": {"activities": []}}, ".platform": platform("DataPipeline")},
+        "pipeline-content.json",
+    ),
+    "udf": (
+        "udf",
+        "UserDataFunction",
+        ".UserDataFunction",
+        {
+            "definition.json": {"runtime": "PYTHON", "connectedDataSources": [], "functions": []},
+            "function_app.py": "import fabric.functions as fn\n",
+            "resources/functions.json": {},
+        },
+        "function_app.py",
+    ),
+    "environment": (
+        "environment",
+        "Environment",
+        ".Environment",
+        {"Setting/Sparkcompute.yml": "runtime_version: 1.3\n"},
+        "Setting/Sparkcompute.yml",
+    ),
+    "variable-library": (
+        "variable-library",
+        "VariableLibrary",
+        ".VariableLibrary",
+        {"variables.json": {"variables": []}, "settings.json": {"valueSetsOrder": []}},
+        "variables.json",
+    ),
+    "org-app": ("org-app", "OrgApp", ".OrgApp", {"definition.json": {"elements": []}}, "definition.json"),
+    "semantic-model": (
+        "semantic-model",
+        "SemanticModel",
+        ".SemanticModel",
+        {"definition.pbism": {"version": "4.0"}, "definition/model.tmdl": "model Model\n"},
+        "definition/model.tmdl",
+    ),
+}
+
+
+def write(root: Path, files: dict) -> Path:
+    for name, content in files.items():
+        path = root / name if name else root
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content if isinstance(content, str) else json.dumps(content), encoding="utf-8")
+    return root
+
+
+def change(path: Path) -> None:
+    text = path.read_text(encoding="utf-8")
+    if path.suffix == ".ipynb":
+        text = text.replace("x = 1", "x = 2")
+    elif path.suffix == ".json":
+        text = json.dumps({**json.loads(text), "description": "changed"})
+    else:
+        text += "# changed\n"
+    path.write_text(text, encoding="utf-8")
+
+
+def cycle(cli, fabric: FabricClient, tmp_path: Path, command: str, kind: str, source: Path, edited: str) -> None:
+    cli(command, "deploy", "-o", str(source), "-t", TEST, "-n", "Sample", "-s")
+    (item,) = fabric.list_items(TEST, type=kind)
+    remote = f"{TEST}:{item['id']}"
+
+    # Work from a download, because Fabric adds .platform and some kinds compare it.
+    copy = tmp_path / "copy" / source.name
+    copy.parent.mkdir()
+    cli(command, "download", "-o", remote, "-t", str(copy), "-s")
+    cli(command, "compare", "-o", str(copy), "-t", remote)
+
+    change(copy / edited if edited else copy)
+    cli(command, "compare", "-o", str(copy), "-t", remote, expect=1)
+    cli(command, "deploy", "-o", str(copy), "-t", remote, "-s")
+    cli(command, "compare", "-o", str(copy), "-t", remote)
+
+    cli(command, "delete", "-t", remote, "-s")
+    assert fabric.list_items(TEST, type=kind) == []
+
+
+@pytest.mark.parametrize("name", KINDS)
+def test_full_cycle(name: str, cli, fabric: FabricClient, tmp_path: Path) -> None:
+    command, kind, suffix, files, edited = KINDS[name]
+    source = write(tmp_path / f"Sample{suffix}", files)
+    cycle(cli, fabric, tmp_path, command, kind, source, edited)
+
+
+@pytest.mark.parametrize("content", ["definition/report.json", "report.json"], ids=["pbir", "legacy"])
+def test_report_cycle(content: str, cli, fabric: FabricClient, tmp_path: Path) -> None:
+    _, _, suffix, files, _ = KINDS["semantic-model"]
+    model = write(tmp_path / f"Model{suffix}", files)
+    cli("semantic-model", "deploy", "-o", str(model), "-t", DEV, "-n", "Model", "-s")
+    (item,) = fabric.list_items(DEV, type="SemanticModel")
+    report = write(
+        tmp_path / "Sample.Report",
+        {
+            "definition.pbir": {
+                "version": "4.0",
+                "datasetReference": {"byConnection": {"connectionString": f"semanticmodelid={item['id']}"}},
+            },
+            content: {"config": "{}"},
+        },
+    )
+    cycle(cli, fabric, tmp_path, "report", "Report", report, content)
+    assert fabric.list_items(DEV, type="SemanticModel") == [item]

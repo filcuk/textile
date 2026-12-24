@@ -9,7 +9,7 @@ public sealed record CreateItemRequest(
     string? Description,
     string? Type,
     string? FolderId,
-    JsonElement? Definition,
+    DefinitionBody? Definition,
     JsonElement? CreationPayload,
     JsonElement? SensitivityLabelSettings,
     JsonElement? Options);
@@ -30,7 +30,7 @@ public sealed record ItemList(IReadOnlyList<ItemResponse> Value, string? Continu
 
 public static class Items
 {
-    private const int MaxDescription = 256;
+    public const int MaxDescription = 256;
 
     public static void MapItems(this IEndpointRouteBuilder routes)
     {
@@ -77,12 +77,25 @@ public static class Items
                 [.. page.Rows.Select(ItemResponse.From)], token, Paging.Uri(request, token)));
         });
 
-        routes.MapPost(list, async (string workspaceId, HttpRequest request, Store store) =>
+        routes.MapPost(list, async (string workspaceId, HttpContext context, Store store, Operations operations) =>
         {
             var workspace = store.GetWorkspace(RequestReader.ParseId(workspaceId, "workspaceId"));
-            var body = await request.ReadBodyAsync(TextileJsonContext.Default.CreateItemRequest);
-            var item = Build(workspace.Id, null, ResolveCreatableType(body, kind), body.DisplayName, body.Description, null);
-            store.AddItem(item);
+            var body = await context.Request.ReadBodyAsync(TextileJsonContext.Default.CreateItemRequest);
+            var itemKind = ResolveCreatableKind(body, kind);
+            var item = Build(workspace.Id, null, itemKind.ItemType, body.DisplayName, body.Description, null);
+            if (body.Definition is null)
+            {
+                store.AddItem(item);
+            }
+            else
+            {
+                item = Definitions.AddItem(store, item, DefinitionRules.Check(itemKind, body.Definition));
+                if (operations.RespondsLater)
+                {
+                    return operations.Accept(context, OperationKind.CreateItem, item);
+                }
+            }
+
             return Results.Json(ItemResponse.From(item), TextileJsonContext.Default.ItemResponse, statusCode: 201);
         });
 
@@ -111,7 +124,7 @@ public static class Items
         });
     }
 
-    private static string ResolveCreatableType(CreateItemRequest body, Kind? kind)
+    private static Kind ResolveCreatableKind(CreateItemRequest body, Kind? kind)
     {
         if (kind is null)
         {
@@ -125,20 +138,21 @@ public static class Items
             throw FolderNotFound();
         }
 
-        RefuseField(body.Definition, "definition");
-        RefuseField(body.CreationPayload, "creationPayload");
-        RefuseField(body.SensitivityLabelSettings, "sensitivityLabelSettings");
-        RefuseField(body.Options, "options");
-        return kind.RequiresDefinition
+        const string Action = "creating items";
+        RefuseField(body.CreationPayload, "creationPayload", Action);
+        RefuseField(body.SensitivityLabelSettings, "sensitivityLabelSettings", Action);
+        RefuseField(body.Options, "options", Action);
+        return kind.RequiresDefinition && body.Definition is null
             ? throw ApiException.BadRequest("InvalidRequest", $"A definition is required to create a {kind.ItemType}.")
-            : kind.ItemType;
+            : kind;
     }
 
-    private static void RefuseField(JsonElement? value, string name)
+    /// <summary>Refuses a field whose effect textile would otherwise silently drop.</summary>
+    public static void RefuseField(JsonElement? value, string name, string action)
     {
         if (value is { ValueKind: not JsonValueKind.Null })
         {
-            throw ApiException.NotEmulated($"'{name}' when creating items");
+            throw ApiException.NotEmulated($"'{name}' when {action}");
         }
     }
 

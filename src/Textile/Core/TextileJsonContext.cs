@@ -21,4 +21,8 @@ namespace Textile.Core;
 [JsonSerializable(typeof(ItemResponse))]
 [JsonSerializable(typeof(ItemList))]
 [JsonSerializable(typeof(CreateItemRequest))]
+[JsonSerializable(typeof(UpdateDefinitionRequest))]
+[JsonSerializable(typeof(DefinitionResponse))]
+[JsonSerializable(typeof(OperationResponse))]
+[JsonSerializable(typeof(EmptyResponse))]
 public sealed partial class TextileJsonContext : JsonSerializerContext;

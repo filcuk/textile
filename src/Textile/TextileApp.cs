@@ -9,6 +9,9 @@ namespace Textile;
 /// <summary>Builds the emulator; shared by the CLI and in-process tests.</summary>
 public static class TextileApp
 {
+    // Room for 128 MB of definition parts after Base64 encoding.
+    private const long MaxRequestBytes = 192L * 1024 * 1024;
+
     public static string Version { get; } =
         typeof(TextileApp).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
         ?? "unknown";
@@ -26,7 +29,9 @@ public static class TextileApp
         });
         builder.Services.AddSingleton(options);
         builder.Services.AddSingleton<TextileClock>();
+        builder.Services.AddSingleton<Operations>();
         builder.Services.AddSingleton(_ => new Store(options.DataPath));
+        builder.WebHost.ConfigureKestrel(kestrel => kestrel.Limits.MaxRequestBodySize = MaxRequestBytes);
         configure?.Invoke(builder);
 
         var app = builder.Build();
@@ -47,6 +52,8 @@ public static class TextileApp
         app.MapControl();
         app.MapWorkspaces();
         app.MapItems();
+        app.MapDefinitions();
+        app.MapOperations();
         app.Map("/{**path}", ApiErrors.NotEmulated);
         return app;
     }

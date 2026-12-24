@@ -5,7 +5,8 @@ namespace Textile.Core;
 public sealed record Workspace(string Id, string DisplayName, string Description, string Type, string? CapacityId);
 
 public sealed record Item(
-    string Id, string WorkspaceId, string Type, string DisplayName, string Description, string? LogicalId);
+    string Id, string WorkspaceId, string Type, string DisplayName, string Description, string? LogicalId,
+    string? SemanticModelId = null);
 
 /// <summary>
 /// The single state store behind both APIs. One connection guarded by a lock: load is a single
@@ -13,7 +14,7 @@ public sealed record Item(
 /// </summary>
 public sealed class Store : IDisposable
 {
-    private const int SchemaVersion = 1;
+    private const int SchemaVersion = 2;
     private const int PrimaryKeyViolation = 1555;
     private const int UniqueViolation = 2067;
 
@@ -35,14 +36,35 @@ public sealed class Store : IDisposable
             type         TEXT NOT NULL,
             display_name TEXT NOT NULL COLLATE NOCASE,
             description  TEXT NOT NULL,
-            logical_id   TEXT
+            logical_id   TEXT,
+            -- Deleting a semantic model also deletes the reports bound to it.
+            semantic_model_id TEXT REFERENCES items (id) ON DELETE CASCADE,
+            definition_format TEXT
         );
         CREATE UNIQUE INDEX items_id ON items (id);
         CREATE UNIQUE INDEX items_name ON items (workspace_id, type, display_name);
+        CREATE INDEX items_model ON items (semantic_model_id);
+        CREATE TABLE definition_parts (
+            seq     INTEGER PRIMARY KEY AUTOINCREMENT,
+            item_id TEXT NOT NULL REFERENCES items (id) ON DELETE CASCADE,
+            path    TEXT NOT NULL,
+            content BLOB NOT NULL
+        );
+        CREATE INDEX definition_parts_item ON definition_parts (item_id);
+        CREATE TABLE operations (
+            seq          INTEGER PRIMARY KEY AUTOINCREMENT,
+            id           TEXT NOT NULL UNIQUE,
+            kind         TEXT NOT NULL,
+            workspace_id TEXT NOT NULL,
+            item_id      TEXT NOT NULL,
+            format       TEXT,
+            created_at   INTEGER NOT NULL,
+            completes_at INTEGER NOT NULL
+        );
         """;
 
     private const string WorkspaceColumns = "seq, id, display_name, description, type, capacity_id";
-    private const string ItemColumns = "seq, id, workspace_id, type, display_name, description, logical_id";
+    private const string ItemColumns = "seq, id, workspace_id, type, display_name, description, logical_id, semantic_model_id";
 
     private readonly Lock _gate = new();
     private readonly SqliteConnection _connection;
@@ -121,7 +143,7 @@ public sealed class Store : IDisposable
     {
         lock (_gate)
         {
-            Execute("DELETE FROM workspaces");
+            Execute("DELETE FROM workspaces; DELETE FROM operations");
         }
     }
 
@@ -235,6 +257,69 @@ public sealed class Store : IDisposable
         }
     }
 
+    /// <summary>Returns the stored definition, or null for an item created without one.</summary>
+    public Definition? GetDefinition(string itemId)
+    {
+        lock (_gate)
+        {
+            var parts = ReadAll("SELECT seq, path, content FROM definition_parts WHERE item_id = $id ORDER BY seq",
+                row => new DefinitionPart(row.GetString(1), row.GetFieldValue<byte[]>(2)), ("$id", itemId));
+            return parts.Count == 0
+                ? null
+                : new Definition(
+                    Scalar("SELECT definition_format FROM items WHERE id = $id", ("$id", itemId)) as string,
+                    [.. parts.Select(part => part.Value)]);
+        }
+    }
+
+    /// <summary>Replaces an item's whole definition, and the model binding that comes with it.</summary>
+    public void SetDefinition(string itemId, Definition definition, string? semanticModelId) => InTransaction(() =>
+    {
+        if (semanticModelId is not null
+            && Scalar("SELECT 1 FROM items WHERE id = $id AND type = 'SemanticModel'", ("$id", semanticModelId)) is null)
+        {
+            throw ApiException.NotFound("SemanticModelNotFound", $"Semantic model {semanticModelId} was not found.");
+        }
+
+        Execute("DELETE FROM definition_parts WHERE item_id = $id", ("$id", itemId));
+        foreach (var part in definition.Parts)
+        {
+            Execute("INSERT INTO definition_parts (item_id, path, content) VALUES ($id, $path, $content)",
+                ("$id", itemId), ("$path", part.Path), ("$content", part.Content));
+        }
+
+        Execute("UPDATE items SET definition_format = $format, semantic_model_id = $model WHERE id = $id",
+            ("$id", itemId), ("$format", definition.Format), ("$model", semanticModelId));
+    });
+
+    public void AddOperation(Operation operation)
+    {
+        lock (_gate)
+        {
+            Execute(
+                "INSERT INTO operations (id, kind, workspace_id, item_id, format, created_at, completes_at) VALUES ($id, $kind, $workspace, $item, $format, $created, $completes)",
+                ("$id", operation.Id), ("$kind", operation.Kind.ToString()), ("$workspace", operation.WorkspaceId),
+                ("$item", operation.ItemId), ("$format", operation.Format),
+                ("$created", operation.CreatedAt.UtcTicks), ("$completes", operation.CompletesAt.UtcTicks));
+        }
+    }
+
+    public Operation GetOperation(string id)
+    {
+        lock (_gate)
+        {
+            return ReadAll(
+                    "SELECT seq, id, kind, workspace_id, item_id, format, created_at, completes_at FROM operations WHERE id = $id",
+                    row => new Operation(
+                        row.GetString(1), Enum.Parse<OperationKind>(row.GetString(2)), row.GetString(3), row.GetString(4),
+                        row.IsDBNull(5) ? null : row.GetString(5),
+                        new DateTimeOffset(row.GetInt64(6), TimeSpan.Zero), new DateTimeOffset(row.GetInt64(7), TimeSpan.Zero)),
+                    ("$id", id))
+                    .Select(row => row.Value).SingleOrDefault()
+                ?? throw ApiException.NotFound("OperationNotFound", $"Operation {id} was not found.");
+        }
+    }
+
     public void Dispose()
     {
         lock (_gate)
@@ -254,7 +339,7 @@ public sealed class Store : IDisposable
 
     private static Item ReadItem(SqliteDataReader row) => new(
         row.GetString(1), row.GetString(2), row.GetString(3), row.GetString(4), row.GetString(5),
-        row.IsDBNull(6) ? null : row.GetString(6));
+        row.IsDBNull(6) ? null : row.GetString(6), row.IsDBNull(7) ? null : row.GetString(7));
 
     private void Write(string sql, ApiException nameTaken, params ReadOnlySpan<(string Name, object? Value)> parameters)
     {
@@ -300,9 +385,9 @@ public sealed class Store : IDisposable
         return rows;
     }
 
-    private object? Scalar(string sql)
+    private object? Scalar(string sql, params ReadOnlySpan<(string Name, object? Value)> parameters)
     {
-        using var command = Command(sql);
+        using var command = Command(sql, parameters);
         return command.ExecuteScalar();
     }
 

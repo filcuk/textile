@@ -2,7 +2,7 @@
 
 A local, stateful emulator of the Microsoft Fabric and Power BI REST APIs, for developing and testing tools without a real tenant.
 
-> **Status: early development.** Workspaces and basic item management work. Definitions, jobs and Power BI endpoints are not emulated yet.
+> **Status: early development.** Workspaces, items and definitions work. Jobs and Power BI endpoints are not emulated yet.
 
 The first target is every API call made by [fabric-tools](https://github.com/filcuk/fabric-tools). Any tool that speaks HTTP will be able to use textile, whatever language it is written in.
 
@@ -42,10 +42,20 @@ These endpoints need no token:
 | Area | Support |
 |---|---|
 | Workspaces | List (with paging and `roles`), get, create, update, delete |
-| Items | List (with paging and `type`), get, create without a definition, update, delete |
+| Items | List (with paging and `type`), get, create, update, delete |
+| Definitions | Get and update for the kinds below, including `updateMetadata` |
+| Long-running operations | Status and result |
 | Typed item URLs | Notebooks, data pipelines, dataflows, environments, org apps, reports, semantic models, user data functions, variable libraries |
 
-Reports and semantic models cannot be created through the API yet, because they need a definition. They can be seeded.
+Known limits:
+
+- Definitions are returned in the format they were stored in. Asking for another format returns `501`. Notebooks default to `fabricGitSource` and semantic models to `TMDL`, so request `ipynb` or `TMSL` explicitly if that is what you stored.
+- Notebooks and other items created without a definition have none to return.
+- Reports must reference a semantic model that exists in textile.
+
+### Long-running operations
+
+Definition calls answer `202` and finish by the first poll. Use `--operation-seconds` to keep them running for longer in emulated time, or `--synchronous` to get direct answers.
 
 ## Troubleshooting
 

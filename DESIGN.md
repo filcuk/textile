@@ -36,14 +36,27 @@ Each emulated behaviour is labelled with its evidence:
 | `401` bodies, and `InvalidParameter` for malformed IDs and paging tokens | `assumed` |
 | Any `capacityId` is accepted | `assumed` |
 | Creating a report or semantic model without a definition returns `InvalidRequest` | `assumed` |
+| Definition formats, their defaults and required parts | `docs` |
+| `.platform` is always returned, and only applied on update with `updateMetadata=true` | `docs` |
+| Operation headers; `Location` moves to the result when finished | `docs` |
+| `percentComplete` is null while running; updates have an empty result | `reference` |
+| `CorruptedPayload` for structurally invalid definitions, sent immediately instead of as a failed operation | `assumed` |
+| Generated `.platform` contents, with an all-zero `logicalId` when none is known | `assumed` |
+| On create, the request's name wins over `.platform`; its description and `logicalId` fill gaps | `assumed` |
+| Reports without a requested format are returned as stored | `assumed` |
+| Reports must use `byConnection` with the ID of an existing model | `assumed` |
+| Deleting a semantic model deletes the reports bound to it, in every workspace | `assumed` |
 
 ## Simplifications
 
 - The caller is always an Admin of every workspace.
 - Soft and hard deletion look the same, because recovery is not emulated.
 - Folders, domains and capacities do not exist as objects.
+- An operation's effect is visible at once, even while the operation still reports `Running`.
+- Operation results are read when requested, so they reflect later changes.
 
 ## Known limits
 
 - A `.pbix` cannot be generated from a report folder, or unpacked into one.
-- TMDL and TMSL model formats are not converted into each other.
+- TMDL and TMSL model formats are not converted into each other, nor are notebook `ipynb` and `fabricGitSource`.
+- Definition contents are checked for structure, not meaning, and are returned unchanged. Real Fabric may rewrite them.

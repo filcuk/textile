@@ -13,7 +13,7 @@ public sealed record SeedWorkspace(
     string? Id, string? DisplayName, string? Description, string? Type, string? CapacityId, IReadOnlyList<SeedItem>? Items);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record SeedItem(string? Id, string? Type, string? DisplayName, string? Description, string? LogicalId);
+public sealed record SeedItem(string? Id, string? Type, string? DisplayName, string? Description, string? LogicalId, DefinitionBody? Definition);
 
 /// <summary>The created objects in document order, so callers can learn generated IDs.</summary>
 public sealed record SeedResponse(IReadOnlyList<WorkspaceResponse> Workspaces, IReadOnlyList<ItemResponse> Items);
@@ -61,7 +61,17 @@ public static class Seeder
                         ?? throw ApiException.BadRequest("InvalidItemType", $"Unknown item type '{entry.Type}'.");
                     var item = Items.Build(
                         workspace.Id, entry.Id, itemType, entry.DisplayName, entry.Description, entry.LogicalId);
-                    store.AddItem(item);
+                    if (entry.Definition is null)
+                    {
+                        store.AddItem(item);
+                    }
+                    else
+                    {
+                        var kind = Kinds.Find(itemType)
+                            ?? throw ApiException.NotEmulated($"definitions for items of type {itemType}");
+                        item = Definitions.AddItem(store, item, DefinitionRules.Check(kind, entry.Definition));
+                    }
+
                     items.Add(ItemResponse.From(item));
                 }
             }

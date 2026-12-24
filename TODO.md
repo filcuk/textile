@@ -4,7 +4,7 @@
 
 - [x] Scaffold
 - [x] Core: store, clock, auth, workspaces, items, paging, reset and seed
-- [ ] Definitions and long-running operations for the 9 Fabric kinds
+- [x] Definitions and long-running operations for the 9 Fabric kinds
 - [ ] Jobs, `applyChanges` and pipeline activity runs
 - [ ] XMLA feasibility test with Microsoft's client library
 - [ ] Power BI: groups, reports, export, imports, Gen1 dataflows, model refresh
@@ -16,6 +16,8 @@
 - [ ] Capture sanitised responses from a dev workspace and resolve `assumed` behaviours
 - [ ] Remaining XMLA work, depending on the feasibility test
 - [ ] TMDL and TMSL conversion
+- [ ] Notebook `ipynb` and `fabricGitSource` conversion, ideally after the tenant capture
+- [ ] Default definitions for items created without one
 - [ ] API coverage beyond `fabric-tools`
 
 ## Outside this repository
