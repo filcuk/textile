@@ -33,17 +33,10 @@ pageSizeOption.Validators.Add(result =>
     }
 });
 
-var operationSecondsOption = new Option<double>("--operation-seconds")
-{
-    Description = "Emulated seconds a long-running operation takes. 0 finishes by the first poll.",
-};
-operationSecondsOption.Validators.Add(result =>
-{
-    if (result.GetValueOrDefault<double>() is not (>= 0 and <= 86400))
-    {
-        result.AddError("--operation-seconds must be between 0 and 86400.");
-    }
-});
+var operationSecondsOption = SecondsOption(
+    "--operation-seconds", "Emulated seconds a long-running operation takes. 0 finishes by the first poll.");
+var jobSecondsOption = SecondsOption(
+    "--job-seconds", "Emulated seconds a notebook, pipeline or dataflow run takes. 0 finishes by the first poll.");
 var synchronousOption = new Option<bool>("--synchronous")
 {
     Description = "Answer definition calls directly (200/201) instead of with long-running operations (202).",
@@ -51,7 +44,7 @@ var synchronousOption = new Option<bool>("--synchronous")
 
 var serve = new Command("serve", "Start the emulator.")
 {
-    portOption, dataOption, seedOption, pageSizeOption, operationSecondsOption, synchronousOption,
+    portOption, dataOption, seedOption, pageSizeOption, operationSecondsOption, jobSecondsOption, synchronousOption,
 };
 serve.SetAction(async (parsed, cancellationToken) =>
 {
@@ -62,6 +55,7 @@ serve.SetAction(async (parsed, cancellationToken) =>
         Seed = parsed.GetValue(seedOption),
         PageSize = parsed.GetValue(pageSizeOption),
         OperationDuration = TimeSpan.FromSeconds(parsed.GetValue(operationSecondsOption)),
+        JobDuration = TimeSpan.FromSeconds(parsed.GetValue(jobSecondsOption)),
         Synchronous = parsed.GetValue(synchronousOption),
     };
 
@@ -102,3 +96,16 @@ token.SetAction(parsed => Console.WriteLine(
 
 var root = new RootCommand("Local emulator of the Microsoft Fabric and Power BI REST APIs.") { serve, token };
 return await root.Parse(args).InvokeAsync();
+
+static Option<double> SecondsOption(string name, string description)
+{
+    var option = new Option<double>(name) { Description = description };
+    option.Validators.Add(result =>
+    {
+        if (result.GetValueOrDefault<double>() is not (>= 0 and <= 86400))
+        {
+            result.AddError($"{name} must be between 0 and 86400.");
+        }
+    });
+    return option;
+}

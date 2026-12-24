@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.Json.Serialization;
 using Textile.Core;
 
@@ -55,8 +54,8 @@ public sealed class Operations(Store store, TextileClock clock, TextileOptions o
 
         return Results.Ok(new OperationResponse(
             done ? "Succeeded" : "Running",
-            Format(operation.CreatedAt),
-            Format(done ? operation.CompletesAt : now),
+            TextileClock.Format(operation.CreatedAt),
+            TextileClock.Format(done ? operation.CompletesAt : now),
             done ? 100 : null,
             null));
     }
@@ -84,9 +83,6 @@ public sealed class Operations(Store store, TextileClock clock, TextileOptions o
 
     private static string Url(HttpRequest request, Operation operation) =>
         $"{Paging.BaseUrl(request)}/v1/operations/{operation.Id}";
-
-    private static string Format(DateTimeOffset time) =>
-        time.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ss.FFFFFFF", CultureInfo.InvariantCulture);
 }
 
 public static class OperationRoutes

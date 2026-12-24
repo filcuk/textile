@@ -6,7 +6,7 @@ import queue
 import re
 import subprocess
 import threading
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import httpx
@@ -18,13 +18,14 @@ from typer.testing import CliRunner
 
 TEXTILE = Path(__file__).parents[2] / "src/Textile/bin/Debug/net10.0/textile.dll"
 STARTUP_SECONDS = 30
+MAX_WAITS = 50
 
 
 @pytest.fixture(scope="session")
 def server() -> Iterator[str]:
     assert TEXTILE.is_file(), "Build textile first: dotnet build"
     process = subprocess.Popen(
-        ["dotnet", str(TEXTILE), "serve", "--port", "0", "--page-size", "2"],
+        ["dotnet", str(TEXTILE), "serve", "--port", "0", "--page-size", "2", "--job-seconds", "3"],
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
@@ -61,19 +62,34 @@ def textile(server: str) -> str:
 
 
 @pytest.fixture
-def fabric(textile: str) -> Iterator[FabricClient]:
+def sleep(textile: str) -> Iterator[Callable[[float], None]]:
+    """Moves textile's clock instead of waiting, and stops clients that would poll forever."""
+    waits = 0
+
+    def advance(seconds: float) -> None:
+        nonlocal waits
+        waits += 1
+        assert waits <= MAX_WAITS, "the client keeps polling"
+        control.post("/_textile/clock/advance", json={"seconds": seconds}).raise_for_status()
+
+    with httpx.Client(base_url=textile) as control:
+        yield advance
+
+
+@pytest.fixture
+def fabric(textile: str, sleep) -> Iterator[FabricClient]:
     with FabricClient(
-        get_token=lambda: "fake", base_url=f"{textile}/v1", sleep=lambda _: None
+        get_token=lambda: "fake", base_url=f"{textile}/v1", sleep=sleep
     ) as client:
         yield client
 
 
 @pytest.fixture
-def cli(textile: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
+def cli(textile: str, sleep, monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     """Runs the real fabric-tools CLI with every client it builds aimed at textile."""
     for client, base in ((FabricClient, "/v1"), (PowerBiClient, "/v1.0/myorg")):
         original = client.__init__
-        defaults = {"get_token": lambda: "fake", "base_url": textile + base, "sleep": lambda _: None}
+        defaults = {"get_token": lambda: "fake", "base_url": textile + base, "sleep": sleep}
 
         def init(self, _original=original, _defaults=defaults, **kwargs) -> None:
             _original(self, **{**_defaults, **kwargs})

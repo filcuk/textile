@@ -14,7 +14,7 @@ public sealed record Item(
 /// </summary>
 public sealed class Store : IDisposable
 {
-    private const int SchemaVersion = 2;
+    private const int SchemaVersion = 3;
     private const int PrimaryKeyViolation = 1555;
     private const int UniqueViolation = 2067;
 
@@ -61,10 +61,33 @@ public sealed class Store : IDisposable
             created_at   INTEGER NOT NULL,
             completes_at INTEGER NOT NULL
         );
+        CREATE TABLE jobs (
+            seq              INTEGER PRIMARY KEY AUTOINCREMENT,
+            id               TEXT NOT NULL UNIQUE,
+            item_id          TEXT NOT NULL REFERENCES items (id) ON DELETE CASCADE,
+            type             TEXT NOT NULL,
+            root_activity_id TEXT NOT NULL,
+            outcome          TEXT NOT NULL,
+            started_at       INTEGER NOT NULL,
+            ends_at          INTEGER NOT NULL
+        );
+        CREATE INDEX jobs_item ON jobs (item_id);
+        CREATE TABLE activity_runs (
+            seq       INTEGER PRIMARY KEY AUTOINCREMENT,
+            id        TEXT NOT NULL UNIQUE,
+            job_id    TEXT NOT NULL REFERENCES jobs (id) ON DELETE CASCADE,
+            name      TEXT NOT NULL,
+            type      TEXT NOT NULL,
+            starts_at INTEGER NOT NULL,
+            ends_at   INTEGER NOT NULL
+        );
+        CREATE INDEX activity_runs_job ON activity_runs (job_id);
         """;
 
     private const string WorkspaceColumns = "seq, id, display_name, description, type, capacity_id";
     private const string ItemColumns = "seq, id, workspace_id, type, display_name, description, logical_id, semantic_model_id";
+
+    private const string JobColumns = "seq, id, item_id, type, root_activity_id, outcome, started_at, ends_at";
 
     private readonly Lock _gate = new();
     private readonly SqliteConnection _connection;
@@ -313,10 +336,89 @@ public sealed class Store : IDisposable
                     row => new Operation(
                         row.GetString(1), Enum.Parse<OperationKind>(row.GetString(2)), row.GetString(3), row.GetString(4),
                         row.IsDBNull(5) ? null : row.GetString(5),
-                        new DateTimeOffset(row.GetInt64(6), TimeSpan.Zero), new DateTimeOffset(row.GetInt64(7), TimeSpan.Zero)),
+                        ReadTime(row, 6), ReadTime(row, 7)),
                     ("$id", id))
                     .Select(row => row.Value).SingleOrDefault()
                 ?? throw ApiException.NotFound("OperationNotFound", $"Operation {id} was not found.");
+        }
+    }
+
+    /// <summary>
+    /// Records a job and its planned activities. With <paramref name="skipIfRunning"/>, it is recorded
+    /// as skipped when the item already has an unfinished job of the same type.
+    /// </summary>
+    public void AddJob(Job job, IReadOnlyList<ActivityRun> activities, bool skipIfRunning) => InTransaction(() =>
+    {
+        if (skipIfRunning && Scalar(
+            "SELECT 1 FROM jobs WHERE item_id = $item AND type = $type AND ends_at > $now LIMIT 1",
+            ("$item", job.ItemId), ("$type", job.JobType), ("$now", job.StartedAt.UtcTicks)) is not null)
+        {
+            job = job with { Outcome = JobOutcome.Deduped, EndsAt = job.StartedAt };
+            activities = [];
+        }
+
+        Execute(
+            "INSERT INTO jobs (id, item_id, type, root_activity_id, outcome, started_at, ends_at) VALUES ($id, $item, $type, $root, $outcome, $started, $ends)",
+            ("$id", job.Id), ("$item", job.ItemId), ("$type", job.JobType), ("$root", job.RootActivityId),
+            ("$outcome", job.Outcome.ToString()), ("$started", job.StartedAt.UtcTicks), ("$ends", job.EndsAt.UtcTicks));
+        foreach (var activity in activities)
+        {
+            Execute(
+                "INSERT INTO activity_runs (id, job_id, name, type, starts_at, ends_at) VALUES ($id, $job, $name, $type, $starts, $ends)",
+                ("$id", activity.Id), ("$job", job.Id), ("$name", activity.Name), ("$type", activity.Type),
+                ("$starts", activity.StartsAt.UtcTicks), ("$ends", activity.EndsAt.UtcTicks));
+        }
+    });
+
+    public Page<Job> ListJobs(string itemId, long after, int limit) => ReadPage(
+        $"SELECT {JobColumns} FROM jobs WHERE item_id = $item AND seq > $after ORDER BY seq LIMIT $limit",
+        limit, ReadJob, ("$item", itemId), ("$after", after), ("$limit", limit + 1L));
+
+    public Job GetJob(string itemId, string id)
+    {
+        lock (_gate)
+        {
+            return SingleJob(id, ReadAll(
+                $"SELECT {JobColumns} FROM jobs WHERE item_id = $item AND id = $id", ReadJob, ("$item", itemId), ("$id", id)));
+        }
+    }
+
+    /// <summary>Finds a pipeline run by workspace, for the URL that does not name the pipeline.</summary>
+    public Job GetPipelineJob(string workspaceId, string id)
+    {
+        lock (_gate)
+        {
+            GetWorkspace(workspaceId);
+            return SingleJob(id, ReadAll(
+                $"SELECT {JobColumns} FROM jobs WHERE id = $id AND item_id IN (SELECT id FROM items WHERE workspace_id = $workspace AND type = 'DataPipeline')",
+                ReadJob, ("$id", id), ("$workspace", workspaceId)));
+        }
+    }
+
+    public Job CancelJob(string itemId, string id, DateTimeOffset now)
+    {
+        lock (_gate)
+        {
+            var job = GetJob(itemId, id);
+            if (now >= job.EndsAt)
+            {
+                throw ApiException.Conflict("JobAlreadyCompleted", $"Job instance {id} has already finished.");
+            }
+
+            job = job with { Outcome = JobOutcome.Cancelled, EndsAt = now };
+            Execute("UPDATE jobs SET outcome = $outcome, ends_at = $ends WHERE id = $id",
+                ("$id", id), ("$outcome", job.Outcome.ToString()), ("$ends", now.UtcTicks));
+            return job;
+        }
+    }
+
+    public IReadOnlyList<ActivityRun> ListActivityRuns(string jobId)
+    {
+        lock (_gate)
+        {
+            return [.. ReadAll("SELECT seq, id, name, type, starts_at, ends_at FROM activity_runs WHERE job_id = $job ORDER BY seq",
+                row => new ActivityRun(row.GetString(1), row.GetString(2), row.GetString(3), ReadTime(row, 4), ReadTime(row, 5)),
+                ("$job", jobId)).Select(row => row.Value)];
         }
     }
 
@@ -340,6 +442,16 @@ public sealed class Store : IDisposable
     private static Item ReadItem(SqliteDataReader row) => new(
         row.GetString(1), row.GetString(2), row.GetString(3), row.GetString(4), row.GetString(5),
         row.IsDBNull(6) ? null : row.GetString(6), row.IsDBNull(7) ? null : row.GetString(7));
+
+    private static Job ReadJob(SqliteDataReader row) => new(
+        row.GetString(1), row.GetString(2), row.GetString(3), row.GetString(4), Enum.Parse<JobOutcome>(row.GetString(5)),
+        ReadTime(row, 6), ReadTime(row, 7));
+
+    private static Job SingleJob(string id, List<(long Seq, Job Value)> rows) =>
+        rows.Select(row => row.Value).SingleOrDefault()
+            ?? throw ApiException.NotFound("JobInstanceNotFound", $"Job instance {id} was not found.");
+
+    private static DateTimeOffset ReadTime(SqliteDataReader row, int column) => new(row.GetInt64(column), TimeSpan.Zero);
 
     private void Write(string sql, ApiException nameTaken, params ReadOnlySpan<(string Name, object? Value)> parameters)
     {

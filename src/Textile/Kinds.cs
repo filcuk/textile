@@ -2,6 +2,15 @@ using System.Collections.Frozen;
 
 namespace Textile;
 
+/// <summary>A job an item kind can run.</summary>
+/// <param name="Name">Name reported on job instances.</param>
+/// <param name="Alias">Another accepted name.</param>
+public sealed record JobType(string Name, string? Alias = null)
+{
+    /// <summary>Whether a run is skipped (<c>Deduped</c>) while another of the same type is in progress.</summary>
+    public bool SkipIfRunning { get; init; }
+}
+
 /// <summary>A Fabric item kind textile emulates through a typed URL collection.</summary>
 /// <param name="ItemType">Value of the <c>type</c> property.</param>
 /// <param name="Collection">URL segment under a workspace.</param>
@@ -16,19 +25,33 @@ public sealed record Kind(string ItemType, string Collection, params IReadOnlyLi
 
     /// <summary>Format returned when none is requested; null returns whatever is stored.</summary>
     public string? DefaultFormat { get; init; }
+
+    public IReadOnlyList<JobType> JobTypes { get; init; } = [];
 }
 
 public static class Kinds
 {
     public static IReadOnlyList<Kind> All { get; } =
     [
-        new("DataPipeline", "dataPipelines", "pipeline-content.json"),
-        new("Dataflow", "dataflows", "queryMetadata.json", "mashup.pq"),
+        new("DataPipeline", "dataPipelines", "pipeline-content.json")
+        {
+            JobTypes = [new("Pipeline", "Execute")],
+        },
+        new("Dataflow", "dataflows", "queryMetadata.json", "mashup.pq")
+        {
+            JobTypes =
+            [
+                new("Refresh", "Execute") { SkipIfRunning = true },
+                new("ApplyChanges") { SkipIfRunning = true },
+                new("Publish") { SkipIfRunning = true },
+            ],
+        },
         new("Environment", "environments"),
         new("Notebook", "notebooks")
         {
             Formats = ["ipynb", "fabricGitSource"],
             DefaultFormat = "fabricGitSource",
+            JobTypes = [new("RunNotebook", "Execute")],
         },
         new("OrgApp", "orgApps", "definition.json"),
         new("Report", "reports", "definition.pbir")

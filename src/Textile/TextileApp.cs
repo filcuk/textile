@@ -54,6 +54,8 @@ public static class TextileApp
         app.MapItems();
         app.MapDefinitions();
         app.MapOperations();
+        app.MapJobs();
+        app.MapActivityRuns();
         app.Map("/{**path}", ApiErrors.NotEmulated);
         return app;
     }

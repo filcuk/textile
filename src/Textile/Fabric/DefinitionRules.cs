@@ -223,7 +223,7 @@ public static partial class DefinitionRules
             : throw Corrupted("'definition.pbir' must reference a semantic model ID through byConnection");
     }
 
-    private static JsonDocument ParseJson(string path, byte[] content)
+    public static JsonDocument ParseJson(string path, byte[] content)
     {
         var memory = content.AsMemory();
         if (memory.Span.StartsWith("\uFEFF"u8))
@@ -241,10 +241,10 @@ public static partial class DefinitionRules
         }
     }
 
-    private static JsonElement Property(JsonElement parent, string name) =>
+    public static JsonElement Property(JsonElement parent, string name) =>
         parent.ValueKind == JsonValueKind.Object && parent.TryGetProperty(name, out var value) ? value : default;
 
-    private static string? Text(JsonElement parent, string name) =>
+    public static string? Text(JsonElement parent, string name) =>
         Property(parent, name) is { ValueKind: JsonValueKind.String } value ? value.GetString() : null;
 
     private static ApiException Corrupted(string reason) =>

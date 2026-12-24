@@ -6,7 +6,7 @@ src/Textile/
   TextileApp.cs    Builds the server; used by the CLI and by tests
   Kinds.cs         Table of emulated item kinds and their URL collections
   Core/            Store, clock, tokens, paging, errors, JSON types
-  Fabric/          Fabric API: workspaces, items, definitions, operations
+  Fabric/          Fabric API: workspaces, items, definitions, operations, jobs
   Control/         /_textile/ test controls and seeding
   Seeds/           Built-in demo seed
 tests/
@@ -18,7 +18,6 @@ Planned, created when first needed:
 
 ```
 src/Textile/
-  Fabric/          Also jobs
   PowerBi/         Groups, reports, imports, dataflows, refreshes
   Xmla/            Semantic model roles, after a feasibility test
 specs/             Pinned, trimmed Microsoft API specs with their licences

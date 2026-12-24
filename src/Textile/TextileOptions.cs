@@ -14,6 +14,9 @@ public sealed record TextileOptions
     /// <summary>Emulated time a long-running operation takes. Zero finishes by the first poll.</summary>
     public TimeSpan OperationDuration { get; init; } = TimeSpan.Zero;
 
+    /// <summary>Emulated time a job takes. Zero finishes by the first poll.</summary>
+    public TimeSpan JobDuration { get; init; } = TimeSpan.Zero;
+
     /// <summary>Answer definition calls directly instead of through long-running operations.</summary>
     public bool Synchronous { get; init; }
 }

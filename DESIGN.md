@@ -46,6 +46,18 @@ Each emulated behaviour is labelled with its evidence:
 | Reports without a requested format are returned as stored | `assumed` |
 | Reports must use `byConnection` with the ID of an existing model | `assumed` |
 | Deleting a semantic model deletes the reports bound to it, in every workspace | `assumed` |
+| Job URLs, both `jobs/{type}/instances` and `jobs/instances?jobType=`; instance fields, statuses and `Location` | `spec` |
+| `applyChanges` starts a job instance, so it finishes as `Completed` | `spec` |
+| Job types `RunNotebook`, `Pipeline`, `Refresh` and `Publish` | `docs` |
+| Job type `ApplyChanges`; typed `execute` URLs report `Pipeline` or `Refresh`; job type names ignore case | `assumed` |
+| Activity runs are a bare array with the documented fields | `docs` |
+| `lastUpdatedAfter` and `lastUpdatedBefore` are required | `assumed` |
+| `JobInstanceNotFound` | `reference` |
+| `409` for `JobAlreadyCompleted`; cancelling takes effect at once | `assumed` |
+| Only dataflow jobs are `Deduped`, per job type; notebooks and pipelines may overlap | `assumed` |
+| Broken activity dependencies return `InvalidPipeline` when the run starts | `assumed` |
+| Activities that never run are left out of activity runs | `assumed` |
+| Job lists are oldest first and never trimmed | `assumed` |
 
 ## Simplifications
 
@@ -53,6 +65,10 @@ Each emulated behaviour is labelled with its evidence:
 - Soft and hard deletion look the same, because recovery is not emulated.
 - Folders, domains and capacities do not exist as objects.
 - An operation's effect is visible at once, even while the operation still reports `Running`.
+- Jobs always succeed. `executionData` is accepted, but only `executeOption` is checked.
+- Whether a dataflow has been published is not tracked, so a refresh with `SkipApplyChanges` also succeeds.
+- `Retry-After` is always 1 second, where Microsoft's job examples show 60.
+- Only top-level pipeline activities are simulated. All waves of activities take equal time.
 - Operation results are read when requested, so they reflect later changes.
 
 ## Known limits

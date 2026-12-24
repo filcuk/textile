@@ -19,6 +19,22 @@ public static class RequestReader
         }
     }
 
+    /// <summary>Reads a body the caller may leave out.</summary>
+    public static async Task<T?> ReadOptionalBodyAsync<T>(this HttpRequest request, JsonTypeInfo<T> type)
+        where T : class
+    {
+        using var buffer = new MemoryStream();
+        await request.Body.CopyToAsync(buffer, request.HttpContext.RequestAborted);
+        if (buffer.Length == 0)
+        {
+            return null;
+        }
+
+        buffer.Position = 0;
+        request.Body = buffer;
+        return await request.ReadBodyAsync(type);
+    }
+
     public static string ParseId(string value, string name) =>
         Guid.TryParse(value, out var id)
             ? id.ToString()
