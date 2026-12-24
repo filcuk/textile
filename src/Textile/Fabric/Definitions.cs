@@ -29,7 +29,7 @@ public static class Definitions
         store.InTransaction(() =>
         {
             store.AddItem(item);
-            store.SetDefinition(item.Id, definition.Definition, definition.SemanticModelId);
+            store.SetDefinition(item.Id, definition.Definition, definition.SemanticModelId, definition.Roles);
         });
         return item;
     }
@@ -87,7 +87,7 @@ public static class Definitions
 
             store.InTransaction(() =>
             {
-                store.SetDefinition(item.Id, definition.Definition, definition.SemanticModelId);
+                store.SetDefinition(item.Id, definition.Definition, definition.SemanticModelId, definition.Roles);
                 store.UpdateItem(item.WorkspaceId, item.Id, item.Type, platform?.DisplayName, platform?.Description);
             });
             return operations.RespondsLater

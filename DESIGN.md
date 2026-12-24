@@ -6,7 +6,7 @@ These are the agreed decisions. Most are not implemented yet; see [TODO.md](TODO
 - **HTTP is the public interface.** Everything, including the test controls under `/_textile/`, must be usable from any language.
 - **Fail loudly.** A route or method textile does not support returns `501` with `TextileNotEmulated`, in the Fabric error shape. Known limits return explicit errors.
 - **Local only.** The server binds to loopback. HTTPS will be opt-in with a development certificate, and is needed for XMLA.
-- **Fake sign-in.** Any non-empty bearer token is accepted; a missing one returns `401`. Tokens are never logged or stored.
+- **Fake sign-in.** Any non-empty bearer token is accepted; a missing one returns `401`. XMLA over plain HTTP is the exception, because clients send no token there. Tokens are never logged or stored.
 - **Controllable time.** Long-running operations and jobs follow a test clock, and finish instantly by default.
 - **Nothing really executes.** Notebook, pipeline, dataflow and refresh runs are simulated.
 - **SQLite storage.** In memory by default, or in a file when requested.
@@ -58,6 +58,12 @@ Each emulated behaviour is labelled with its evidence:
 | Broken activity dependencies return `InvalidPipeline` when the run starts | `assumed` |
 | Activities that never run are left out of activity runs | `assumed` |
 | Job lists are oldest first and never trimmed | `assumed` |
+| XMLA messages for loading a model and changing role members | Tested with Microsoft's client library |
+| How roles and members are written in TMDL and TMSL | Tested with Microsoft's serializers |
+| Redeploying a model keeps the members of roles that remain, and adds those in the definition | `assumed` |
+| Members changed over XMLA do not appear in the definition | `assumed` |
+| Only `AzureAD` members are accepted, and each name once per role | `assumed` |
+| XMLA errors are SOAP faults with status 200; their texts are textile's own | `assumed` |
 
 ## Simplifications
 
@@ -69,6 +75,8 @@ Each emulated behaviour is labelled with its evidence:
 - Whether a dataflow has been published is not tracked, so a refresh with `SkipApplyChanges` also succeeds.
 - `Retry-After` is always 1 second, where Microsoft's job examples show 60.
 - Only top-level pipeline activities are simulated. All waves of activities take equal time.
+- XMLA works for every workspace, although real Fabric requires a capacity.
+- XMLA reports a fixed compatibility level (1567) and shows no tables.
 - Operation results are read when requested, so they reflect later changes.
 
 ## Known limits
@@ -79,7 +87,7 @@ Each emulated behaviour is labelled with its evidence:
 
 ## XMLA findings
 
-Not implemented yet. A throwaway server with one model and one role was tested on Windows with Microsoft's `Microsoft.AnalysisServices` 19.120.4. The client connected, listed the role members, added one, removed it and saw each change after reconnecting.
+textile implements the `http://` form, at `/xmla/<workspaceId>`. Both forms were first tried on Windows with a throwaway server and `Microsoft.AnalysisServices` 19.120.4. The automated tests use the same library.
 
 | Data source | .NET Framework 4.7.2 build | .NET 10 |
 |---|---|---|
@@ -90,6 +98,7 @@ Not implemented yet. A throwaway server with one model and one role was tested o
 - Over `http://`, the client sends no token, so textile cannot require one on that path. It also names only the model, not the workspace, so the workspace must be part of the URL.
 - `powerbi://` exchanges the bearer token for another one, then sends that with the scheme `MwcToken`. `clusterResolve` is sent without a token.
 - `powerbi://` responses end with a zero byte. `http://` responses must not.
+- Over `http://`, the client refuses the whole connection if any model name contains one of ``. , ; ' ` : / \ * | ? " & % $ ! + = ( ) [ ] { } < >``. Nothing in the server's answer changes that. Over `powerbi://` the same name worked. textile leaves such models out of the list, and returns an error when one is asked for.
 - Loading a model is one batch of `TMSCHEMA_*` requests. Every answer needs a schema with columns, including a `Version` column, even when it has no rows.
 - Saving a member sends `Create` or `Delete` of `RoleMemberships`, keyed by the numeric IDs the server returned.
 - Not tested: the `SqlServer` PowerShell module that today's `fabric-tools` uses, .NET 10 over `powerbi://` with a trusted certificate, and models with tables.

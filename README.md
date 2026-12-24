@@ -2,7 +2,7 @@
 
 A local, stateful emulator of the Microsoft Fabric and Power BI REST APIs, for developing and testing tools without a real tenant.
 
-> **Status: early development.** Workspaces, items, definitions and jobs work. Power BI endpoints are not emulated yet.
+> **Status: early development.** Workspaces, items, definitions, jobs and semantic model role members work. Power BI endpoints are not emulated yet.
 
 The first target is every API call made by [fabric-tools](https://github.com/filcuk/fabric-tools). Any tool that speaks HTTP will be able to use textile, whatever language it is written in.
 
@@ -18,6 +18,7 @@ dotnet run --project src/Textile -- serve --seed demo
 |---|---|
 | Fabric | `http://127.0.0.1:5080/v1` |
 | Power BI (planned) | `http://127.0.0.1:5080/v1.0/myorg` |
+| XMLA (role members only) | `http://127.0.0.1:5080/xmla/<workspaceId>` |
 | textile health | `http://127.0.0.1:5080/_textile/health` |
 
 The server only listens on the local machine. State is kept in memory unless you pass `--data <file>`. Run `serve --help` for all options.
@@ -47,6 +48,7 @@ These endpoints need no token:
 | Long-running operations | Status and result |
 | Jobs | Run notebooks, pipelines and dataflows; dataflow apply changes and publish; list, get, cancel |
 | Pipeline activity runs | Query by time, ordered by start |
+| XMLA | List the roles of a semantic model; list, add and remove their members |
 | Typed item URLs | Notebooks, data pipelines, dataflows, environments, org apps, reports, semantic models, user data functions, variable libraries |
 
 Known limits:
@@ -67,6 +69,22 @@ Nothing really runs: jobs simply succeed once their time is up, by the first pol
 A dataflow job is skipped (`Deduped`) while another of the same type is in progress.
 
 A finished job reports `Completed`, never `Succeeded`, and that includes `applyChanges`.
+
+### Semantic model roles
+
+Microsoft's client library (`Microsoft.AnalysisServices`) can manage role members with this connection string:
+
+```
+Data Source=http://127.0.0.1:5080/xmla/<workspaceId>;Initial Catalog=<model name>
+```
+
+Roles come from the deployed model definition. Only their members can be changed this way. Tables and measures are not shown, so the model looks empty apart from its roles. Queries, scripts and other changes fail with an error. `powerbi://` addresses are not supported.
+
+Members are kept apart from the definition: downloading the model does not include members added over XMLA, and deploying it again keeps the members of roles that still exist.
+
+Microsoft's client refuses model names with punctuation such as `.`, `&` or brackets over plain HTTP. textile hides those models from the list, and explains the problem if you connect to one.
+
+This path needs no token, because the client sends none over plain HTTP.
 
 ## Troubleshooting
 

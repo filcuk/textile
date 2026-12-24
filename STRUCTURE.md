@@ -7,10 +7,11 @@ src/Textile/
   Kinds.cs         Table of emulated item kinds and their URL collections
   Core/            Store, clock, tokens, paging, errors, JSON types
   Fabric/          Fabric API: workspaces, items, definitions, operations, jobs
+  Xmla/            Semantic model role members over XMLA
   Control/         /_textile/ test controls and seeding
   Seeds/           Built-in demo seed
 tests/
-  Textile.Tests/   In-process API tests
+  Textile.Tests/   API tests, in process except for XMLA
   compat/          The Python fabric-tools, run against textile over HTTP
 ```
 
@@ -19,6 +20,5 @@ Planned, created when first needed:
 ```
 src/Textile/
   PowerBi/         Groups, reports, imports, dataflows, refreshes
-  Xmla/            Semantic model roles, after a feasibility test
 specs/             Pinned, trimmed Microsoft API specs with their licences
 ```

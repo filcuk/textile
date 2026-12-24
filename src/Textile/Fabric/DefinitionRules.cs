@@ -13,7 +13,9 @@ public sealed record PlatformMetadata(string? DisplayName, string? Description, 
 /// <param name="Definition">Decoded parts, without <c>.platform</c>.</param>
 /// <param name="Platform">Contents of the <c>.platform</c> part, if one was sent.</param>
 /// <param name="SemanticModelId">The model a report is bound to.</param>
-public sealed record CheckedDefinition(Definition Definition, PlatformMetadata? Platform, string? SemanticModelId);
+/// <param name="Roles">The roles of a semantic model.</param>
+public sealed record CheckedDefinition(
+    Definition Definition, PlatformMetadata? Platform, string? SemanticModelId, IReadOnlyList<Role> Roles);
 
 /// <summary>Structural checks per item kind. Contents are otherwise stored as sent.</summary>
 public static partial class DefinitionRules
@@ -64,7 +66,8 @@ public static partial class DefinitionRules
         return new CheckedDefinition(
             new Definition(format ?? requested, parts),
             platform is null ? null : ReadPlatform(platform, kind),
-            kind.ItemType == "Report" ? ReadSemanticModelId(Require(parts, "definition.pbir")) : null);
+            kind.ItemType == "Report" ? ReadSemanticModelId(Require(parts, "definition.pbir")) : null,
+            kind.ItemType == "SemanticModel" ? ModelRoles.Read(parts) : []);
     }
 
     /// <summary>Checks a requested format name and returns its canonical spelling, or null if none was given.</summary>
@@ -247,7 +250,7 @@ public static partial class DefinitionRules
     public static string? Text(JsonElement parent, string name) =>
         Property(parent, name) is { ValueKind: JsonValueKind.String } value ? value.GetString() : null;
 
-    private static ApiException Corrupted(string reason) =>
+    public static ApiException Corrupted(string reason) =>
         ApiException.BadRequest("CorruptedPayload", $"The provided payload is corrupted: {reason}.");
 
     [GeneratedRegex(@"semanticmodelid\s*=\s*([0-9a-f-]{36})", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]

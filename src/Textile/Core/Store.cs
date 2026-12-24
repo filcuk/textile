@@ -14,7 +14,7 @@ public sealed record Item(
 /// </summary>
 public sealed class Store : IDisposable
 {
-    private const int SchemaVersion = 3;
+    private const int SchemaVersion = 4;
     private const int PrimaryKeyViolation = 1555;
     private const int UniqueViolation = 2067;
 
@@ -82,6 +82,22 @@ public sealed class Store : IDisposable
             ends_at   INTEGER NOT NULL
         );
         CREATE INDEX activity_runs_job ON activity_runs (job_id);
+        CREATE TABLE roles (
+            seq         INTEGER PRIMARY KEY AUTOINCREMENT,
+            item_id     TEXT NOT NULL REFERENCES items (id) ON DELETE CASCADE,
+            name        TEXT NOT NULL COLLATE NOCASE,
+            description TEXT NOT NULL,
+            permission  TEXT NOT NULL,
+            UNIQUE (item_id, name)
+        );
+        CREATE TABLE role_members (
+            seq       INTEGER PRIMARY KEY AUTOINCREMENT,
+            role_seq  INTEGER NOT NULL REFERENCES roles (seq) ON DELETE CASCADE,
+            name      TEXT NOT NULL COLLATE NOCASE,
+            member_id TEXT,
+            type      TEXT NOT NULL,
+            UNIQUE (role_seq, name)
+        );
         """;
 
     private const string WorkspaceColumns = "seq, id, display_name, description, type, capacity_id";
@@ -241,6 +257,17 @@ public sealed class Store : IDisposable
         }
     }
 
+    public Item? FindItem(string workspaceId, string type, string displayName)
+    {
+        lock (_gate)
+        {
+            return ReadAll(
+                $"SELECT {ItemColumns} FROM items WHERE workspace_id = $workspace AND type = $type AND display_name = $name",
+                ReadItem, ("$workspace", workspaceId), ("$type", type), ("$name", displayName))
+                .Select(row => row.Value).SingleOrDefault();
+        }
+    }
+
     public void AddItem(Item item)
     {
         lock (_gate)
@@ -295,8 +322,9 @@ public sealed class Store : IDisposable
         }
     }
 
-    /// <summary>Replaces an item's whole definition, and the model binding that comes with it.</summary>
-    public void SetDefinition(string itemId, Definition definition, string? semanticModelId) => InTransaction(() =>
+    /// <summary>Replaces an item's whole definition, with the model binding and roles that come with it.</summary>
+    public void SetDefinition(
+        string itemId, Definition definition, string? semanticModelId, IReadOnlyList<Role> roles) => InTransaction(() =>
     {
         if (semanticModelId is not null
             && Scalar("SELECT 1 FROM items WHERE id = $id AND type = 'SemanticModel'", ("$id", semanticModelId)) is null)
@@ -313,7 +341,57 @@ public sealed class Store : IDisposable
 
         Execute("UPDATE items SET definition_format = $format, semantic_model_id = $model WHERE id = $id",
             ("$id", itemId), ("$format", definition.Format), ("$model", semanticModelId));
+        SetRoles(itemId, roles);
     });
+
+    public IReadOnlyList<StoredRole> ListRoles(string itemId)
+    {
+        lock (_gate)
+        {
+            return [.. ReadAll("SELECT seq, name, description, permission FROM roles WHERE item_id = $id ORDER BY seq",
+                row => new StoredRole(
+                    row.GetInt64(0), row.GetString(1), row.GetString(2), Enum.Parse<ModelPermission>(row.GetString(3))),
+                ("$id", itemId)).Select(row => row.Value)];
+        }
+    }
+
+    public IReadOnlyList<StoredRoleMember> ListRoleMembers(string itemId)
+    {
+        lock (_gate)
+        {
+            return [.. ReadAll(
+                "SELECT m.seq, m.role_seq, m.name, m.member_id, m.type FROM role_members m JOIN roles r ON r.seq = m.role_seq WHERE r.item_id = $id ORDER BY m.seq",
+                row => new StoredRoleMember(row.GetInt64(0), row.GetInt64(1), new RoleMember(
+                    row.GetString(2), row.IsDBNull(3) ? null : row.GetString(3), Enum.Parse<MemberType>(row.GetString(4)))),
+                ("$id", itemId)).Select(row => row.Value)];
+        }
+    }
+
+    public void AddRoleMember(string itemId, long roleId, RoleMember member)
+    {
+        lock (_gate)
+        {
+            var role = ListRoles(itemId).FirstOrDefault(role => role.Id == roleId)
+                ?? throw ApiException.NotFound("RoleNotFound", "The role was not found in this semantic model.");
+            if (!TryAddRoleMember(roleId, member))
+            {
+                throw ApiException.Conflict("MemberAlreadyExists", $"'{member.Name}' is already a member of role '{role.Name}'.");
+            }
+        }
+    }
+
+    public void DeleteRoleMember(string itemId, long memberId)
+    {
+        lock (_gate)
+        {
+            if (!ListRoleMembers(itemId).Any(member => member.Id == memberId))
+            {
+                throw ApiException.NotFound("MemberNotFound", "The role member was not found in this semantic model.");
+            }
+
+            Execute("DELETE FROM role_members WHERE seq = $seq", ("$seq", memberId));
+        }
+    }
 
     public void AddOperation(Operation operation)
     {
@@ -442,6 +520,40 @@ public sealed class Store : IDisposable
     private static Item ReadItem(SqliteDataReader row) => new(
         row.GetString(1), row.GetString(2), row.GetString(3), row.GetString(4), row.GetString(5),
         row.IsDBNull(6) ? null : row.GetString(6), row.IsDBNull(7) ? null : row.GetString(7));
+
+    /// <summary>
+    /// Makes the roles match a new definition. Roles that remain keep their members, and members
+    /// written in the definition are added.
+    /// </summary>
+    private void SetRoles(string itemId, IReadOnlyList<Role> roles)
+    {
+        foreach (var gone in ListRoles(itemId).Where(old =>
+            !roles.Any(role => role.Name.Equals(old.Name, StringComparison.OrdinalIgnoreCase))))
+        {
+            Execute("DELETE FROM roles WHERE seq = $seq", ("$seq", gone.Id));
+        }
+
+        foreach (var role in roles)
+        {
+            var seq = (long)Scalar(
+                """
+                INSERT INTO roles (item_id, name, description, permission) VALUES ($item, $name, $description, $permission)
+                ON CONFLICT (item_id, name) DO UPDATE
+                    SET name = excluded.name, description = excluded.description, permission = excluded.permission
+                RETURNING seq
+                """,
+                ("$item", itemId), ("$name", role.Name), ("$description", role.Description),
+                ("$permission", role.Permission.ToString()))!;
+            foreach (var member in role.Members)
+            {
+                TryAddRoleMember(seq, member);
+            }
+        }
+    }
+
+    private bool TryAddRoleMember(long roleId, RoleMember member) => Scalar(
+        "INSERT INTO role_members (role_seq, name, member_id, type) VALUES ($role, $name, $id, $type) ON CONFLICT DO NOTHING RETURNING seq",
+        ("$role", roleId), ("$name", member.Name), ("$id", member.MemberId), ("$type", member.Type.ToString())) is not null;
 
     private static Job ReadJob(SqliteDataReader row) => new(
         row.GetString(1), row.GetString(2), row.GetString(3), row.GetString(4), Enum.Parse<JobOutcome>(row.GetString(5)),

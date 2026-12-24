@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using Textile.Control;
 using Textile.Core;
 using Textile.Fabric;
+using Textile.Xmla;
 
 namespace Textile;
 
@@ -56,6 +57,7 @@ public static class TextileApp
         app.MapOperations();
         app.MapJobs();
         app.MapActivityRuns();
+        app.MapXmla();
         app.Map("/{**path}", ApiErrors.NotEmulated);
         return app;
     }
