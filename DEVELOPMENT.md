@@ -13,6 +13,18 @@ dotnet test                                 # test
 dotnet format --verify-no-changes           # check formatting
 ```
 
+### Compatibility tests
+
+These run today's Python `fabric-tools` clients against a live textile. They need [uv](https://docs.astral.sh/uv/) and a `fabric-tools` checkout beside this one.
+
+```shell
+dotnet build
+cd tests/compat
+uv run pytest
+```
+
+After changing `fabric-tools`, run `uv sync --reinstall-package fabric-tools` first.
+
 ## Publishing
 
 Self-contained single file:

@@ -4,20 +4,22 @@
 src/Textile/
   Program.cs       CLI entry point
   TextileApp.cs    Builds the server; used by the CLI and by tests
-  Core/            Shared behaviour: errors, JSON types
+  Kinds.cs         Table of emulated item kinds and their URL collections
+  Core/            Store, clock, tokens, paging, errors, JSON types
+  Fabric/          Fabric API: workspaces, items
+  Control/         /_textile/ test controls and seeding
+  Seeds/           Built-in demo seed
 tests/
   Textile.Tests/   In-process API tests
+  compat/          The Python fabric-tools, run against textile over HTTP
 ```
 
 Planned, created when first needed:
 
 ```
 src/Textile/
-  Kinds.cs         Table of item types, URL collections, required parts and job types
-  Fabric/          Workspaces, items, definitions, operations, jobs
+  Fabric/          Also definitions, operations, jobs
   PowerBi/         Groups, reports, imports, dataflows, refreshes
   Xmla/            Semantic model roles, after a feasibility test
-  Control/         /_textile/ test controls
 specs/             Pinned, trimmed Microsoft API specs with their licences
-tests/compat/      The Python fabric-tools, run against textile over HTTP
 ```

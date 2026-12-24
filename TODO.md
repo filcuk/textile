@@ -3,7 +3,7 @@
 ## Milestone 1: fabric-tools coverage
 
 - [x] Scaffold
-- [ ] Core: store, clock, auth, workspaces, items, paging, reset and seed
+- [x] Core: store, clock, auth, workspaces, items, paging, reset and seed
 - [ ] Definitions and long-running operations for the 9 Fabric kinds
 - [ ] Jobs, `applyChanges` and pipeline activity runs
 - [ ] XMLA feasibility test with Microsoft's client library
@@ -17,7 +17,6 @@
 - [ ] Remaining XMLA work, depending on the feasibility test
 - [ ] TMDL and TMSL conversion
 - [ ] API coverage beyond `fabric-tools`
-- [ ] Recheck Native AOT once SQLite is added
 
 ## Outside this repository
 

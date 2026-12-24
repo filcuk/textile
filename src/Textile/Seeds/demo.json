@@ -1,0 +1,26 @@
+{
+  "workspaces": [
+    {
+      "id": "10000000-0000-4000-8000-000000000001",
+      "displayName": "Demo Dev",
+      "description": "Development workspace",
+      "capacityId": "c0000000-0000-4000-8000-000000000001",
+      "items": [
+        { "id": "20000000-0000-4000-8000-000000000001", "type": "Notebook", "displayName": "Load Sales" },
+        { "id": "20000000-0000-4000-8000-000000000002", "type": "DataPipeline", "displayName": "Nightly" },
+        { "id": "20000000-0000-4000-8000-000000000003", "type": "Lakehouse", "displayName": "Bronze" }
+      ]
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000002",
+      "displayName": "Demo Test",
+      "description": "Empty deployment target",
+      "capacityId": "c0000000-0000-4000-8000-000000000001"
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000003",
+      "displayName": "My workspace",
+      "type": "Personal"
+    }
+  ]
+}

@@ -25,6 +25,24 @@ Each emulated behaviour is labelled with its evidence:
 
 `assumed` behaviours form the checklist for the later tenant capture.
 
+| Behaviour | Evidence |
+|---|---|
+| Workspace and item response fields; `201` on create, with `Location` for workspaces | `spec` |
+| Paging fields, omitted on the last page | `spec` |
+| Error body shape and the names `ItemNotFound`, `InvalidItemType`, `FolderNotFound`, `DomainNotFound`, `ItemDisplayNameAlreadyInUse` | `spec` |
+| HTTP statuses for named errors; `WorkspaceNotFound`, `WorkspaceNameAlreadyExists`, `InvalidRequest` | `reference` |
+| Page size of 100 | `reference` |
+| Item names are unique per type and ignore case, including reports and semantic models | `assumed` |
+| `401` bodies, and `InvalidParameter` for malformed IDs and paging tokens | `assumed` |
+| Any `capacityId` is accepted | `assumed` |
+| Creating a report or semantic model without a definition returns `InvalidRequest` | `assumed` |
+
+## Simplifications
+
+- The caller is always an Admin of every workspace.
+- Soft and hard deletion look the same, because recovery is not emulated.
+- Folders, domains and capacities do not exist as objects.
+
 ## Known limits
 
 - A `.pbix` cannot be generated from a report folder, or unpacked into one.

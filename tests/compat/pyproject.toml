@@ -1,0 +1,15 @@
+[project]
+name = "textile-compat"
+version = "0"
+requires-python = ">=3.11"
+dependencies = ["fabric-tools", "httpx", "pytest"]
+
+[tool.uv]
+package = false
+
+# Expects a fabric-tools checkout beside the textile checkout.
+[tool.uv.sources]
+fabric-tools = { path = "../../../fabric-tools" }
+
+[tool.pytest.ini_options]
+testpaths = ["."]

@@ -1,5 +1,8 @@
 using System.Reflection;
+using System.Text.Json.Serialization;
+using Textile.Control;
 using Textile.Core;
+using Textile.Fabric;
 
 namespace Textile;
 
@@ -10,15 +13,40 @@ public static class TextileApp
         typeof(TextileApp).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
         ?? "unknown";
 
-    public static WebApplication Create(Action<WebApplicationBuilder>? configure = null)
+    public static WebApplication Create(TextileOptions? options = null, Action<WebApplicationBuilder>? configure = null)
     {
+        options ??= new TextileOptions();
+
         var builder = WebApplication.CreateSlimBuilder();
-        builder.Services.ConfigureHttpJsonOptions(options =>
-            options.SerializerOptions.TypeInfoResolverChain.Insert(0, TextileJsonContext.Default));
+        builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning);
+        builder.Services.ConfigureHttpJsonOptions(json =>
+        {
+            json.SerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
+            json.SerializerOptions.TypeInfoResolverChain.Insert(0, TextileJsonContext.Default);
+        });
+        builder.Services.AddSingleton(options);
+        builder.Services.AddSingleton<TextileClock>();
+        builder.Services.AddSingleton(_ => new Store(options.DataPath));
         configure?.Invoke(builder);
 
         var app = builder.Build();
-        app.MapGet("/_textile/health", () => new HealthResponse("ok", Version));
+        try
+        {
+            Seeder.ApplyAtStartup(app.Services.GetRequiredService<Store>(), options.Seed);
+        }
+        catch
+        {
+            ((IDisposable)app).Dispose();
+            throw;
+        }
+
+        app.UseMiddleware<ApiErrorMiddleware>();
+        app.UseMiddleware<BearerTokenMiddleware>();
+        app.UseRouting();
+
+        app.MapControl();
+        app.MapWorkspaces();
+        app.MapItems();
         app.Map("/{**path}", ApiErrors.NotEmulated);
         return app;
     }

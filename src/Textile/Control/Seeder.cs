@@ -1,0 +1,71 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Textile.Core;
+using Textile.Fabric;
+
+namespace Textile.Control;
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record SeedDocument(IReadOnlyList<SeedWorkspace>? Workspaces);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record SeedWorkspace(
+    string? Id, string? DisplayName, string? Description, string? Type, string? CapacityId, IReadOnlyList<SeedItem>? Items);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record SeedItem(string? Id, string? Type, string? DisplayName, string? Description, string? LogicalId);
+
+/// <summary>The created objects in document order, so callers can learn generated IDs.</summary>
+public sealed record SeedResponse(IReadOnlyList<WorkspaceResponse> Workspaces, IReadOnlyList<ItemResponse> Items);
+
+public static class Seeder
+{
+    private static readonly string[] WorkspaceTypes = ["Workspace", "Personal", "AdminWorkspace"];
+
+    public static void ApplyAtStartup(Store store, string? seed)
+    {
+        if (seed is null || !store.IsEmpty)
+        {
+            return;
+        }
+
+        using var stream = seed == "demo"
+            ? typeof(Seeder).Assembly.GetManifestResourceStream("demo.json")!
+            : File.OpenRead(seed);
+        Apply(store, JsonSerializer.Deserialize(stream, TextileJsonContext.Default.SeedDocument)
+            ?? throw new JsonException("The seed file is empty."));
+    }
+
+    /// <summary>Adds everything in the document, or nothing if any part is invalid.</summary>
+    public static SeedResponse Apply(Store store, SeedDocument document)
+    {
+        var workspaces = new List<WorkspaceResponse>();
+        var items = new List<ItemResponse>();
+        store.InTransaction(() =>
+        {
+            foreach (var seed in document.Workspaces ?? [])
+            {
+                var type = seed.Type ?? "Workspace";
+                if (!WorkspaceTypes.Contains(type))
+                {
+                    throw ApiException.BadRequest("InvalidRequest", $"Unknown workspace type '{type}'.");
+                }
+
+                var workspace = Workspaces.Build(seed.Id, seed.DisplayName, seed.Description, type, seed.CapacityId);
+                store.AddWorkspace(workspace);
+                workspaces.Add(WorkspaceResponse.From(workspace));
+                foreach (var entry in seed.Items ?? [])
+                {
+                    // Any published type may be seeded, including ones the API cannot create.
+                    var itemType = Kinds.CanonicalType(entry.Type)
+                        ?? throw ApiException.BadRequest("InvalidItemType", $"Unknown item type '{entry.Type}'.");
+                    var item = Items.Build(
+                        workspace.Id, entry.Id, itemType, entry.DisplayName, entry.Description, entry.LogicalId);
+                    store.AddItem(item);
+                    items.Add(ItemResponse.From(item));
+                }
+            }
+        });
+        return new SeedResponse(workspaces, items);
+    }
+}
