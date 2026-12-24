@@ -1,0 +1,22 @@
+# AGENTS.md
+
+Guidance for AI agents working on textile.
+
+## Goal
+
+A local, stateful emulator of the Fabric and Power BI REST APIs. The first milestone is every call made by `fabric-tools`. That tool may be rewritten in .NET, so textile must work for any HTTP client.
+
+Read [DESIGN.md](DESIGN.md) before changing behaviour, [STRUCTURE.md](STRUCTURE.md) for the layout and [DEVELOPMENT.md](DEVELOPMENT.md) for commands.
+
+## Rules
+
+- Work one plan step at a time. Then stop, give a commit message and wait for "continue".
+- Never commit unless asked. Use Conventional Commits.
+- When the user asks for something to be done later, add it to [TODO.md](TODO.md).
+- Never fake success for something that is not emulated.
+- Never log or store bearer tokens. Never commit tenant data, tokens or real IDs.
+- Do not change the `fabric-tools` repository from here.
+- Record any code copied or ported from another project in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), with its licence.
+- Keep the code Native AOT-compatible: list every serialized type in `TextileJsonContext`, and do not use reflection-based JSON.
+- Run the tests and the format check before finishing a step. Warnings are errors.
+- Update the docs in the same step as the behaviour they describe.
