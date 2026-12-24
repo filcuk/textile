@@ -76,3 +76,20 @@ Each emulated behaviour is labelled with its evidence:
 - A `.pbix` cannot be generated from a report folder, or unpacked into one.
 - TMDL and TMSL model formats are not converted into each other, nor are notebook `ipynb` and `fabricGitSource`.
 - Definition contents are checked for structure, not meaning, and are returned unchanged. Real Fabric may rewrite them.
+
+## XMLA findings
+
+Not implemented yet. A throwaway server with one model and one role was tested on Windows with Microsoft's `Microsoft.AnalysisServices` 19.120.4. The client connected, listed the role members, added one, removed it and saw each change after reconnecting.
+
+| Data source | .NET Framework 4.7.2 build | .NET 10 |
+|---|---|---|
+| `http://localhost:<port>/xmla` | Works | Works |
+| `powerbi://localhost/v1.0/myorg/<workspace>` | Works, with the certificate accepted in the client process | Reached the last step, then refused the untrusted certificate |
+
+- `powerbi://` always uses HTTPS. One call ignores a custom port and goes to 443, so textile would have to listen there.
+- Over `http://`, the client sends no token, so textile cannot require one on that path. It also names only the model, not the workspace, so the workspace must be part of the URL.
+- `powerbi://` exchanges the bearer token for another one, then sends that with the scheme `MwcToken`. `clusterResolve` is sent without a token.
+- `powerbi://` responses end with a zero byte. `http://` responses must not.
+- Loading a model is one batch of `TMSCHEMA_*` requests. Every answer needs a schema with columns, including a `Version` column, even when it has no rows.
+- Saving a member sends `Create` or `Delete` of `RoleMemberships`, keyed by the numeric IDs the server returned.
+- Not tested: the `SqlServer` PowerShell module that today's `fabric-tools` uses, .NET 10 over `powerbi://` with a trusted certificate, and models with tables.
