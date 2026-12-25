@@ -67,9 +67,5 @@ def test_cancelled_run_is_reported(textile: str, fabric: FabricClient) -> None:
         fabric.wait_for_item_job(job)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="fabric-tools waits for 'Succeeded', but the published job instance status is 'Completed'",
-)
 def test_dataflow_publish(dataflow: Path, cli) -> None:
     cli("dataflow", "deploy", "-o", str(dataflow), "-t", DEV, "-n", "Sample", "-s", "--publish")

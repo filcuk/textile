@@ -69,6 +69,9 @@ public static class Kinds
         new("VariableLibrary", "variableLibraries", "variables.json", "settings.json"),
     ];
 
+    /// <summary>Store-only type of Gen1 dataflows, which exist in Power BI but are not Fabric items.</summary>
+    public const string Gen1Dataflow = "DataflowGen1";
+
     private static readonly FrozenDictionary<string, Kind> ByType =
         All.ToFrozenDictionary(kind => kind.ItemType, StringComparer.OrdinalIgnoreCase);
 

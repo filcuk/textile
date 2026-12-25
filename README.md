@@ -2,7 +2,7 @@
 
 A local, stateful emulator of the Microsoft Fabric and Power BI REST APIs, for developing and testing tools without a real tenant.
 
-> **Status: early development.** Workspaces, items, definitions, jobs and semantic model role members work. Power BI endpoints are not emulated yet.
+> **Status: early development.** Every API call that `fabric-tools` makes is emulated. Simulated failures and ready-made downloads are still to come.
 
 The first target is every API call made by [fabric-tools](https://github.com/filcuk/fabric-tools). Any tool that speaks HTTP will be able to use textile, whatever language it is written in.
 
@@ -17,7 +17,7 @@ dotnet run --project src/Textile -- serve --seed demo
 | API | Base URL |
 |---|---|
 | Fabric | `http://127.0.0.1:5080/v1` |
-| Power BI (planned) | `http://127.0.0.1:5080/v1.0/myorg` |
+| Power BI | `http://127.0.0.1:5080/v1.0/myorg` |
 | XMLA (role members only) | `http://127.0.0.1:5080/xmla/<workspaceId>` |
 | textile health | `http://127.0.0.1:5080/_textile/health` |
 
@@ -48,6 +48,11 @@ These endpoints need no token:
 | Long-running operations | Status and result |
 | Jobs | Run notebooks, pipelines and dataflows; dataflow apply changes and publish; list, get, cancel |
 | Pipeline activity runs | Query by time, ordered by start |
+| Power BI workspaces | Get |
+| Power BI reports | List, get, delete, export; includes paginated reports |
+| Power BI imports | Upload `.pbix`, `.rdl` and Gen1 dataflow `model.json` files; get status |
+| Gen1 dataflows | List, get `model.json`, delete |
+| Semantic model refresh | Start, history |
 | XMLA | List the roles of a semantic model; list, add and remove their members |
 | Typed item URLs | Notebooks, data pipelines, dataflows, environments, org apps, reports, semantic models, user data functions, variable libraries |
 
@@ -57,6 +62,19 @@ Known limits:
 - Notebooks and other items created without a definition have none to return.
 - Reports must reference a semantic model that exists in textile.
 - Job `parameters`, job schedules and the notebook-specific `notebooks/.../jobs/execute` URLs return `501`.
+
+### Power BI
+
+Both APIs share one set of data: a report deployed through Fabric also appears in the Power BI list, with its `datasetId`.
+
+- A `.pbix` is stored and exported as is. textile only checks whether it contains a semantic model or connects to one, which must exist in textile.
+- Exporting a `.pbix` returns `501` when textile would have to build one: for a report deployed from a folder, after its model was changed separately, or with `LiveConnect` for a file that contains its model.
+- The definition of a report or model that came from a `.pbix` is not available, and its roles are not shown over XMLA.
+- Gen1 dataflows appear only in the Power BI API, and Gen2 dataflows only in the Fabric API.
+- My workspace is not a group. Its reports are only available at `/reports/{id}`.
+- Enhanced refresh returns `501`.
+
+Imports take as long as `--operation-seconds`, and refreshes as long as `--job-seconds`.
 
 ### Long-running operations
 

@@ -1,4 +1,5 @@
 using Textile.Core;
+using Textile.PowerBi;
 
 namespace Textile.Fabric;
 
@@ -42,6 +43,11 @@ public static class Definitions
         var wanted = DefinitionRules.ResolveFormat(kind, format) ?? kind.DefaultFormat;
         var definition = store.GetDefinition(itemId)
             ?? throw ApiException.NotEmulated($"the default definition of a {item.Type} created without one");
+        if (definition.Format == Pbix.Format)
+        {
+            throw ApiException.NotEmulated($"unpacking a .pbix into the definition of a {item.Type}");
+        }
+
         if (wanted is not null && wanted != definition.Format)
         {
             throw ApiException.NotEmulated($"converting a {item.Type} definition from {definition.Format} to {wanted}");

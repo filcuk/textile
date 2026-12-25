@@ -154,6 +154,12 @@ public static class Jobs
         now < job.EndsAt ? null : TextileClock.Format(job.EndsAt),
         null);
 
-    private static Item Find(Store store, string workspaceId, string itemId, string? itemType = null) => store.GetItem(
-        RequestReader.ParseId(workspaceId, "workspaceId"), RequestReader.ParseId(itemId, "itemId"), itemType);
+    private static Item Find(Store store, string workspaceId, string itemId, string? itemType = null)
+    {
+        var item = store.GetItem(
+            RequestReader.ParseId(workspaceId, "workspaceId"), RequestReader.ParseId(itemId, "itemId"), itemType);
+
+        // Model refreshes are stored as jobs, but whether Fabric lists them here is unknown.
+        return item.Type == "SemanticModel" ? throw ApiException.NotEmulated("Fabric jobs for semantic models") : item;
+    }
 }

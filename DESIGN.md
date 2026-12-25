@@ -4,7 +4,7 @@ These are the agreed decisions. Most are not implemented yet; see [TODO.md](TODO
 
 - **One store behind both APIs.** A report deployed through Fabric also appears in the Power BI list.
 - **HTTP is the public interface.** Everything, including the test controls under `/_textile/`, must be usable from any language.
-- **Fail loudly.** A route or method textile does not support returns `501` with `TextileNotEmulated`, in the Fabric error shape. Known limits return explicit errors.
+- **Fail loudly.** A route or method textile does not support returns `501` with `TextileNotEmulated`, in the error shape of the API being called. Known limits return explicit errors.
 - **Local only.** The server binds to loopback. HTTPS will be opt-in with a development certificate, and is needed for XMLA.
 - **Fake sign-in.** Any non-empty bearer token is accepted; a missing one returns `401`. XMLA over plain HTTP is the exception, because clients send no token there. Tokens are never logged or stored.
 - **Controllable time.** Long-running operations and jobs follow a test clock, and finish instantly by default.
@@ -58,6 +58,19 @@ Each emulated behaviour is labelled with its evidence:
 | Broken activity dependencies return `InvalidPipeline` when the run starts | `assumed` |
 | Activities that never run are left out of activity runs | `assumed` |
 | Job lists are oldest first and never trimmed | `assumed` |
+| Power BI response fields, list shape, `202` for imports and refreshes, refresh headers | `spec` |
+| `nameConflict` values per file type, `Ignore` as default, `skipReport` only as `true` | `docs` |
+| A running refresh is `Unknown` without an end time; history is newest first, 60 entries by default | `docs` |
+| `DuplicatePackageFoundError`, `DuplicatePackageNotFoundError`, `RequestedFileIsEncryptedOrCorrupted`, `PowerBIEntityNotFound` and their statuses | `assumed` |
+| `GroupNotAccessible` for My workspace, from how `fabric-tools` handles it; its `403` status | `assumed` |
+| Invalid uploads are refused at once instead of as a failed import | `assumed` |
+| Import results list reports and datasets, but not dataflows, which the specification does not mention | `spec` |
+| `.pbix` files contain a `DataModel` entry, or a `Connections` entry naming a model ID | `assumed` |
+| Overwriting a `.pbix` replaces the model of that name and the report bound to it, keeping their IDs | `assumed` |
+| A `.pbix` with a live connection cannot be exported with `IncludeModel` | `assumed` |
+| The Power BI list shows only Gen1 dataflows, and Fabric shows none of them | `assumed` |
+| A generated unique dataflow name ends in ` (1)` | `assumed` |
+| A second refresh of the same model during a running one returns `400` | `assumed` |
 | XMLA messages for loading a model and changing role members | Tested with Microsoft's client library |
 | How roles and members are written in TMDL and TMSL | Tested with Microsoft's serializers |
 | Redeploying a model keeps the members of roles that remain, and adds those in the definition | `assumed` |
@@ -75,13 +88,17 @@ Each emulated behaviour is labelled with its evidence:
 - Whether a dataflow has been published is not tracked, so a refresh with `SkipApplyChanges` also succeeds.
 - `Retry-After` is always 1 second, where Microsoft's job examples show 60.
 - Only top-level pipeline activities are simulated. All waves of activities take equal time.
+- Power BI `webUrl`, `embedUrl` and `modelUrl` point at textile, so that a fake ID never leads to the real service. Only `modelUrl` works.
+- `partitions` in an uploaded `model.json` are accepted, although real imports are said to need them removed.
+- Daily refresh limits are not applied.
 - XMLA works for every workspace, although real Fabric requires a capacity.
 - XMLA reports a fixed compatibility level (1567) and shows no tables.
 - Operation results are read when requested, so they reflect later changes.
 
 ## Known limits
 
-- A `.pbix` cannot be generated from a report folder, or unpacked into one.
+- A `.pbix` cannot be generated from a report folder, or unpacked into one. Its model cannot be read or removed either.
+- Two items of the same type cannot share a name, although Power BI allows it. Requests that need this return `501`.
 - TMDL and TMSL model formats are not converted into each other, nor are notebook `ipynb` and `fabricGitSource`.
 - Definition contents are checked for structure, not meaning, and are returned unchanged. Real Fabric may rewrite them.
 

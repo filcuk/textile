@@ -1,8 +1,10 @@
 using System.Reflection;
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Http.Features;
 using Textile.Control;
 using Textile.Core;
 using Textile.Fabric;
+using Textile.PowerBi;
 using Textile.Xmla;
 
 namespace Textile;
@@ -28,6 +30,7 @@ public static class TextileApp
             json.SerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
             json.SerializerOptions.TypeInfoResolverChain.Insert(0, TextileJsonContext.Default);
         });
+        builder.Services.Configure<FormOptions>(form => form.MultipartBodyLengthLimit = MaxRequestBytes);
         builder.Services.AddSingleton(options);
         builder.Services.AddSingleton<TextileClock>();
         builder.Services.AddSingleton<Operations>();
@@ -58,6 +61,11 @@ public static class TextileApp
         app.MapJobs();
         app.MapActivityRuns();
         app.MapXmla();
+        app.MapGroups();
+        app.MapReports();
+        app.MapImports();
+        app.MapGen1Dataflows();
+        app.MapRefreshes();
         app.Map("/{**path}", ApiErrors.NotEmulated);
         return app;
     }

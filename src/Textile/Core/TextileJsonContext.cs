@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Textile.Control;
 using Textile.Fabric;
+using Textile.PowerBi;
 
 namespace Textile.Core;
 
@@ -30,4 +31,11 @@ namespace Textile.Core;
 [JsonSerializable(typeof(JobList))]
 [JsonSerializable(typeof(QueryActivityRunsRequest))]
 [JsonSerializable(typeof(ActivityRunResponse[]))]
+[JsonSerializable(typeof(GroupResponse))]
+[JsonSerializable(typeof(ReportResponse))]
+[JsonSerializable(typeof(ReportList))]
+[JsonSerializable(typeof(ImportResponse))]
+[JsonSerializable(typeof(Gen1DataflowList))]
+[JsonSerializable(typeof(RefreshRequest))]
+[JsonSerializable(typeof(RefreshList))]
 public sealed partial class TextileJsonContext : JsonSerializerContext;

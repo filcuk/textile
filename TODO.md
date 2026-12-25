@@ -8,7 +8,7 @@
 - [x] Jobs, `applyChanges` and pipeline activity runs
 - [x] XMLA feasibility test with Microsoft's client library; findings in [DESIGN.md](DESIGN.md#xmla-findings)
 - [x] XMLA role members over plain HTTP
-- [ ] Power BI: groups, reports, export, imports, Gen1 dataflows, model refresh
+- [x] Power BI: groups, reports, export, imports, Gen1 dataflows, model refresh
 - [ ] Simulated failures and request log
 - [ ] Contract checks, CI, Windows/Linux/macOS builds, container image, public coverage table
 
@@ -21,9 +21,12 @@
 - [ ] Notebook `ipynb` and `fabricGitSource` conversion, ideally after the tenant capture
 - [ ] Default definitions for items created without one
 - [ ] Notebook-specific job URLs, job parameters and job schedules
+- [ ] Power BI beyond `fabric-tools`: listing groups and datasets, My workspace addresses, enhanced refresh, `.xlsx` imports
 - [ ] API coverage beyond `fabric-tools`
 
 ## Outside this repository
 
-- [ ] `fabric-tools`: one endpoint setting for Fabric, Power BI and XMLA, with a fake token
-- [ ] `fabric-tools`: `dataflow deploy --publish` waits for `Succeeded`, but the published job status is `Completed`, so it never returns. Then remove the expected failure in `tests/compat/test_jobs.py`
+- [x] `fabric-tools`: one endpoint setting for Fabric, Power BI and XMLA, with a fake token
+- [x] `fabric-tools`: `dataflow deploy --publish` never returned
+- [ ] `fabric-tools`: `paginated-report deploy` onto an existing report always fails, because the name taken from the file is rejected as `--name`. Then remove the expected failure in `tests/compat/test_powerbi.py`
+- [ ] `fabric-tools`: `dataflow-gen1 deploy` from a remote origin fails without `--name`. Then remove the expected failure in the same file

@@ -14,7 +14,7 @@ public sealed record Item(
 /// </summary>
 public sealed class Store : IDisposable
 {
-    private const int SchemaVersion = 4;
+    private const int SchemaVersion = 5;
     private const int PrimaryKeyViolation = 1555;
     private const int UniqueViolation = 2067;
 
@@ -98,10 +98,24 @@ public sealed class Store : IDisposable
             type      TEXT NOT NULL,
             UNIQUE (role_seq, name)
         );
+        CREATE TABLE imports (
+            seq          INTEGER PRIMARY KEY AUTOINCREMENT,
+            id           TEXT NOT NULL UNIQUE,
+            workspace_id TEXT NOT NULL REFERENCES workspaces (id) ON DELETE CASCADE,
+            name         TEXT NOT NULL,
+            report_id    TEXT,
+            report_type  TEXT,
+            model_id     TEXT,
+            created_at   INTEGER NOT NULL,
+            completes_at INTEGER NOT NULL
+        );
         """;
 
     private const string WorkspaceColumns = "seq, id, display_name, description, type, capacity_id";
     private const string ItemColumns = "seq, id, workspace_id, type, display_name, description, logical_id, semantic_model_id";
+
+    // Gen1 dataflows are not Fabric items, so only a caller that asks for the type sees them.
+    private const string TypeFilter = $"(type = $type OR ($type IS NULL AND type <> '{Kinds.Gen1Dataflow}'))";
 
     private const string JobColumns = "seq, id, item_id, type, root_activity_id, outcome, started_at, ends_at";
 
@@ -238,7 +252,7 @@ public sealed class Store : IDisposable
         {
             GetWorkspace(workspaceId);
             return ReadPage(
-                $"SELECT {ItemColumns} FROM items WHERE workspace_id = $workspace AND ($type IS NULL OR type = $type) AND seq > $after ORDER BY seq LIMIT $limit",
+                $"SELECT {ItemColumns} FROM items WHERE workspace_id = $workspace AND {TypeFilter} AND seq > $after ORDER BY seq LIMIT $limit",
                 limit, ReadItem, ("$workspace", workspaceId), ("$type", type), ("$after", after), ("$limit", limit + 1L));
         }
     }
@@ -250,7 +264,7 @@ public sealed class Store : IDisposable
         {
             GetWorkspace(workspaceId);
             return ReadAll(
-                    $"SELECT {ItemColumns} FROM items WHERE workspace_id = $workspace AND id = $id AND ($type IS NULL OR type = $type)",
+                    $"SELECT {ItemColumns} FROM items WHERE workspace_id = $workspace AND id = $id AND {TypeFilter}",
                     ReadItem, ("$workspace", workspaceId), ("$id", id), ("$type", type))
                     .Select(row => row.Value).SingleOrDefault()
                 ?? throw ApiException.NotFound("ItemNotFound", $"The requested item {id} was not found.");
@@ -264,6 +278,15 @@ public sealed class Store : IDisposable
             return ReadAll(
                 $"SELECT {ItemColumns} FROM items WHERE workspace_id = $workspace AND type = $type AND display_name = $name",
                 ReadItem, ("$workspace", workspaceId), ("$type", type), ("$name", displayName))
+                .Select(row => row.Value).SingleOrDefault();
+        }
+    }
+
+    public Item? FindItem(string id)
+    {
+        lock (_gate)
+        {
+            return ReadAll($"SELECT {ItemColumns} FROM items WHERE id = $id", ReadItem, ("$id", id))
                 .Select(row => row.Value).SingleOrDefault();
         }
     }
@@ -317,8 +340,16 @@ public sealed class Store : IDisposable
             return parts.Count == 0
                 ? null
                 : new Definition(
-                    Scalar("SELECT definition_format FROM items WHERE id = $id", ("$id", itemId)) as string,
+                    GetDefinitionFormat(itemId),
                     [.. parts.Select(part => part.Value)]);
+        }
+    }
+
+    public string? GetDefinitionFormat(string itemId)
+    {
+        lock (_gate)
+        {
+            return Scalar("SELECT definition_format FROM items WHERE id = $id", ("$id", itemId)) as string;
         }
     }
 
@@ -427,9 +458,7 @@ public sealed class Store : IDisposable
     /// </summary>
     public void AddJob(Job job, IReadOnlyList<ActivityRun> activities, bool skipIfRunning) => InTransaction(() =>
     {
-        if (skipIfRunning && Scalar(
-            "SELECT 1 FROM jobs WHERE item_id = $item AND type = $type AND ends_at > $now LIMIT 1",
-            ("$item", job.ItemId), ("$type", job.JobType), ("$now", job.StartedAt.UtcTicks)) is not null)
+        if (skipIfRunning && IsJobRunning(job.ItemId, job.JobType, job.StartedAt))
         {
             job = job with { Outcome = JobOutcome.Deduped, EndsAt = job.StartedAt };
             activities = [];
@@ -447,6 +476,24 @@ public sealed class Store : IDisposable
                 ("$starts", activity.StartsAt.UtcTicks), ("$ends", activity.EndsAt.UtcTicks));
         }
     });
+
+    public bool IsJobRunning(string itemId, string jobType, DateTimeOffset now)
+    {
+        lock (_gate)
+        {
+            return Scalar("SELECT 1 FROM jobs WHERE item_id = $item AND type = $type AND ends_at > $now LIMIT 1",
+                ("$item", itemId), ("$type", jobType), ("$now", now.UtcTicks)) is not null;
+        }
+    }
+
+    public IReadOnlyList<Job> ListLatestJobs(string itemId, int limit)
+    {
+        lock (_gate)
+        {
+            return [.. ReadAll($"SELECT {JobColumns} FROM jobs WHERE item_id = $item ORDER BY seq DESC LIMIT $limit",
+                ReadJob, ("$item", itemId), ("$limit", limit)).Select(row => row.Value)];
+        }
+    }
 
     public Page<Job> ListJobs(string itemId, long after, int limit) => ReadPage(
         $"SELECT {JobColumns} FROM jobs WHERE item_id = $item AND seq > $after ORDER BY seq LIMIT $limit",
@@ -497,6 +544,32 @@ public sealed class Store : IDisposable
             return [.. ReadAll("SELECT seq, id, name, type, starts_at, ends_at FROM activity_runs WHERE job_id = $job ORDER BY seq",
                 row => new ActivityRun(row.GetString(1), row.GetString(2), row.GetString(3), ReadTime(row, 4), ReadTime(row, 5)),
                 ("$job", jobId)).Select(row => row.Value)];
+        }
+    }
+
+    public void AddImport(Import import)
+    {
+        lock (_gate)
+        {
+            Execute(
+                "INSERT INTO imports (id, workspace_id, name, report_id, report_type, model_id, created_at, completes_at) VALUES ($id, $workspace, $name, $report, $type, $model, $created, $completes)",
+                ("$id", import.Id), ("$workspace", import.WorkspaceId), ("$name", import.Name),
+                ("$report", import.ReportId), ("$type", import.ReportType), ("$model", import.SemanticModelId),
+                ("$created", import.CreatedAt.UtcTicks), ("$completes", import.CompletesAt.UtcTicks));
+        }
+    }
+
+    public Import? FindImport(string workspaceId, string id)
+    {
+        lock (_gate)
+        {
+            return ReadAll(
+                "SELECT seq, id, workspace_id, name, report_id, report_type, model_id, created_at, completes_at FROM imports WHERE workspace_id = $workspace AND id = $id",
+                row => new Import(
+                    row.GetString(1), row.GetString(2), row.GetString(3),
+                    row.IsDBNull(4) ? null : row.GetString(4), row.IsDBNull(5) ? null : row.GetString(5),
+                    row.IsDBNull(6) ? null : row.GetString(6), ReadTime(row, 7), ReadTime(row, 8)),
+                ("$workspace", workspaceId), ("$id", id)).Select(row => row.Value).SingleOrDefault();
         }
     }
 
