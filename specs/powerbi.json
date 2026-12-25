@@ -1,0 +1,861 @@
+{
+ "source": "https://github.com/microsoft/PowerBI-CSharp",
+ "commit": "feb3439a39a0a96fddf389c5a80aac53082fec34",
+ "paths": {
+  "/v1.0/myorg/reports/{reportId}": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "sdk.swaggers.swagger.Report"
+     }
+    }
+   }
+  },
+  "/v1.0/myorg/groups/{groupId}/datasets/{datasetId}/refreshes": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "sdk.swaggers.swagger.Refreshes"
+     }
+    }
+   },
+   "post": {
+    "202": {
+     "headers": [
+      "Location",
+      "x-ms-request-id"
+     ],
+     "schema": null
+    }
+   }
+  },
+  "/v1.0/myorg/groups/{groupId}/imports": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "sdk.swaggers.swagger.Import"
+     }
+    },
+    "202": {
+     "headers": [],
+     "schema": {
+      "$ref": "sdk.swaggers.swagger.Import"
+     }
+    }
+   }
+  },
+  "/v1.0/myorg/groups/{groupId}/imports/{importId}": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "sdk.swaggers.swagger.Import"
+     }
+    }
+   }
+  },
+  "/v1.0/myorg/groups/{groupId}/reports": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "sdk.swaggers.swagger.Reports"
+     }
+    }
+   }
+  },
+  "/v1.0/myorg/groups/{groupId}/reports/{reportId}": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "sdk.swaggers.swagger.Report"
+     }
+    }
+   },
+   "delete": {
+    "200": {
+     "headers": [],
+     "schema": null
+    }
+   }
+  },
+  "/v1.0/myorg/groups/{groupId}/reports/{reportId}/Export": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "type": "file"
+     }
+    }
+   }
+  },
+  "/v1.0/myorg/groups/{groupId}/dataflows/{dataflowId}": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "type": "file"
+     }
+    }
+   },
+   "delete": {
+    "200": {
+     "headers": [],
+     "schema": null
+    }
+   }
+  },
+  "/v1.0/myorg/groups/{groupId}/dataflows": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "sdk.swaggers.swagger.Dataflows"
+     }
+    }
+   }
+  },
+  "/v1.0/myorg/groups/{groupId}": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "sdk.swaggers.swagger.Group"
+     }
+    }
+   }
+  }
+ },
+ "definitions": {
+  "sdk.swaggers.swagger.AzureResource": {
+   "required": [
+    "subscriptionId",
+    "resourceGroup",
+    "resourceName"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "subscriptionId": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "resourceGroup": {
+     "type": "string"
+    },
+    "resourceName": {
+     "type": "string"
+    }
+   }
+  },
+  "sdk.swaggers.swagger.Dataflow": {
+   "allOf": [
+    {
+     "$ref": "sdk.swaggers.swagger.DataflowBaseProperties"
+    }
+   ]
+  },
+  "sdk.swaggers.swagger.DataflowBaseProperties": {
+   "required": [
+    "objectId"
+   ],
+   "properties": {
+    "objectId": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "name": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    },
+    "modelUrl": {
+     "type": "string"
+    },
+    "configuredBy": {
+     "type": "string"
+    },
+    "users": {
+     "type": "array",
+     "items": {
+      "$ref": "sdk.swaggers.swagger.DataflowUser"
+     }
+    }
+   }
+  },
+  "sdk.swaggers.swagger.DataflowUser": {
+   "required": [
+    "dataflowUserAccessRight"
+   ],
+   "properties": {
+    "DataflowUserAccessRight": {
+     "type": "string",
+     "enum": [
+      "None",
+      "Read",
+      "ReadWrite",
+      "ReadReshare",
+      "Owner"
+     ]
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "sdk.swaggers.swagger.User"
+    }
+   ]
+  },
+  "sdk.swaggers.swagger.Dataflows": {
+   "properties": {
+    "@odata.context": {
+     "type": "string"
+    },
+    "value": {
+     "type": "array",
+     "items": {
+      "$ref": "sdk.swaggers.swagger.Dataflow"
+     }
+    }
+   }
+  },
+  "sdk.swaggers.swagger.Dataset": {
+   "allOf": [
+    {
+     "$ref": "sdk.swaggers.swagger.DatasetBaseProperties"
+    },
+    {
+     "$ref": "sdk.swaggers.swagger.DatasetNavigationProperties"
+    },
+    {
+     "$ref": "sdk.swaggers.swagger.DatasetSecurityProperties"
+    },
+    {
+     "$ref": "sdk.swaggers.swagger.DatasetUserProperties"
+    },
+    {
+     "$ref": "sdk.swaggers.swagger.DatasetMiscProperties"
+    },
+    {
+     "$ref": "sdk.swaggers.swagger.DatasetStorageMode"
+    },
+    {
+     "properties": {
+      "queryScaleOutSettings": {
+       "$ref": "sdk.swaggers.swagger.DatasetQueryScaleOutSettings"
+      }
+     }
+    }
+   ]
+  },
+  "sdk.swaggers.swagger.DatasetBaseProperties": {
+   "required": [
+    "id"
+   ],
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "configuredBy": {
+     "type": "string"
+    },
+    "createdDate": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "ContentProviderType": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    },
+    "upstreamDataflows": {
+     "type": "array",
+     "items": {
+      "$ref": "sdk.swaggers.swagger.DependentDataflow"
+     }
+    }
+   }
+  },
+  "sdk.swaggers.swagger.DatasetMiscProperties": {
+   "properties": {
+    "addRowsAPIEnabled": {
+     "type": "boolean"
+    },
+    "isRefreshable": {
+     "type": "boolean"
+    },
+    "isInPlaceSharingEnabled": {
+     "type": "boolean"
+    }
+   }
+  },
+  "sdk.swaggers.swagger.DatasetNavigationProperties": {
+   "properties": {
+    "createReportEmbedURL": {
+     "type": "string"
+    },
+    "qnaEmbedURL": {
+     "type": "string"
+    },
+    "webUrl": {
+     "type": "string"
+    }
+   }
+  },
+  "sdk.swaggers.swagger.DatasetQueryScaleOutSettings": {
+   "properties": {
+    "autoSyncReadOnlyReplicas": {
+     "type": "boolean"
+    },
+    "maxReadOnlyReplicas": {
+     "type": "integer",
+     "minimum": -1,
+     "maximum": 64
+    }
+   }
+  },
+  "sdk.swaggers.swagger.DatasetSecurityProperties": {
+   "properties": {
+    "isEffectiveIdentityRequired": {
+     "type": "boolean"
+    },
+    "isEffectiveIdentityRolesRequired": {
+     "type": "boolean"
+    },
+    "isOnPremGatewayRequired": {
+     "type": "boolean"
+    },
+    "Encryption": {
+     "$ref": "sdk.swaggers.swagger.Encryption"
+    }
+   }
+  },
+  "sdk.swaggers.swagger.DatasetStorageMode": {
+   "properties": {
+    "targetStorageMode": {
+     "type": "string"
+    }
+   }
+  },
+  "sdk.swaggers.swagger.DatasetUser": {
+   "required": [
+    "datasetUserAccessRight"
+   ],
+   "properties": {
+    "datasetUserAccessRight": {
+     "type": "string",
+     "enum": [
+      "None",
+      "Read",
+      "ReadWrite",
+      "ReadReshare",
+      "ReadWriteReshare",
+      "ReadExplore",
+      "ReadReshareExplore",
+      "ReadWriteExplore",
+      "ReadWriteReshareExplore"
+     ]
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "sdk.swaggers.swagger.User"
+    }
+   ]
+  },
+  "sdk.swaggers.swagger.DatasetUserProperties": {
+   "properties": {
+    "users": {
+     "type": "array",
+     "items": {
+      "$ref": "sdk.swaggers.swagger.DatasetUser"
+     }
+    }
+   }
+  },
+  "sdk.swaggers.swagger.DefaultDatasetStorageFormat": {
+   "type": "string",
+   "enum": [
+    "Small",
+    "Large"
+   ]
+  },
+  "sdk.swaggers.swagger.DependentDataflow": {
+   "properties": {
+    "targetDataflowId": {
+     "type": "string"
+    },
+    "groupId": {
+     "type": "string"
+    }
+   }
+  },
+  "sdk.swaggers.swagger.Encryption": {
+   "properties": {
+    "EncryptionStatus": {
+     "type": "string",
+     "enum": [
+      "Unknown",
+      "NotSupported",
+      "InSyncWithWorkspace",
+      "NotInSyncWithWorkspace"
+     ]
+    }
+   }
+  },
+  "sdk.swaggers.swagger.Group": {
+   "allOf": [
+    {
+     "$ref": "sdk.swaggers.swagger.GroupBaseProperties"
+    },
+    {
+     "$ref": "sdk.swaggers.swagger.GroupExtendedProperties"
+    }
+   ]
+  },
+  "sdk.swaggers.swagger.GroupBaseProperties": {
+   "required": [
+    "id"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "name": {
+     "type": "string"
+    }
+   }
+  },
+  "sdk.swaggers.swagger.GroupExtendedProperties": {
+   "properties": {
+    "isReadOnly": {
+     "type": "boolean"
+    },
+    "isOnDedicatedCapacity": {
+     "type": "boolean"
+    },
+    "capacityId": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "dataflowStorageId": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "defaultDatasetStorageFormat": {
+     "$ref": "sdk.swaggers.swagger.DefaultDatasetStorageFormat"
+    },
+    "logAnalyticsWorkspace": {
+     "$ref": "sdk.swaggers.swagger.AzureResource"
+    }
+   }
+  },
+  "sdk.swaggers.swagger.Import": {
+   "required": [
+    "id"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "name": {
+     "type": "string"
+    },
+    "importState": {
+     "type": "string",
+     "enum": [
+      "Publishing",
+      "Succeeded",
+      "Failed"
+     ]
+    },
+    "reports": {
+     "type": "array",
+     "items": {
+      "$ref": "sdk.swaggers.swagger.Report"
+     }
+    },
+    "datasets": {
+     "type": "array",
+     "items": {
+      "$ref": "sdk.swaggers.swagger.Dataset"
+     }
+    },
+    "createdDateTime": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "updatedDateTime": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "error": {
+     "$ref": "sdk.swaggers.swagger.ImportError"
+    }
+   }
+  },
+  "sdk.swaggers.swagger.ImportError": {
+   "properties": {
+    "code": {
+     "type": "string"
+    },
+    "details": {
+     "type": "array",
+     "items": {
+      "$ref": "sdk.swaggers.swagger.PowerBIApiErrorResponseDetail"
+     }
+    }
+   }
+  },
+  "sdk.swaggers.swagger.PowerBIApiErrorResponseDetail": {
+   "properties": {
+    "code": {
+     "type": "string"
+    },
+    "message": {
+     "type": "string"
+    },
+    "target": {
+     "type": "string"
+    }
+   }
+  },
+  "sdk.swaggers.swagger.PrincipalType": {
+   "type": "string",
+   "enum": [
+    "None",
+    "User",
+    "Group",
+    "App"
+   ]
+  },
+  "sdk.swaggers.swagger.Refresh": {
+   "properties": {
+    "refreshType": {
+     "type": "string",
+     "enum": [
+      "Scheduled",
+      "OnDemand",
+      "ViaApi",
+      "ViaXmlaEndpoint",
+      "ViaEnhancedApi",
+      "OnDemandTraining"
+     ]
+    },
+    "startTime": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "endTime": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "serviceExceptionJson": {
+     "type": "string"
+    },
+    "status": {
+     "type": "string"
+    },
+    "requestId": {
+     "type": "string"
+    },
+    "refreshAttempts": {
+     "type": "array",
+     "items": {
+      "$ref": "sdk.swaggers.swagger.RefreshAttempt"
+     }
+    }
+   }
+  },
+  "sdk.swaggers.swagger.RefreshAttempt": {
+   "properties": {
+    "attemptId": {
+     "type": "integer"
+    },
+    "startTime": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "endTime": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "serviceExceptionJson": {
+     "type": "string"
+    },
+    "type": {
+     "type": "string",
+     "enum": [
+      "Data",
+      "Query"
+     ]
+    },
+    "executionMetrics": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": true
+     }
+    }
+   }
+  },
+  "sdk.swaggers.swagger.Refreshes": {
+   "properties": {
+    "@odata.context": {
+     "type": "string"
+    },
+    "value": {
+     "type": "array",
+     "items": {
+      "$ref": "sdk.swaggers.swagger.Refresh"
+     }
+    }
+   }
+  },
+  "sdk.swaggers.swagger.Report": {
+   "allOf": [
+    {
+     "$ref": "sdk.swaggers.swagger.ReportBaseProperties"
+    },
+    {
+     "$ref": "sdk.swaggers.swagger.ReportNavigationProperties"
+    },
+    {
+     "$ref": "sdk.swaggers.swagger.ReportUserProperties"
+    },
+    {
+     "$ref": "sdk.swaggers.swagger.SubscriptionProperties"
+    }
+   ]
+  },
+  "sdk.swaggers.swagger.ReportBaseProperties": {
+   "required": [
+    "id"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "name": {
+     "type": "string"
+    },
+    "datasetId": {
+     "type": "string"
+    },
+    "appId": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    },
+    "reportType": {
+     "type": "string",
+     "enum": [
+      "PaginatedReport",
+      "PowerBIReport"
+     ]
+    },
+    "originalReportId": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "isOwnedByMe": {
+     "type": "boolean"
+    },
+    "format": {
+     "type": "string"
+    }
+   }
+  },
+  "sdk.swaggers.swagger.ReportNavigationProperties": {
+   "properties": {
+    "webUrl": {
+     "type": "string"
+    },
+    "embedUrl": {
+     "type": "string"
+    }
+   }
+  },
+  "sdk.swaggers.swagger.ReportUser": {
+   "required": [
+    "reportUserAccessRight"
+   ],
+   "properties": {
+    "reportUserAccessRight": {
+     "type": "string",
+     "enum": [
+      "None",
+      "Read",
+      "ReadWrite",
+      "ReadReshare",
+      "ReadCopy",
+      "Owner"
+     ]
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "sdk.swaggers.swagger.User"
+    }
+   ]
+  },
+  "sdk.swaggers.swagger.ReportUserProperties": {
+   "properties": {
+    "users": {
+     "type": "array",
+     "items": {
+      "$ref": "sdk.swaggers.swagger.ReportUser"
+     }
+    }
+   }
+  },
+  "sdk.swaggers.swagger.Reports": {
+   "properties": {
+    "@odata.context": {
+     "type": "string"
+    },
+    "value": {
+     "type": "array",
+     "items": {
+      "$ref": "sdk.swaggers.swagger.Report"
+     }
+    }
+   }
+  },
+  "sdk.swaggers.swagger.ServicePrincipalProfile": {
+   "required": [
+    "id"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "displayName": {
+     "type": "string"
+    }
+   }
+  },
+  "sdk.swaggers.swagger.Subscription": {
+   "required": [
+    "id"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "title": {
+     "type": "string"
+    },
+    "artifactId": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "artifactDisplayName": {
+     "type": "string"
+    },
+    "subArtifactDisplayName": {
+     "type": "string"
+    },
+    "artifactType": {
+     "type": "string"
+    },
+    "isEnabled": {
+     "type": "boolean"
+    },
+    "frequency": {
+     "type": "string"
+    },
+    "startDate": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "endDate": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "linkToContent": {
+     "type": "boolean"
+    },
+    "previewImage": {
+     "type": "boolean"
+    },
+    "attachmentFormat": {
+     "type": "string"
+    },
+    "users": {
+     "type": "array",
+     "items": {
+      "$ref": "sdk.swaggers.swagger.SubscriptionUser"
+     }
+    }
+   }
+  },
+  "sdk.swaggers.swagger.SubscriptionProperties": {
+   "properties": {
+    "subscriptions": {
+     "type": "array",
+     "items": {
+      "$ref": "sdk.swaggers.swagger.Subscription"
+     }
+    }
+   }
+  },
+  "sdk.swaggers.swagger.SubscriptionUser": {
+   "required": [
+    "emailAddress",
+    "principalType",
+    "identifier"
+   ],
+   "allOf": [
+    {
+     "$ref": "sdk.swaggers.swagger.User"
+    }
+   ]
+  },
+  "sdk.swaggers.swagger.User": {
+   "required": [
+    "principalType",
+    "identifier"
+   ],
+   "properties": {
+    "emailAddress": {
+     "type": "string"
+    },
+    "displayName": {
+     "type": "string"
+    },
+    "identifier": {
+     "type": "string"
+    },
+    "graphId": {
+     "type": "string"
+    },
+    "userType": {
+     "type": "string"
+    },
+    "principalType": {
+     "$ref": "sdk.swaggers.swagger.PrincipalType"
+    },
+    "profile": {
+     "$ref": "sdk.swaggers.swagger.ServicePrincipalProfile"
+    }
+   }
+  }
+ }
+}

@@ -5,13 +5,17 @@ These are the agreed decisions. Most are not implemented yet; see [TODO.md](TODO
 - **One store behind both APIs.** A report deployed through Fabric also appears in the Power BI list.
 - **HTTP is the public interface.** Everything, including the test controls under `/_textile/`, must be usable from any language.
 - **Fail loudly.** A route or method textile does not support returns `501` with `TextileNotEmulated`, in the error shape of the API being called. Known limits return explicit errors.
-- **Local only.** The server binds to loopback. HTTPS will be opt-in with a development certificate, and is needed for XMLA.
+- **Local only.** The server binds to loopback unless `--listen` says otherwise, which containers need. HTTPS will be opt-in with a development certificate, and is needed for XMLA.
 - **Fake sign-in.** Any non-empty bearer token is accepted; a missing one returns `401`. XMLA over plain HTTP is the exception, because clients send no token there. Tokens are never logged or stored.
 - **Controllable time.** Long-running operations and jobs follow a test clock, and finish instantly by default.
 - **Nothing really executes.** Notebook, pipeline, dataflow and refresh runs are simulated.
 - **Failures on request.** Nothing fails by chance. Tests ask for a failure, and it applies a fixed number of times.
 - **Private request log.** Calls are kept in memory without headers or bodies.
 - **SQLite storage.** In memory by default, or in a file when requested.
+
+## Contract checks
+
+`specs/` holds Microsoft's published specifications at fixed commits, cut down to the calls textile emulates. The test client checks every response against them: status, headers, required and unknown properties, types, formats and enum values. Nulls are allowed for optional properties, because Microsoft's own examples send them. The Power BI specification does not describe errors, so those are only covered by the tests themselves.
 
 ## Fidelity
 
@@ -126,4 +130,5 @@ textile implements the `http://` form, at `/xmla/<workspaceId>`. Both forms were
 - Over `http://`, the client refuses the whole connection if any model name contains one of ``. , ; ' ` : / \ * | ? " & % $ ! + = ( ) [ ] { } < >``. Nothing in the server's answer changes that. Over `powerbi://` the same name worked. textile leaves such models out of the list, and returns an error when one is asked for.
 - Loading a model is one batch of `TMSCHEMA_*` requests. Every answer needs a schema with columns, including a `Version` column, even when it has no rows.
 - Saving a member sends `Create` or `Delete` of `RoleMemberships`, keyed by the numeric IDs the server returned.
+- On .NET, `Microsoft.AnalysisServices` 19.120.4 supports `http://` only on Windows with the .NET Desktop runtime. On Linux it stops with `NotSupportedException` before sending anything.
 - Not tested: the `SqlServer` PowerShell module that today's `fabric-tools` uses, .NET 10 over `powerbi://` with a trusted certificate, and models with tables.

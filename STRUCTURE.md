@@ -14,10 +14,11 @@ src/Textile/
 tests/
   Textile.Tests/   API tests, in process except for XMLA
   compat/          The Python fabric-tools, run against textile over HTTP
-```
-
-Planned, created when first needed:
-
-```
-specs/             Pinned, trimmed Microsoft API specs with their licences
+  smoke.py         Quick check of a published build or container
+specs/
+  update.py        Downloads and trims Microsoft's API specifications
+  *.json           The result, used by the API tests; each has its licence beside it
+COVERAGE.md        Every emulated address; kept in step by a test
+Dockerfile         Container image
+.github/workflows/ CI
 ```

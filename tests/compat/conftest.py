@@ -53,12 +53,14 @@ def server() -> Iterator[str]:
 
 
 @pytest.fixture
-def textile(server: str) -> str:
-    """The server URL, with state reset and the demo workspaces loaded."""
+def textile(server: str) -> Iterator[str]:
+    """The server URL, with state reset and the demo workspaces loaded. Unsupported calls fail the test."""
     httpx.post(f"{server}/_textile/reset").raise_for_status()
     seed = Path(__file__).parents[2] / "src/Textile/Seeds/demo.json"
     httpx.post(f"{server}/_textile/seed", content=seed.read_bytes()).raise_for_status()
-    return server
+    yield server
+    requests = httpx.get(f"{server}/_textile/requests").json()["value"]
+    assert [entry for entry in requests if entry.get("errorCode") == "TextileNotEmulated"] == []
 
 
 @pytest.fixture

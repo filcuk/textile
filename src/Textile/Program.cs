@@ -7,7 +7,7 @@ using Textile.Core;
 
 var portOption = new Option<int>("--port", "-p")
 {
-    Description = "Port to listen on (loopback only). Use 0 to pick a free port.",
+    Description = "Port to listen on. Use 0 to pick a free port.",
     DefaultValueFactory = _ => 5080,
 };
 portOption.Validators.Add(result =>
@@ -17,6 +17,22 @@ portOption.Validators.Add(result =>
         result.AddError("--port must be between 0 and 65535.");
     }
 });
+
+var listenOption = new Option<IPAddress>("--listen")
+{
+    Description = "IP address to listen on. The default is only reachable from this computer.",
+    DefaultValueFactory = _ => IPAddress.Loopback,
+    CustomParser = result =>
+    {
+        if (IPAddress.TryParse(result.Tokens[0].Value, out var address))
+        {
+            return address;
+        }
+
+        result.AddError("--listen must be an IP address, such as 127.0.0.1 or 0.0.0.0.");
+        return null;
+    },
+};
 
 var dataOption = new Option<string?>("--data") { Description = "Keep state in this SQLite file instead of in memory." };
 var seedOption = new Option<string?>("--seed") { Description = "Load 'demo' or a seed file when the store is empty." };
@@ -44,11 +60,12 @@ var synchronousOption = new Option<bool>("--synchronous")
 
 var serve = new Command("serve", "Start the emulator.")
 {
-    portOption, dataOption, seedOption, pageSizeOption, operationSecondsOption, jobSecondsOption, synchronousOption,
+    portOption, listenOption, dataOption, seedOption, pageSizeOption, operationSecondsOption, jobSecondsOption, synchronousOption,
 };
 serve.SetAction(async (parsed, cancellationToken) =>
 {
     var port = parsed.GetValue(portOption);
+    var address = parsed.GetValue(listenOption)!;
     var options = new TextileOptions
     {
         DataPath = parsed.GetValue(dataOption),
@@ -63,7 +80,7 @@ serve.SetAction(async (parsed, cancellationToken) =>
     try
     {
         app = TextileApp.Create(options, builder =>
-            builder.WebHost.ConfigureKestrel(kestrel => kestrel.Listen(IPAddress.Loopback, port)));
+            builder.WebHost.ConfigureKestrel(kestrel => kestrel.Listen(address, port)));
     }
     catch (Exception error) when (error is ApiException or IOException or JsonException or SqliteException
         or UnauthorizedAccessException or InvalidDataException)

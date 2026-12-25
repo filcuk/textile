@@ -2,7 +2,7 @@
 
 A local, stateful emulator of the Microsoft Fabric and Power BI REST APIs, for developing and testing tools without a real tenant.
 
-> **Status: early development.** Every API call that `fabric-tools` makes is emulated, and failures can be simulated. Ready-made downloads are still to come.
+> **Status: early development.** Every API call that `fabric-tools` makes is emulated, and failures can be simulated. There are no ready-made downloads yet.
 
 The first target is every API call made by [fabric-tools](https://github.com/filcuk/fabric-tools). Any tool that speaks HTTP will be able to use textile, whatever language it is written in.
 
@@ -21,7 +21,16 @@ dotnet run --project src/Textile -- serve --seed demo
 | XMLA (role members only) | `http://127.0.0.1:5080/xmla/<workspaceId>` |
 | textile health | `http://127.0.0.1:5080/_textile/health` |
 
-The server only listens on the local machine. State is kept in memory unless you pass `--data <file>`. Run `serve --help` for all options.
+The server only listens on the local machine, unless you change it with `--listen`. State is kept in memory unless you pass `--data <file>`. Run `serve --help` for all options.
+
+### Container
+
+```shell
+docker build --tag textile .
+docker run --rm --publish 127.0.0.1:5080:5080 textile --seed demo
+```
+
+Options after the image name are passed to `serve`. Keep `127.0.0.1` in `--publish`, because textile has no real sign-in and accepts any token.
 
 ### Tokens
 
@@ -75,6 +84,8 @@ Failed or stuck operations and imports change nothing. Stuck work never finishes
 Each entry has the method, path, query, status, error code, and the fault that applied. Headers and bodies are never recorded, and query values that look like secrets are hidden. Look for `TextileNotEmulated` to find calls that textile does not support.
 
 ## What is emulated
+
+[COVERAGE.md](COVERAGE.md) lists every address.
 
 | Area | Support |
 |---|---|
@@ -137,6 +148,8 @@ Roles come from the deployed model definition. Only their members can be changed
 Members are kept apart from the definition: downloading the model does not include members added over XMLA, and deploying it again keeps the members of roles that still exist.
 
 Microsoft's client refuses model names with punctuation such as `.`, `&` or brackets over plain HTTP. textile hides those models from the list, and explains the problem if you connect to one.
+
+Over plain HTTP, that client only works on Windows. textile itself serves this path on every system.
 
 This path needs no token, because the client sends none over plain HTTP.
 

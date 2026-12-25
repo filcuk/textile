@@ -1,0 +1,8 @@
+*
+!src
+!LICENSE
+!global.json
+!Directory.Build.props
+!.editorconfig
+**/bin
+**/obj

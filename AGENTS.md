@@ -19,4 +19,5 @@ Read [DESIGN.md](DESIGN.md) before changing behaviour, [STRUCTURE.md](STRUCTURE.
 - Record any code copied or ported from another project in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), with its licence.
 - Keep the code Native AOT-compatible: list every serialized type in `TextileJsonContext`, and do not use reflection-based JSON.
 - Run the tests and the format check before finishing a step. Warnings are errors.
+- When adding or removing a route, update [COVERAGE.md](COVERAGE.md) and, if Microsoft describes it, `specs/update.py`.
 - Update the docs in the same step as the behaviour they describe.

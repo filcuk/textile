@@ -13,6 +13,8 @@ namespace Textile.Tests;
 /// <summary>Drives textile with Microsoft's own client library, which needs a real port.</summary>
 public sealed class XmlaTests : IAsyncLifetime
 {
+    private const string NeedsWindows = "Microsoft's client library only supports plain HTTP on Windows.";
+
     // Both samples were written by that library's serializers.
     private const string ReadersTmdl =
         "/// Line one\n/// Line two\nrole Readers\n\tmodelPermission: read\n\n\ttablePermission T =\n\t\t\t[A] = \"x\"\n"
@@ -37,6 +39,8 @@ public sealed class XmlaTests : IAsyncLifetime
     private HttpClient _client = null!;
     private string _workspace = "";
 
+    public static bool IsWindows => OperatingSystem.IsWindows();
+
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     public async ValueTask InitializeAsync()
@@ -53,7 +57,7 @@ public sealed class XmlaTests : IAsyncLifetime
         await _app.DisposeAsync();
     }
 
-    [Theory]
+    [Theory(Skip = NeedsWindows, SkipUnless = nameof(IsWindows))]
     [InlineData("TMDL")]
     [InlineData("TMSL")]
     public async Task Roles_are_read_from_the_definition(string format)
@@ -77,7 +81,7 @@ public sealed class XmlaTests : IAsyncLifetime
             Assert.Equal("AzureAD", Assert.IsType<ExternalModelRoleMember>(member).IdentityProvider));
     }
 
-    [Fact]
+    [Fact(Skip = NeedsWindows, SkipUnless = nameof(IsWindows))]
     public async Task Members_are_added_and_removed()
     {
         await CreateModelAsync("Sales", ("definition/roles/Readers.tmdl", "role Readers\n\tmodelPermission: read\n"));
@@ -102,7 +106,7 @@ public sealed class XmlaTests : IAsyncLifetime
         Assert.Equal(["bob@example.com:User"], ReadMembers("Sales", "Readers"));
     }
 
-    [Fact]
+    [Fact(Skip = NeedsWindows, SkipUnless = nameof(IsWindows))]
     public async Task Redeploying_keeps_members_of_roles_that_remain()
     {
         var model = await CreateModelAsync("Sales",
@@ -123,7 +127,7 @@ public sealed class XmlaTests : IAsyncLifetime
         Assert.Equal(["ann@example.com:User", "bob:User"], Members(role));
     }
 
-    [Fact]
+    [Fact(Skip = NeedsWindows, SkipUnless = nameof(IsWindows))]
     public async Task Other_changes_and_queries_fail_without_effect()
     {
         await CreateModelAsync("Sales", ("definition/roles/Readers.tmdl", "role Readers\n"));
@@ -138,7 +142,7 @@ public sealed class XmlaTests : IAsyncLifetime
         Assert.Contains("textile does not emulate", Execute(server, "EVALUATE {1}"), StringComparison.Ordinal);
     }
 
-    [Fact]
+    [Fact(Skip = NeedsWindows, SkipUnless = nameof(IsWindows))]
     public async Task Adding_a_member_twice_is_refused()
     {
         await CreateModelAsync("Sales", ("definition/roles/Readers.tmdl", "role Readers\n"));
@@ -155,7 +159,7 @@ public sealed class XmlaTests : IAsyncLifetime
         Assert.Contains("already a member", error.Message, StringComparison.Ordinal);
     }
 
-    [Fact]
+    [Fact(Skip = NeedsWindows, SkipUnless = nameof(IsWindows))]
     public async Task Unknown_workspaces_and_models_are_reported()
     {
         using var server = Connect("Missing");
@@ -170,7 +174,7 @@ public sealed class XmlaTests : IAsyncLifetime
         Assert.Contains("not valid XML", await response.Content.ReadAsStringAsync(Cancellation), StringComparison.Ordinal);
     }
 
-    [Theory]
+    [Theory(Skip = NeedsWindows, SkipUnless = nameof(IsWindows))]
     [InlineData("Sales (EU)")]
     [InlineData("R&D")]
     [InlineData("v1.0")]

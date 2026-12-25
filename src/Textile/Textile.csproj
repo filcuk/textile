@@ -4,6 +4,7 @@
     <AssemblyName>textile</AssemblyName>
     <RootNamespace>Textile</RootNamespace>
     <Version>0.1.0</Version>
+    <StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>
     <IsAotCompatible>true</IsAotCompatible>
     <EnableRequestDelegateGenerator>true</EnableRequestDelegateGenerator>
     <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>

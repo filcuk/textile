@@ -15,4 +15,9 @@
     <ProjectReference Include="..\..\src\Textile\Textile.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="..\..\specs\*.json" LinkBase="specs" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\COVERAGE.md" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

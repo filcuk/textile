@@ -15,12 +15,15 @@ public abstract class ApiTestBase(TextileOptions? options = null) : IAsyncLifeti
 
     protected HttpClient Client { get; private set; } = null!;
 
+    protected IServiceProvider Services => _app.Services;
+
     protected static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     public async ValueTask InitializeAsync()
     {
         await _app.StartAsync(Cancellation);
-        Client = _app.GetTestClient();
+        var server = _app.GetTestServer();
+        Client = new HttpClient(new ContractHandler(server.CreateHandler())) { BaseAddress = server.BaseAddress };
         Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "anything");
     }
 
