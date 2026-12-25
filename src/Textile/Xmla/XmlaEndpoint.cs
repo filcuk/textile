@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Xml;
 using System.Xml.Linq;
+using Textile.Control;
 using Textile.Core;
 
 namespace Textile.Xmla;
@@ -39,6 +40,7 @@ public static class XmlaEndpoint
                     logger.LogWarning("Not emulated over XMLA: {Message}", error.Message);
                 }
 
+                RequestLog.NoteError(request.HttpContext, error.Code);
                 return XmlaResponse.Fault(error.Message);
             }
         });

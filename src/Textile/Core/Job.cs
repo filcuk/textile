@@ -3,6 +3,7 @@ namespace Textile.Core;
 public enum JobOutcome
 {
     Completed,
+    Failed,
     Cancelled,
     Deduped,
 }
@@ -15,7 +16,8 @@ public sealed record Job(
     string RootActivityId,
     JobOutcome Outcome,
     DateTimeOffset StartedAt,
-    DateTimeOffset EndsAt);
+    DateTimeOffset EndsAt,
+    Failure? Failure = null);
 
 /// <summary>One activity of a pipeline run, planned when the run starts.</summary>
 public sealed record ActivityRun(string Id, string Name, string Type, DateTimeOffset StartsAt, DateTimeOffset EndsAt);

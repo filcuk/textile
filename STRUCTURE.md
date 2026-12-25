@@ -9,7 +9,7 @@ src/Textile/
   Fabric/          Fabric API: workspaces, items, definitions, operations, jobs
   PowerBi/         Power BI API: groups, reports, imports, Gen1 dataflows, refreshes
   Xmla/            Semantic model role members over XMLA
-  Control/         /_textile/ test controls and seeding
+  Control/         /_textile/ test controls: seeding, faults, request log
   Seeds/           Built-in demo seed
 tests/
   Textile.Tests/   API tests, in process except for XMLA

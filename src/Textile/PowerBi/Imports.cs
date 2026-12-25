@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Xml;
+using Textile.Control;
 using Textile.Core;
 using Textile.Fabric;
 
@@ -10,6 +11,10 @@ public sealed record ImportedReport(string Id, string Name, string WebUrl, strin
 
 public sealed record ImportedDataset(string Id, string Name, string WebUrl);
 
+public sealed record ImportError(string Code, IReadOnlyList<ImportErrorDetail> Details);
+
+public sealed record ImportErrorDetail(string Code, string Message);
+
 public sealed record ImportResponse(
     string Id,
     string? Name = null,
@@ -17,7 +22,8 @@ public sealed record ImportResponse(
     string? CreatedDateTime = null,
     string? UpdatedDateTime = null,
     IReadOnlyList<ImportedReport>? Reports = null,
-    IReadOnlyList<ImportedDataset>? Datasets = null);
+    IReadOnlyList<ImportedDataset>? Datasets = null,
+    ImportError? Error = null);
 
 /// <summary>Uploads of <c>.pbix</c>, <c>.rdl</c> and Gen1 dataflow <c>model.json</c> files.</summary>
 public static class Imports
@@ -34,7 +40,7 @@ public static class Imports
         const string List = $"{Groups.Root}/groups/{{groupId}}/imports";
 
         routes.MapPost(List, async (
-            string groupId, HttpRequest request, Store store, TextileClock clock, TextileOptions options) =>
+            string groupId, HttpRequest request, Store store, TextileClock clock, TextileOptions options, Faults faults) =>
         {
             var group = Groups.Find(store, groupId);
             request.RefuseQuery("subfolderObjectId");
@@ -46,7 +52,8 @@ public static class Imports
             var import = new Import(
                 Guid.NewGuid().ToString(), group.Id, "", null, null, null, now, now + options.OperationDuration);
 
-            store.InTransaction(() =>
+            FaultOutcome? fault = null;
+            store.InTransactionIf(() =>
             {
                 import = fileName.ToUpperInvariant() switch
                 {
@@ -63,7 +70,15 @@ public static class Imports
                         Allow(conflict, Ignore, Abort, Overwrite, CreateOrOverwrite),
                         skipReport),
                 };
-                store.AddImport(import);
+                fault = faults.TakeOutcome(request.HttpContext);
+                return fault is null;
+            });
+            store.AddImport(fault is null ? import : import with
+            {
+                ReportId = null,
+                SemanticModelId = null,
+                CompletesAt = FaultOutcome.EndsAt(now, options.OperationDuration, fault),
+                Failure = fault.Failure,
             });
             return Results.Json(
                 new ImportResponse(import.Id), TextileJsonContext.Default.ImportResponse, statusCode: 202);
@@ -86,7 +101,7 @@ public static class Imports
         return new ImportResponse(
             import.Id,
             import.Name,
-            done ? "Succeeded" : "Publishing",
+            !done ? "Publishing" : import.Failure is null ? "Succeeded" : "Failed",
             Groups.FormatTime(import.CreatedAt),
             Groups.FormatTime(done ? import.CompletesAt : import.CreatedAt),
             done && import.ReportId is { } report
@@ -98,7 +113,10 @@ public static class Imports
                 : [],
             done && import.SemanticModelId is { } model
                 ? [new ImportedDataset(model, import.Name, $"{webRoot}/datasets/{model}")]
-                : []);
+                : [],
+            done && import.Failure is { } failure
+                ? new ImportError(failure.Code, [new ImportErrorDetail(failure.Code, failure.Message)])
+                : null);
     }
 
     private static string ReadNameConflict(HttpRequest request)

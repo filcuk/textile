@@ -14,7 +14,7 @@ public sealed record Item(
 /// </summary>
 public sealed class Store : IDisposable
 {
-    private const int SchemaVersion = 5;
+    private const int SchemaVersion = 6;
     private const int PrimaryKeyViolation = 1555;
     private const int UniqueViolation = 2067;
 
@@ -59,7 +59,9 @@ public sealed class Store : IDisposable
             item_id      TEXT NOT NULL,
             format       TEXT,
             created_at   INTEGER NOT NULL,
-            completes_at INTEGER NOT NULL
+            completes_at INTEGER NOT NULL,
+            failure_code    TEXT,
+            failure_message TEXT
         );
         CREATE TABLE jobs (
             seq              INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -69,7 +71,9 @@ public sealed class Store : IDisposable
             root_activity_id TEXT NOT NULL,
             outcome          TEXT NOT NULL,
             started_at       INTEGER NOT NULL,
-            ends_at          INTEGER NOT NULL
+            ends_at          INTEGER NOT NULL,
+            failure_code     TEXT,
+            failure_message  TEXT
         );
         CREATE INDEX jobs_item ON jobs (item_id);
         CREATE TABLE activity_runs (
@@ -107,7 +111,9 @@ public sealed class Store : IDisposable
             report_type  TEXT,
             model_id     TEXT,
             created_at   INTEGER NOT NULL,
-            completes_at INTEGER NOT NULL
+            completes_at INTEGER NOT NULL,
+            failure_code    TEXT,
+            failure_message TEXT
         );
         """;
 
@@ -117,7 +123,7 @@ public sealed class Store : IDisposable
     // Gen1 dataflows are not Fabric items, so only a caller that asks for the type sees them.
     private const string TypeFilter = $"(type = $type OR ($type IS NULL AND type <> '{Kinds.Gen1Dataflow}'))";
 
-    private const string JobColumns = "seq, id, item_id, type, root_activity_id, outcome, started_at, ends_at";
+    private const string JobColumns = "seq, id, item_id, type, root_activity_id, outcome, started_at, ends_at, failure_code, failure_message";
 
     private readonly Lock _gate = new();
     private readonly SqliteConnection _connection;
@@ -168,13 +174,27 @@ public sealed class Store : IDisposable
     }
 
     /// <summary>Runs several store calls atomically.</summary>
-    public void InTransaction(Action action)
+    public void InTransaction(Action action) => InTransactionIf(() =>
+    {
+        action();
+        return true;
+    });
+
+    /// <summary>
+    /// Runs several store calls atomically, and keeps their changes only if the action returns true.
+    /// Must not be nested in another transaction when it can return false.
+    /// </summary>
+    public void InTransactionIf(Func<bool> action)
     {
         lock (_gate)
         {
             if (_transaction is not null)
             {
-                action();
+                if (!action())
+                {
+                    throw new InvalidOperationException("A nested transaction cannot be rolled back on its own.");
+                }
+
                 return;
             }
 
@@ -182,8 +202,10 @@ public sealed class Store : IDisposable
             _transaction = transaction;
             try
             {
-                action();
-                transaction.Commit();
+                if (action())
+                {
+                    transaction.Commit();
+                }
             }
             finally
             {
@@ -429,10 +451,11 @@ public sealed class Store : IDisposable
         lock (_gate)
         {
             Execute(
-                "INSERT INTO operations (id, kind, workspace_id, item_id, format, created_at, completes_at) VALUES ($id, $kind, $workspace, $item, $format, $created, $completes)",
+                "INSERT INTO operations (id, kind, workspace_id, item_id, format, created_at, completes_at, failure_code, failure_message) VALUES ($id, $kind, $workspace, $item, $format, $created, $completes, $code, $message)",
                 ("$id", operation.Id), ("$kind", operation.Kind.ToString()), ("$workspace", operation.WorkspaceId),
                 ("$item", operation.ItemId), ("$format", operation.Format),
-                ("$created", operation.CreatedAt.UtcTicks), ("$completes", operation.CompletesAt.UtcTicks));
+                ("$created", operation.CreatedAt.UtcTicks), ("$completes", operation.CompletesAt.UtcTicks),
+                ("$code", operation.Failure?.Code), ("$message", operation.Failure?.Message));
         }
     }
 
@@ -441,11 +464,11 @@ public sealed class Store : IDisposable
         lock (_gate)
         {
             return ReadAll(
-                    "SELECT seq, id, kind, workspace_id, item_id, format, created_at, completes_at FROM operations WHERE id = $id",
+                    "SELECT seq, id, kind, workspace_id, item_id, format, created_at, completes_at, failure_code, failure_message FROM operations WHERE id = $id",
                     row => new Operation(
                         row.GetString(1), Enum.Parse<OperationKind>(row.GetString(2)), row.GetString(3), row.GetString(4),
                         row.IsDBNull(5) ? null : row.GetString(5),
-                        ReadTime(row, 6), ReadTime(row, 7)),
+                        ReadTime(row, 6), ReadTime(row, 7), ReadFailure(row, 8)),
                     ("$id", id))
                     .Select(row => row.Value).SingleOrDefault()
                 ?? throw ApiException.NotFound("OperationNotFound", $"Operation {id} was not found.");
@@ -460,14 +483,15 @@ public sealed class Store : IDisposable
     {
         if (skipIfRunning && IsJobRunning(job.ItemId, job.JobType, job.StartedAt))
         {
-            job = job with { Outcome = JobOutcome.Deduped, EndsAt = job.StartedAt };
+            job = job with { Outcome = JobOutcome.Deduped, EndsAt = job.StartedAt, Failure = null };
             activities = [];
         }
 
         Execute(
-            "INSERT INTO jobs (id, item_id, type, root_activity_id, outcome, started_at, ends_at) VALUES ($id, $item, $type, $root, $outcome, $started, $ends)",
+            "INSERT INTO jobs (id, item_id, type, root_activity_id, outcome, started_at, ends_at, failure_code, failure_message) VALUES ($id, $item, $type, $root, $outcome, $started, $ends, $code, $message)",
             ("$id", job.Id), ("$item", job.ItemId), ("$type", job.JobType), ("$root", job.RootActivityId),
-            ("$outcome", job.Outcome.ToString()), ("$started", job.StartedAt.UtcTicks), ("$ends", job.EndsAt.UtcTicks));
+            ("$outcome", job.Outcome.ToString()), ("$started", job.StartedAt.UtcTicks), ("$ends", job.EndsAt.UtcTicks),
+            ("$code", job.Failure?.Code), ("$message", job.Failure?.Message));
         foreach (var activity in activities)
         {
             Execute(
@@ -530,8 +554,8 @@ public sealed class Store : IDisposable
                 throw ApiException.Conflict("JobAlreadyCompleted", $"Job instance {id} has already finished.");
             }
 
-            job = job with { Outcome = JobOutcome.Cancelled, EndsAt = now };
-            Execute("UPDATE jobs SET outcome = $outcome, ends_at = $ends WHERE id = $id",
+            job = job with { Outcome = JobOutcome.Cancelled, EndsAt = now, Failure = null };
+            Execute("UPDATE jobs SET outcome = $outcome, ends_at = $ends, failure_code = NULL, failure_message = NULL WHERE id = $id",
                 ("$id", id), ("$outcome", job.Outcome.ToString()), ("$ends", now.UtcTicks));
             return job;
         }
@@ -552,10 +576,11 @@ public sealed class Store : IDisposable
         lock (_gate)
         {
             Execute(
-                "INSERT INTO imports (id, workspace_id, name, report_id, report_type, model_id, created_at, completes_at) VALUES ($id, $workspace, $name, $report, $type, $model, $created, $completes)",
+                "INSERT INTO imports (id, workspace_id, name, report_id, report_type, model_id, created_at, completes_at, failure_code, failure_message) VALUES ($id, $workspace, $name, $report, $type, $model, $created, $completes, $code, $message)",
                 ("$id", import.Id), ("$workspace", import.WorkspaceId), ("$name", import.Name),
                 ("$report", import.ReportId), ("$type", import.ReportType), ("$model", import.SemanticModelId),
-                ("$created", import.CreatedAt.UtcTicks), ("$completes", import.CompletesAt.UtcTicks));
+                ("$created", import.CreatedAt.UtcTicks), ("$completes", import.CompletesAt.UtcTicks),
+                ("$code", import.Failure?.Code), ("$message", import.Failure?.Message));
         }
     }
 
@@ -564,11 +589,11 @@ public sealed class Store : IDisposable
         lock (_gate)
         {
             return ReadAll(
-                "SELECT seq, id, workspace_id, name, report_id, report_type, model_id, created_at, completes_at FROM imports WHERE workspace_id = $workspace AND id = $id",
+                "SELECT seq, id, workspace_id, name, report_id, report_type, model_id, created_at, completes_at, failure_code, failure_message FROM imports WHERE workspace_id = $workspace AND id = $id",
                 row => new Import(
                     row.GetString(1), row.GetString(2), row.GetString(3),
                     row.IsDBNull(4) ? null : row.GetString(4), row.IsDBNull(5) ? null : row.GetString(5),
-                    row.IsDBNull(6) ? null : row.GetString(6), ReadTime(row, 7), ReadTime(row, 8)),
+                    row.IsDBNull(6) ? null : row.GetString(6), ReadTime(row, 7), ReadTime(row, 8), ReadFailure(row, 9)),
                 ("$workspace", workspaceId), ("$id", id)).Select(row => row.Value).SingleOrDefault();
         }
     }
@@ -630,11 +655,14 @@ public sealed class Store : IDisposable
 
     private static Job ReadJob(SqliteDataReader row) => new(
         row.GetString(1), row.GetString(2), row.GetString(3), row.GetString(4), Enum.Parse<JobOutcome>(row.GetString(5)),
-        ReadTime(row, 6), ReadTime(row, 7));
+        ReadTime(row, 6), ReadTime(row, 7), ReadFailure(row, 8));
 
     private static Job SingleJob(string id, List<(long Seq, Job Value)> rows) =>
         rows.Select(row => row.Value).SingleOrDefault()
             ?? throw ApiException.NotFound("JobInstanceNotFound", $"Job instance {id} was not found.");
+
+    private static Failure? ReadFailure(SqliteDataReader row, int column) =>
+        row.IsDBNull(column) ? null : new Failure(row.GetString(column), row.GetString(column + 1));
 
     private static DateTimeOffset ReadTime(SqliteDataReader row, int column) => new(row.GetInt64(column), TimeSpan.Zero);
 

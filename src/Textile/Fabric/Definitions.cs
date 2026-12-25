@@ -70,7 +70,7 @@ public static class Definitions
             var format = context.Request.Query["format"].ToString();
             var response = Render(store, item.WorkspaceId, item.Id, format);
             return operations.RespondsLater
-                ? operations.Accept(context, OperationKind.GetDefinition, item, format)
+                ? operations.Run(context, OperationKind.GetDefinition, item, format: format)
                 : Results.Ok(response);
         });
 
@@ -91,14 +91,19 @@ public static class Definitions
                 Workspaces.ValidateUpdate(new UpdateRequest(platform.DisplayName, platform.Description), Items.MaxDescription);
             }
 
-            store.InTransaction(() =>
+            void Update()
             {
                 store.SetDefinition(item.Id, definition.Definition, definition.SemanticModelId, definition.Roles);
                 store.UpdateItem(item.WorkspaceId, item.Id, item.Type, platform?.DisplayName, platform?.Description);
-            });
-            return operations.RespondsLater
-                ? operations.Accept(context, OperationKind.UpdateDefinition, item)
-                : Results.Ok();
+            }
+
+            if (operations.RespondsLater)
+            {
+                return operations.Run(context, OperationKind.UpdateDefinition, item, Update);
+            }
+
+            store.InTransaction(Update);
+            return Results.Ok();
         });
     }
 

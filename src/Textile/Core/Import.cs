@@ -12,4 +12,5 @@ public sealed record Import(
     string? ReportType,
     string? SemanticModelId,
     DateTimeOffset CreatedAt,
-    DateTimeOffset CompletesAt);
+    DateTimeOffset CompletesAt,
+    Failure? Failure = null);

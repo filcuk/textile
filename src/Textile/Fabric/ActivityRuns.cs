@@ -54,14 +54,18 @@ public static class ActivityRuns
             }
 
             var now = clock.GetUtcNow();
-            var runs = store.ListActivityRuns(job.Id)
+            var planned = store.ListActivityRuns(job.Id);
+
+            // A failed pipeline is blamed on the activity that ran last.
+            var failedId = job.Failure is null ? null : planned.LastOrDefault()?.Id;
+            var runs = planned
                 .Select(run => Clip(run, job))
                 .Where(run => run.StartsAt <= now && (job.Outcome != JobOutcome.Cancelled || run.StartsAt < job.EndsAt))
                 .Where(run => LastUpdated(run, now) is var updated && updated >= after && updated <= before);
             runs = descending ? runs.OrderByDescending(run => run.StartsAt) : runs.OrderBy(run => run.StartsAt);
 
             // The documentation shows a bare array here, not the usual paged envelope.
-            return Results.Ok<ActivityRunResponse[]>([.. runs.Select(run => Render(run, job, workspaceId, now))]);
+            return Results.Ok<ActivityRunResponse[]>([.. runs.Select(run => Render(run, job, workspaceId, now, run.Id == failedId ? job.Failure : null))]);
         });
 
     private static bool ReadDescending(QueryActivityRunsRequest query)
@@ -92,7 +96,8 @@ public static class ActivityRuns
     private static DateTimeOffset LastUpdated(ActivityRun run, DateTimeOffset now) =>
         now < run.EndsAt ? run.StartsAt : run.EndsAt;
 
-    private static ActivityRunResponse Render(ActivityRun run, Job job, string workspaceId, DateTimeOffset now)
+    private static ActivityRunResponse Render(
+        ActivityRun run, Job job, string workspaceId, DateTimeOffset now, Failure? failure)
     {
         var ended = now >= run.EndsAt;
         var cancelled = job.Outcome == JobOutcome.Cancelled && run.EndsAt == job.EndsAt;
@@ -103,13 +108,15 @@ public static class ActivityRuns
             run.Type,
             run.Id,
             "",
-            !ended ? "InProgress" : cancelled ? "Cancelled" : "Succeeded",
+            !ended ? "InProgress" : cancelled ? "Cancelled" : failure is null ? "Succeeded" : "Failed",
             Format(run.StartsAt),
             ended ? Format(run.EndsAt) : null,
             ended ? (long)(run.EndsAt - run.StartsAt).TotalMilliseconds : null,
             new EmptyResponse(),
             new EmptyResponse(),
-            new ActivityRunError("", "", "", run.Name, ""),
+            ended && failure is not null
+                ? new ActivityRunError(failure.Code, failure.Message, "UserError", run.Name, "")
+                : new ActivityRunError("", "", "", run.Name, ""),
             null,
             "",
             new EmptyResponse(),

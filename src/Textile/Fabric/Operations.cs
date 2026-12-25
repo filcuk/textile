@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Textile.Control;
 using Textile.Core;
 
 namespace Textile.Fabric;
@@ -14,17 +15,30 @@ public sealed record OperationResponse(
 public sealed record EmptyResponse;
 
 /// <summary>Starts and reports long-running operations.</summary>
-public sealed class Operations(Store store, TextileClock clock, TextileOptions options)
+public sealed class Operations(Store store, TextileClock clock, TextileOptions options, Faults faults)
 {
     /// <summary>Whether definition calls answer 202. Both forms are documented as valid.</summary>
     public bool RespondsLater => !options.Synchronous;
 
-    /// <summary>Records an operation whose effect has already been applied, and answers 202.</summary>
-    public IResult Accept(HttpContext context, OperationKind kind, Item item, string? format = null)
+    /// <summary>
+    /// Applies the effect of an operation, records the operation and answers 202. The effect is
+    /// undone when a fault makes the operation fail or get stuck.
+    /// </summary>
+    public IResult Run(
+        HttpContext context, OperationKind kind, Item item, Action? effect = null, string? format = null)
     {
+        FaultOutcome? outcome = null;
+        store.InTransactionIf(() =>
+        {
+            effect?.Invoke();
+            outcome = faults.TakeOutcome(context);
+            return outcome is null;
+        });
+
         var now = clock.GetUtcNow();
         var operation = new Operation(
-            Guid.NewGuid().ToString(), kind, item.WorkspaceId, item.Id, format, now, now + options.OperationDuration);
+            Guid.NewGuid().ToString(), kind, item.WorkspaceId, item.Id, format, now,
+            FaultOutcome.EndsAt(now, options.OperationDuration, outcome), outcome?.Failure);
         store.AddOperation(operation);
 
         var headers = context.Response.Headers;
@@ -47,23 +61,23 @@ public sealed class Operations(Store store, TextileClock clock, TextileOptions o
             headers.Location = Url(context.Request, operation);
             headers.RetryAfter = "1";
         }
-        else if (operation.Kind != OperationKind.UpdateDefinition)
+        else if (operation.Failure is null && operation.Kind != OperationKind.UpdateDefinition)
         {
             headers.Location = $"{Url(context.Request, operation)}/result";
         }
 
         return Results.Ok(new OperationResponse(
-            done ? "Succeeded" : "Running",
+            !done ? "Running" : operation.Failure is null ? "Succeeded" : "Failed",
             TextileClock.Format(operation.CreatedAt),
             TextileClock.Format(done ? operation.CompletesAt : now),
-            done ? 100 : null,
-            null));
+            done && operation.Failure is null ? 100 : null,
+            done && operation.Failure is { } failure ? new ApiError(operation.Id, failure.Code, failure.Message) : null));
     }
 
     public IResult GetResult(HttpRequest request, string id)
     {
         var operation = store.GetOperation(id);
-        if (!IsDone(operation))
+        if (!IsDone(operation) || operation.Failure is not null)
         {
             throw ApiException.BadRequest("OperationNotComplete", "The operation has not succeeded.");
         }

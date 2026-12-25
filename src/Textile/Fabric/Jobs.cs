@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Textile.Control;
 using Textile.Core;
 
 namespace Textile.Fabric;
@@ -95,9 +96,19 @@ public static class Jobs
         var duration = services.GetRequiredService<TextileOptions>().JobDuration;
         var job = new Job(
             Guid.NewGuid().ToString(), item.Id, type.Name, Guid.NewGuid().ToString(), JobOutcome.Completed, now, now + duration);
-        var activities = item.Type == "DataPipeline"
-            ? PipelinePlan.Build(store.GetDefinition(item.Id), now, duration)
-            : [];
+        var waves = item.Type == "DataPipeline" ? PipelinePlan.Read(store.GetDefinition(item.Id)) : [];
+        if (!(type.SkipIfRunning && store.IsJobRunning(item.Id, type.Name, now))
+            && services.GetRequiredService<Faults>().TakeOutcome(context) is { } fault)
+        {
+            job = job with
+            {
+                Outcome = fault.Failure is null ? JobOutcome.Completed : JobOutcome.Failed,
+                EndsAt = FaultOutcome.EndsAt(now, duration, fault),
+                Failure = fault.Failure,
+            };
+        }
+
+        var activities = PipelinePlan.Schedule(waves, now, job.EndsAt - now);
         store.AddJob(job, activities, type.SkipIfRunning);
         return Accept(context, item, job.Id);
     }
@@ -152,7 +163,9 @@ public static class Jobs
         job.RootActivityId,
         TextileClock.Format(job.StartedAt),
         now < job.EndsAt ? null : TextileClock.Format(job.EndsAt),
-        null);
+        now >= job.EndsAt && job.Failure is { } failure
+            ? new ApiError(job.RootActivityId, failure.Code, failure.Message)
+            : null);
 
     private static Item Find(Store store, string workspaceId, string itemId, string? itemType = null)
     {

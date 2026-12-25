@@ -1,3 +1,5 @@
+using Textile.Control;
+
 namespace Textile.Core;
 
 /// <summary>Error body in the Fabric REST API shape.</summary>
@@ -36,6 +38,7 @@ public static class ApiErrors
 
     public static Task WriteAsync(HttpContext context, int status, string code, string message)
     {
+        RequestLog.NoteError(context, code);
         context.Response.StatusCode = status;
         return context.Request.Path.StartsWithSegments("/v1.0")
             ? context.Response.WriteAsJsonAsync(

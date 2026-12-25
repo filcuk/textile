@@ -10,33 +10,31 @@ public static class PipelinePlan
     private const string Skipped = "Skipped";
     private const string Completed = "Completed";
 
-    /// <summary>Activities whose dependencies are met run together; each such wave gets an equal share of the time.</summary>
-    public static IReadOnlyList<ActivityRun> Build(Definition? definition, DateTimeOffset start, TimeSpan duration)
-    {
-        var part = definition?.Parts.FirstOrDefault(part => part.Path == "pipeline-content.json");
-        if (part is null)
-        {
-            return [];
-        }
+    /// <summary>Groups activities into waves that run together, because their dependencies are met.</summary>
+    public static IReadOnlyList<IReadOnlyList<Activity>> Read(Definition? definition) =>
+        definition?.Parts.FirstOrDefault(part => part.Path == "pipeline-content.json") is { } part
+            ? Waves(ReadActivities(part))
+            : [];
 
-        var waves = Waves(ReadActivities(part));
+    /// <summary>Gives each wave an equal share of the time.</summary>
+    public static IReadOnlyList<ActivityRun> Schedule(
+        IReadOnlyList<IReadOnlyList<Activity>> waves, DateTimeOffset start, TimeSpan duration)
+    {
+        // Dividing first keeps stuck runs, which end at the last possible date, within range.
+        DateTimeOffset At(int index) => index == waves.Count ? start + duration : start + (duration / waves.Count * index);
         return
         [
             .. waves.SelectMany((wave, index) => wave.Select(activity => new ActivityRun(
-                Guid.NewGuid().ToString(),
-                activity.Name,
-                activity.Type,
-                start + (duration * index / waves.Count),
-                start + (duration * (index + 1) / waves.Count)))),
+                Guid.NewGuid().ToString(), activity.Name, activity.Type, At(index), At(index + 1)))),
         ];
     }
 
-    private static List<List<Activity>> Waves(List<Activity> activities)
+    private static List<IReadOnlyList<Activity>> Waves(List<Activity> activities)
     {
         var known = activities.Select(activity => activity.Name).ToHashSet();
         var outcomes = new Dictionary<string, string>();
         var waiting = activities;
-        var waves = new List<List<Activity>>();
+        var waves = new List<IReadOnlyList<Activity>>();
         while (waiting.Count > 0)
         {
             var ready = waiting.FindAll(activity =>
@@ -119,8 +117,8 @@ public static class PipelinePlan
     private static ApiException Invalid(string reason) =>
         ApiException.BadRequest("InvalidPipeline", $"The pipeline cannot run: {reason}.");
 
-    private sealed record Dependency(string Name, IReadOnlyList<string> Conditions);
+    public sealed record Dependency(string Name, IReadOnlyList<string> Conditions);
 
     /// <param name="InactiveOutcome">The outcome a deactivated activity is marked with; null when active.</param>
-    private sealed record Activity(string Name, string Type, string? InactiveOutcome, IReadOnlyList<Dependency> DependsOn);
+    public sealed record Activity(string Name, string Type, string? InactiveOutcome, IReadOnlyList<Dependency> DependsOn);
 }

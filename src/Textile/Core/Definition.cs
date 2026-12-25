@@ -20,4 +20,5 @@ public sealed record Operation(
     string ItemId,
     string? Format,
     DateTimeOffset CreatedAt,
-    DateTimeOffset CompletesAt);
+    DateTimeOffset CompletesAt,
+    Failure? Failure = null);

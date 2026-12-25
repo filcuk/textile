@@ -89,11 +89,14 @@ public static class Items
             }
             else
             {
-                item = Definitions.AddItem(store, item, DefinitionRules.Check(itemKind, body.Definition));
+                var definition = DefinitionRules.Check(itemKind, body.Definition);
                 if (operations.RespondsLater)
                 {
-                    return operations.Accept(context, OperationKind.CreateItem, item);
+                    return operations.Run(
+                        context, OperationKind.CreateItem, item, () => Definitions.AddItem(store, item, definition));
                 }
+
+                item = Definitions.AddItem(store, item, definition);
             }
 
             return Results.Json(ItemResponse.From(item), TextileJsonContext.Default.ItemResponse, statusCode: 201);

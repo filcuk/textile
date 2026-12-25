@@ -2,7 +2,7 @@
 
 A local, stateful emulator of the Microsoft Fabric and Power BI REST APIs, for developing and testing tools without a real tenant.
 
-> **Status: early development.** Every API call that `fabric-tools` makes is emulated. Simulated failures and ready-made downloads are still to come.
+> **Status: early development.** Every API call that `fabric-tools` makes is emulated, and failures can be simulated. Ready-made downloads are still to come.
 
 The first target is every API call made by [fabric-tools](https://github.com/filcuk/fabric-tools). Any tool that speaks HTTP will be able to use textile, whatever language it is written in.
 
@@ -37,6 +37,42 @@ These endpoints need no token:
 | `POST /_textile/seed` | Add workspaces and items; returns their IDs. See [the demo seed](src/Textile/Seeds/demo.json) for the format |
 | `GET /_textile/clock` | Read the emulated time |
 | `POST /_textile/clock/advance` | Move time forward, for example `{"seconds": 60}` |
+| `POST /_textile/faults` | Make matching requests fail; see below |
+| `GET /_textile/faults` | List faults, with how often each one still applies |
+| `DELETE /_textile/faults`, `DELETE /_textile/faults/{id}` | Remove all faults, or one |
+| `GET /_textile/requests` | List the latest 1000 API requests, oldest first |
+| `DELETE /_textile/requests` | Empty that list |
+
+### Simulated failures
+
+Answer the next two item listings with an error:
+
+```json
+{"method": "GET", "path": "/v1/workspaces/*/items", "times": 2, "status": 429, "retryAfter": 5}
+```
+
+Let the next job start normally and then fail:
+
+```json
+{"path": "/v1/**/jobs/**", "outcome": "Failed", "errorCode": "MyError", "message": "It broke"}
+```
+
+| Field | Meaning |
+|---|---|
+| `path` | Starts with `/v1/` or `/v1.0/`. `*` matches within one segment, `**` across several |
+| `method` | Optional; any method by default |
+| `times` | How many requests it applies to; 1 by default |
+| `status` | Answer with this error (400 to 599) and do nothing else. `retryAfter` adds the header, in seconds |
+| `outcome` | `Failed` or `Stuck`, for the operation, job, import or refresh that the request starts |
+| `errorCode`, `message` | Optional error details |
+
+Give either `status` or `outcome`. An `outcome` waits for a request that really starts such work, so it is not used up by others. Match the request that starts the work, not the one that polls it.
+
+Failed or stuck operations and imports change nothing. Stuck work never finishes, but a stuck job can be cancelled. XMLA calls cannot be made to fail this way.
+
+### Request log
+
+Each entry has the method, path, query, status, error code, and the fault that applied. Headers and bodies are never recorded, and query values that look like secrets are hidden. Look for `TextileNotEmulated` to find calls that textile does not support.
 
 ## What is emulated
 
@@ -82,7 +118,7 @@ Definition calls answer `202` and finish by the first poll. Use `--operation-sec
 
 ### Jobs
 
-Nothing really runs: jobs simply succeed once their time is up, by the first poll unless you set `--job-seconds`. During that time, a pipeline works through its top-level activities in dependency order. Activities inside loops and conditions are not reported.
+Nothing really runs: jobs succeed once their time is up, by the first poll unless you set `--job-seconds`. During that time, a pipeline works through its top-level activities in dependency order. Activities inside loops and conditions are not reported.
 
 A dataflow job is skipped (`Deduped`) while another of the same type is in progress.
 

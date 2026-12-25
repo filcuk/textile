@@ -34,6 +34,8 @@ public static class TextileApp
         builder.Services.AddSingleton(options);
         builder.Services.AddSingleton<TextileClock>();
         builder.Services.AddSingleton<Operations>();
+        builder.Services.AddSingleton<Faults>();
+        builder.Services.AddSingleton<RequestLog>();
         builder.Services.AddSingleton(_ => new Store(options.DataPath));
         builder.WebHost.ConfigureKestrel(kestrel => kestrel.Limits.MaxRequestBodySize = MaxRequestBytes);
         configure?.Invoke(builder);
@@ -49,8 +51,10 @@ public static class TextileApp
             throw;
         }
 
+        app.UseMiddleware<RequestLogMiddleware>();
         app.UseMiddleware<ApiErrorMiddleware>();
         app.UseMiddleware<BearerTokenMiddleware>();
+        app.UseMiddleware<FaultMiddleware>();
         app.UseRouting();
 
         app.MapControl();

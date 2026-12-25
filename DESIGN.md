@@ -9,6 +9,8 @@ These are the agreed decisions. Most are not implemented yet; see [TODO.md](TODO
 - **Fake sign-in.** Any non-empty bearer token is accepted; a missing one returns `401`. XMLA over plain HTTP is the exception, because clients send no token there. Tokens are never logged or stored.
 - **Controllable time.** Long-running operations and jobs follow a test clock, and finish instantly by default.
 - **Nothing really executes.** Notebook, pipeline, dataflow and refresh runs are simulated.
+- **Failures on request.** Nothing fails by chance. Tests ask for a failure, and it applies a fixed number of times.
+- **Private request log.** Calls are kept in memory without headers or bodies.
 - **SQLite storage.** In memory by default, or in a file when requested.
 
 ## Fidelity
@@ -71,6 +73,12 @@ Each emulated behaviour is labelled with its evidence:
 | The Power BI list shows only Gen1 dataflows, and Fabric shows none of them | `assumed` |
 | A generated unique dataflow name ends in ` (1)` | `assumed` |
 | A second refresh of the same model during a running one returns `400` | `assumed` |
+| `429` with `RequestBlocked` and `Retry-After` in seconds | `docs` |
+| Failed operations carry an `error`, and failed jobs a `failureReason`, in the error shape | `spec` |
+| A failed operation has no `percentComplete` or `Location`, and its result returns `OperationNotComplete` | `assumed` |
+| Failed imports carry `error` with a code and details; failed refreshes carry `serviceExceptionJson` | `spec` |
+| `errorDescription` in `serviceExceptionJson`, as `fabric-tools` reads it | `assumed` |
+| In a failed pipeline run, only the last activity fails, with `failureType` `UserError` | `assumed` |
 | XMLA messages for loading a model and changing role members | Tested with Microsoft's client library |
 | How roles and members are written in TMDL and TMSL | Tested with Microsoft's serializers |
 | Redeploying a model keeps the members of roles that remain, and adds those in the definition | `assumed` |
@@ -83,8 +91,8 @@ Each emulated behaviour is labelled with its evidence:
 - The caller is always an Admin of every workspace.
 - Soft and hard deletion look the same, because recovery is not emulated.
 - Folders, domains and capacities do not exist as objects.
-- An operation's effect is visible at once, even while the operation still reports `Running`.
-- Jobs always succeed. `executionData` is accepted, but only `executeOption` is checked.
+- An operation's effect is visible at once, even while the operation still reports `Running`. If it is going to fail or get stuck, there is no effect at all.
+- Jobs succeed unless a fault says otherwise. `executionData` is accepted, but only `executeOption` is checked.
 - Whether a dataflow has been published is not tracked, so a refresh with `SkipApplyChanges` also succeeds.
 - `Retry-After` is always 1 second, where Microsoft's job examples show 60.
 - Only top-level pipeline activities are simulated. All waves of activities take equal time.

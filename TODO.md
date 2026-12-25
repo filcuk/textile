@@ -9,7 +9,7 @@
 - [x] XMLA feasibility test with Microsoft's client library; findings in [DESIGN.md](DESIGN.md#xmla-findings)
 - [x] XMLA role members over plain HTTP
 - [x] Power BI: groups, reports, export, imports, Gen1 dataflows, model refresh
-- [ ] Simulated failures and request log
+- [x] Simulated failures and request log
 - [ ] Contract checks, CI, Windows/Linux/macOS builds, container image, public coverage table
 
 ## Later
@@ -22,6 +22,7 @@
 - [ ] Default definitions for items created without one
 - [ ] Notebook-specific job URLs, job parameters and job schedules
 - [ ] Power BI beyond `fabric-tools`: listing groups and datasets, My workspace addresses, enhanced refresh, `.xlsx` imports
+- [ ] Simulated failures for XMLA, dropped connections and slow answers
 - [ ] API coverage beyond `fabric-tools`
 
 ## Outside this repository
