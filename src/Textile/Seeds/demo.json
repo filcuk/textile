@@ -1,0 +1,57 @@
+{
+  "workspaces": [
+    {
+      "id": "10000000-0000-4000-8000-000000000001",
+      "displayName": "Demo Dev",
+      "description": "Development workspace",
+      "capacityId": "c0000000-0000-4000-8000-000000000001",
+      "items": [
+        {
+          "id": "20000000-0000-4000-8000-000000000001",
+          "type": "Notebook",
+          "displayName": "Load Sales",
+          "definition": {
+            "format": "ipynb",
+            "parts": [
+              {
+                "path": "artifact.content.ipynb",
+                "payload": "ewogICJuYmZvcm1hdCI6IDQsCiAgIm5iZm9ybWF0X21pbm9yIjogNSwKICAibWV0YWRhdGEiOiB7CiAgICAibGFuZ3VhZ2VfaW5mbyI6IHsKICAgICAgIm5hbWUiOiAicHl0aG9uIgogICAgfQogIH0sCiAgImNlbGxzIjogWwogICAgewogICAgICAiY2VsbF90eXBlIjogImNvZGUiLAogICAgICAiaWQiOiAibG9hZCIsCiAgICAgICJtZXRhZGF0YSI6IHt9LAogICAgICAiZXhlY3V0aW9uX2NvdW50IjogbnVsbCwKICAgICAgIm91dHB1dHMiOiBbXSwKICAgICAgInNvdXJjZSI6IFsKICAgICAgICAicHJpbnQoJ0xvYWRpbmcgc2FsZXMnKSIKICAgICAgXQogICAgfQogIF0KfQ==",
+                "payloadType": "InlineBase64"
+              }
+            ]
+          }
+        },
+        {
+          "id": "20000000-0000-4000-8000-000000000002",
+          "type": "DataPipeline",
+          "displayName": "Nightly",
+          "definition": {
+            "parts": [
+              {
+                "path": "pipeline-content.json",
+                "payload": "ewogICJwcm9wZXJ0aWVzIjogewogICAgImFjdGl2aXRpZXMiOiBbCiAgICAgIHsKICAgICAgICAibmFtZSI6ICJMb2FkIFNhbGVzIiwKICAgICAgICAidHlwZSI6ICJUcmlkZW50Tm90ZWJvb2siLAogICAgICAgICJkZXBlbmRzT24iOiBbXSwKICAgICAgICAidHlwZVByb3BlcnRpZXMiOiB7CiAgICAgICAgICAibm90ZWJvb2tJZCI6ICIyMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDEiLAogICAgICAgICAgIndvcmtzcGFjZUlkIjogIjEwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMSIKICAgICAgICB9CiAgICAgIH0KICAgIF0KICB9Cn0=",
+                "payloadType": "InlineBase64"
+              }
+            ]
+          }
+        },
+        {
+          "id": "20000000-0000-4000-8000-000000000003",
+          "type": "Lakehouse",
+          "displayName": "Bronze"
+        }
+      ]
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000002",
+      "displayName": "Demo Test",
+      "description": "Empty deployment target",
+      "capacityId": "c0000000-0000-4000-8000-000000000001"
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000003",
+      "displayName": "My workspace",
+      "type": "Personal"
+    }
+  ]
+}

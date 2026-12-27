@@ -1,0 +1,4709 @@
+{
+ "source": "https://github.com/microsoft/fabric-rest-api-specs",
+ "commit": "13c6764e0b2e213b8a3df5ce58b04bbff841aa56",
+ "paths": {
+  "/v1/workspaces": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.platform.Workspaces"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "post": {
+    "201": {
+     "headers": [
+      "Location"
+     ],
+     "schema": {
+      "$ref": "platform.definitions.platform.Workspace"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.platform.WorkspaceInfo"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "patch": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.platform.Workspace"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "delete": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/items": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.platform.Items"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "post": {
+    "201": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.Item"
+     }
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/items/{itemId}": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.Item"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "patch": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.Item"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "delete": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/items/{itemId}/getDefinition": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.platform.ItemDefinitionResponse"
+     }
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/items/{itemId}/updateDefinition": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/items/{itemId}/jobs/{jobType}/schedules": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.platform.ItemSchedules"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "post": {
+    "201": {
+     "headers": [
+      "Location"
+     ],
+     "schema": {
+      "$ref": "platform.definitions.platform.ItemSchedule"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/items/{itemId}/jobs/{jobType}/schedules/{scheduleId}": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.platform.ItemSchedule"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "patch": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.platform.ItemSchedule"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "delete": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/items/{itemId}/jobs/instances/{jobInstanceId}": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.platform.ItemJobInstance"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/items/{itemId}/jobs/instances": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.platform.ItemJobInstances"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/items/{itemId}/jobs/{jobType}/instances": {
+   "post": {
+    "202": {
+     "headers": [],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/items/{itemId}/jobs/instances/{jobInstanceId}/cancel": {
+   "post": {
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/operations/{operationId}": {
+   "get": {
+    "200": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": {
+      "$ref": "platform.definitions.platform.OperationState"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/operations/{operationId}/result": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "type": "file"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/dataPipelines": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "dataPipeline.definitions.DataPipelines"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "post": {
+    "201": {
+     "headers": [],
+     "schema": {
+      "$ref": "dataPipeline.definitions.DataPipeline"
+     }
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/dataPipelines/{dataPipelineId}": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "dataPipeline.definitions.DataPipeline"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "patch": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "dataPipeline.definitions.DataPipeline"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "delete": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/dataPipelines/{dataPipelineId}/getDefinition": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "dataPipeline.definitions.DataPipelineDefinitionResponse"
+     }
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/dataPipelines/{dataPipelineId}/updateDefinition": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/dataPipelines/{dataPipelineId}/jobs/execute/schedules": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "dataPipeline.definitions.DataPipelineExecuteSchedules"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "post": {
+    "201": {
+     "headers": [
+      "Location"
+     ],
+     "schema": {
+      "$ref": "dataPipeline.definitions.DataPipelineExecuteSchedule"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/dataPipelines/{dataPipelineId}/jobs/execute/schedules/{scheduleId}": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "dataPipeline.definitions.DataPipelineExecuteSchedule"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "patch": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "dataPipeline.definitions.DataPipelineExecuteSchedule"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "delete": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/dataPipelines/{dataPipelineId}/jobs/execute/instances": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "dataPipeline.definitions.DataPipelineExecuteJobInstances"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "post": {
+    "202": {
+     "headers": [],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/dataPipelines/{dataPipelineId}/jobs/execute/instances/{jobInstanceId}": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "dataPipeline.definitions.DataPipelineExecuteJobInstance"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/dataflows": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "dataflow.definitions.Dataflows"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "post": {
+    "201": {
+     "headers": [],
+     "schema": {
+      "$ref": "dataflow.definitions.Dataflow"
+     }
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/dataflows/{dataflowId}": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "dataflow.definitions.Dataflow"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "patch": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "dataflow.definitions.Dataflow"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "delete": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/dataflows/{dataflowId}/getDefinition": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "dataflow.definitions.DataflowDefinitionResponse"
+     }
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/dataflows/{dataflowId}/updateDefinition": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/dataflows/{dataflowId}/jobs/execute/schedules": {
+   "post": {
+    "201": {
+     "headers": [
+      "Location"
+     ],
+     "schema": {
+      "$ref": "dataflow.definitions.DataflowSchedule"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/dataflows/{dataflowId}/jobs/applyChanges/schedules": {
+   "post": {
+    "201": {
+     "headers": [
+      "Location"
+     ],
+     "schema": {
+      "$ref": "dataflow.definitions.DataflowSchedule"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/dataflows/{dataflowId}/jobs/execute/instances": {
+   "post": {
+    "202": {
+     "headers": [],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/dataflows/{dataflowId}/jobs/applyChanges/instances": {
+   "post": {
+    "202": {
+     "headers": [],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/environments": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "environment.definitions.Environments"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "post": {
+    "201": {
+     "headers": [],
+     "schema": {
+      "$ref": "environment.definitions.Environment"
+     }
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/environments/{environmentId}": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "environment.definitions.Environment"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "patch": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "environment.definitions.Environment"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "delete": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/environments/{environmentId}/getDefinition": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "environment.definitions.EnvironmentDefinitionResponse"
+     }
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/environments/{environmentId}/updateDefinition": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/notebooks": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "notebook.definitions.Notebooks"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "post": {
+    "201": {
+     "headers": [],
+     "schema": {
+      "$ref": "notebook.definitions.Notebook"
+     }
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/notebooks/{notebookId}": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "notebook.definitions.Notebook"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "patch": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "notebook.definitions.Notebook"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "delete": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/notebooks/{notebookId}/getDefinition": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "notebook.definitions.NotebookDefinitionResponse"
+     }
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/notebooks/{notebookId}/updateDefinition": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/notebooks/{notebookId}/jobs/execute/instances": {
+   "post": {
+    "202": {
+     "headers": [],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/notebooks/{notebookId}/jobs/execute/instances/{jobInstanceId}": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "notebook.definitions.NotebookJobInstance"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/orgApps": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "orgApp.definitions.OrgApps"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "post": {
+    "201": {
+     "headers": [],
+     "schema": {
+      "$ref": "orgApp.definitions.OrgApp"
+     }
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/orgApps/{orgAppId}": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "orgApp.definitions.OrgApp"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "patch": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "orgApp.definitions.OrgApp"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "delete": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/orgApps/{orgAppId}/getDefinition": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "orgApp.definitions.OrgAppDefinitionResponse"
+     }
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/orgApps/{orgAppId}/updateDefinition": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/reports": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "report.definitions.Reports"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "post": {
+    "201": {
+     "headers": [],
+     "schema": {
+      "$ref": "report.definitions.Report"
+     }
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/reports/{reportId}": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "report.definitions.Report"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "patch": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "report.definitions.Report"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "delete": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/reports/{reportId}/getDefinition": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "report.definitions.ReportDefinitionResponse"
+     }
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/reports/{reportId}/updateDefinition": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/semanticModels": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "semanticModel.definitions.SemanticModels"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "post": {
+    "201": {
+     "headers": [],
+     "schema": {
+      "$ref": "semanticModel.definitions.SemanticModel"
+     }
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/semanticModels/{semanticModelId}": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "semanticModel.definitions.SemanticModel"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "patch": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "semanticModel.definitions.SemanticModel"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "delete": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/semanticModels/{semanticModelId}/getDefinition": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "semanticModel.definitions.SemanticModelDefinitionResponse"
+     }
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/semanticModels/{semanticModelId}/updateDefinition": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/userDataFunctions": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "userDataFunction.definitions.UserDataFunctions"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "post": {
+    "201": {
+     "headers": [],
+     "schema": {
+      "$ref": "userDataFunction.definitions.UserDataFunction"
+     }
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/userDataFunctions/{userDataFunctionId}": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "userDataFunction.definitions.UserDataFunction"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "patch": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "userDataFunction.definitions.UserDataFunction"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "delete": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/userDataFunctions/{userDataFunctionId}/getDefinition": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "userDataFunction.definitions.UserDataFunctionDefinitionResponse"
+     }
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/userDataFunctions/{userDataFunctionId}/updateDefinition": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/variableLibraries": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "variableLibrary.definitions.VariableLibraries"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "post": {
+    "201": {
+     "headers": [],
+     "schema": {
+      "$ref": "variableLibrary.definitions.VariableLibrary"
+     }
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/variableLibraries/{variableLibraryId}": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "variableLibrary.definitions.VariableLibrary"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "patch": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "variableLibrary.definitions.VariableLibrary"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "delete": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/variableLibraries/{variableLibraryId}/getDefinition": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "variableLibrary.definitions.VariableLibraryDefinitionResponse"
+     }
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/variableLibraries/{variableLibraryId}/updateDefinition": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  }
+ },
+ "definitions": {
+  "common.definitions.AppliedTag": {
+   "type": "object",
+   "required": [
+    "id",
+    "displayName"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "displayName": {
+     "type": "string"
+    }
+   }
+  },
+  "common.definitions.EntireTenantPrincipal": {
+   "type": "object",
+   "allOf": [
+    {
+     "$ref": "common.definitions.Principal"
+    }
+   ]
+  },
+  "common.definitions.ErrorParameter": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "value": {
+     "type": "string"
+    },
+    "message": {
+     "type": "string"
+    }
+   }
+  },
+  "common.definitions.ErrorRelatedResource": {
+   "type": "object",
+   "required": [
+    "resourceId",
+    "resourceType"
+   ],
+   "properties": {
+    "resourceId": {
+     "type": "string"
+    },
+    "resourceType": {
+     "type": "string"
+    }
+   }
+  },
+  "common.definitions.ErrorResponse": {
+   "required": [
+    "message",
+    "errorCode"
+   ],
+   "properties": {
+    "requestId": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "moreDetails": {
+     "type": "array",
+     "items": {
+      "$ref": "common.definitions.ErrorResponseDetails"
+     }
+    },
+    "isRetriable": {
+     "type": "boolean"
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.ErrorResponseDetails"
+    }
+   ]
+  },
+  "common.definitions.ErrorResponseDetails": {
+   "type": "object",
+   "required": [
+    "message",
+    "errorCode"
+   ],
+   "properties": {
+    "errorCode": {
+     "type": "string"
+    },
+    "message": {
+     "type": "string"
+    },
+    "relatedResource": {
+     "$ref": "common.definitions.ErrorRelatedResource"
+    },
+    "parameters": {
+     "type": "array",
+     "items": {
+      "$ref": "common.definitions.ErrorParameter"
+     }
+    }
+   }
+  },
+  "common.definitions.GroupPrincipal": {
+   "type": "object",
+   "properties": {
+    "groupDetails": {
+     "type": "object",
+     "properties": {
+      "groupType": {
+       "type": "string",
+       "enum": [
+        "Unknown",
+        "SecurityGroup",
+        "DistributionList"
+       ]
+      }
+     }
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.Principal"
+    }
+   ]
+  },
+  "common.definitions.Item": {
+   "type": "object",
+   "required": [
+    "type"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "logicalId": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "displayName": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    },
+    "type": {
+     "$ref": "common.definitions.ItemType"
+    },
+    "workspaceId": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "folderId": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "tags": {
+     "type": "array",
+     "items": {
+      "$ref": "common.definitions.ItemTag"
+     }
+    },
+    "defaultIdentity": {
+     "$ref": "common.definitions.Principal"
+    },
+    "sensitivityLabel": {
+     "$ref": "common.definitions.SensitivityLabel"
+    }
+   }
+  },
+  "common.definitions.ItemReference": {
+   "type": "object",
+   "required": [
+    "referenceType"
+   ],
+   "properties": {
+    "referenceType": {
+     "$ref": "common.definitions.ItemReferenceType"
+    }
+   },
+   "discriminator": "referenceType",
+   "variants": {
+    "ById": {
+     "$ref": "common.definitions.ItemReferenceById"
+    },
+    "ByVariable": {
+     "$ref": "common.definitions.ItemReferenceByVariable"
+    }
+   }
+  },
+  "common.definitions.ItemReferenceById": {
+   "type": "object",
+   "required": [
+    "itemId",
+    "workspaceId"
+   ],
+   "properties": {
+    "itemId": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "workspaceId": {
+     "type": "string",
+     "format": "uuid"
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.ItemReference"
+    }
+   ]
+  },
+  "common.definitions.ItemReferenceByVariable": {
+   "type": "object",
+   "required": [
+    "variableReference"
+   ],
+   "properties": {
+    "variableReference": {
+     "$ref": "variableLibrary.definitions.VariableReference"
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.ItemReference"
+    }
+   ]
+  },
+  "common.definitions.ItemReferenceType": {
+   "type": "string",
+   "enum": [
+    "ById",
+    "ByVariable"
+   ]
+  },
+  "common.definitions.ItemTag": {
+   "type": "object",
+   "required": [
+    "id",
+    "displayName"
+   ],
+   "allOf": [
+    {
+     "$ref": "common.definitions.AppliedTag"
+    }
+   ]
+  },
+  "common.definitions.ItemType": {
+   "type": "string",
+   "enum": [
+    "Dashboard",
+    "Report",
+    "SemanticModel",
+    "PaginatedReport",
+    "Datamart",
+    "Lakehouse",
+    "Eventhouse",
+    "Environment",
+    "KQLDatabase",
+    "KQLQueryset",
+    "KQLDashboard",
+    "DataPipeline",
+    "Notebook",
+    "SparkJobDefinition",
+    "MLExperiment",
+    "MLModel",
+    "Warehouse",
+    "Eventstream",
+    "SQLEndpoint",
+    "MirroredWarehouse",
+    "MirroredDatabase",
+    "Reflex",
+    "GraphQLApi",
+    "MountedDataFactory",
+    "SQLDatabase",
+    "CopyJob",
+    "VariableLibrary",
+    "Dataflow",
+    "ApacheAirflowJob",
+    "WarehouseSnapshot",
+    "DigitalTwinBuilder",
+    "DigitalTwinBuilderFlow",
+    "MirroredAzureDatabricksCatalog",
+    "Map",
+    "AnomalyDetector",
+    "UserDataFunction",
+    "GraphModel",
+    "GraphQuerySet",
+    "SnowflakeDatabase",
+    "OperationsAgent",
+    "CosmosDBDatabase",
+    "Ontology",
+    "EventSchemaSet",
+    "DataAgent",
+    "MirroredCatalog",
+    "PolicySet",
+    "ManagedIdentity",
+    "AppBackend",
+    "OrgApp",
+    "OrgAppAudience",
+    "DataBuildToolJob",
+    "AzureDatabricksStorage",
+    "Plan",
+    "Monitoring",
+    "DeploymentPlan",
+    "ShareSubscription",
+    "Share",
+    "Playbook",
+    "MirroredOneLake",
+    "PostgreSQLDatabase",
+    "CustomStreamConnector"
+   ]
+  },
+  "common.definitions.PaginatedResponse": {
+   "properties": {
+    "continuationToken": {
+     "type": "string"
+    },
+    "continuationUri": {
+     "type": "string"
+    }
+   }
+  },
+  "common.definitions.PayloadType": {
+   "type": "string",
+   "enum": [
+    "InlineBase64"
+   ]
+  },
+  "common.definitions.Principal": {
+   "type": "object",
+   "required": [
+    "id",
+    "type"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "displayName": {
+     "type": "string"
+    },
+    "type": {
+     "$ref": "common.definitions.PrincipalType"
+    }
+   },
+   "discriminator": "type",
+   "variants": {
+    "User": {
+     "$ref": "common.definitions.UserPrincipal"
+    },
+    "ServicePrincipal": {
+     "$ref": "common.definitions.ServicePrincipalPrincipal"
+    },
+    "Group": {
+     "$ref": "common.definitions.GroupPrincipal"
+    },
+    "ServicePrincipalProfile": {
+     "$ref": "common.definitions.ServicePrincipalProfilePrincipal"
+    },
+    "EntireTenant": {
+     "$ref": "common.definitions.EntireTenantPrincipal"
+    }
+   }
+  },
+  "common.definitions.PrincipalType": {
+   "type": "string",
+   "enum": [
+    "User",
+    "ServicePrincipal",
+    "Group",
+    "ServicePrincipalProfile",
+    "EntireTenant"
+   ]
+  },
+  "common.definitions.SensitivityLabel": {
+   "type": "object",
+   "required": [
+    "id"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "format": "uuid"
+    }
+   }
+  },
+  "common.definitions.ServicePrincipalPrincipal": {
+   "type": "object",
+   "properties": {
+    "servicePrincipalDetails": {
+     "type": "object",
+     "properties": {
+      "aadAppId": {
+       "type": "string",
+       "format": "uuid"
+      }
+     }
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.Principal"
+    }
+   ]
+  },
+  "common.definitions.ServicePrincipalProfilePrincipal": {
+   "type": "object",
+   "properties": {
+    "servicePrincipalProfileDetails": {
+     "type": "object",
+     "properties": {
+      "parentPrincipal": {
+       "$ref": "common.definitions.Principal"
+      }
+     }
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.Principal"
+    }
+   ]
+  },
+  "common.definitions.UserPrincipal": {
+   "type": "object",
+   "properties": {
+    "userDetails": {
+     "type": "object",
+     "properties": {
+      "userPrincipalName": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.Principal"
+    }
+   ]
+  },
+  "common.definitions.WorkspaceAppliedTag": {
+   "type": "object",
+   "required": [
+    "id",
+    "displayName"
+   ],
+   "allOf": [
+    {
+     "$ref": "common.definitions.AppliedTag"
+    }
+   ]
+  },
+  "common.definitions.WorkspaceType": {
+   "type": "string",
+   "enum": [
+    "Personal",
+    "Workspace",
+    "AdminWorkspace"
+   ]
+  },
+  "common.job_scheduling.BaseItemSchedule": {
+   "type": "object",
+   "required": [
+    "id",
+    "enabled"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "enabled": {
+     "type": "boolean"
+    },
+    "createdDateTime": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "configuration": {
+     "$ref": "common.job_scheduling.ScheduleConfig"
+    },
+    "owner": {
+     "$ref": "common.definitions.Principal"
+    }
+   }
+  },
+  "common.job_scheduling.CronScheduleConfig": {
+   "type": "object",
+   "required": [
+    "interval"
+   ],
+   "properties": {
+    "interval": {
+     "type": "integer",
+     "format": "int32",
+     "minimum": 1,
+     "maximum": 5270400
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.job_scheduling.ScheduleConfig"
+    }
+   ]
+  },
+  "common.job_scheduling.DailyScheduleConfig": {
+   "type": "object",
+   "required": [
+    "times"
+   ],
+   "properties": {
+    "times": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.job_scheduling.ScheduleConfig"
+    }
+   ]
+  },
+  "common.job_scheduling.DayOfMonth": {
+   "type": "object",
+   "required": [
+    "dayOfMonth"
+   ],
+   "properties": {
+    "dayOfMonth": {
+     "type": "integer",
+     "format": "int32",
+     "minimum": 1,
+     "maximum": 31
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.job_scheduling.MonthlyOccurrence"
+    }
+   ]
+  },
+  "common.job_scheduling.DayOfWeek": {
+   "type": "string",
+   "enum": [
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+    "Sunday"
+   ]
+  },
+  "common.job_scheduling.MonthlyOccurrence": {
+   "type": "object",
+   "required": [
+    "occurrenceType"
+   ],
+   "properties": {
+    "occurrenceType": {
+     "type": "string",
+     "enum": [
+      "DayOfMonth",
+      "OrdinalWeekday"
+     ]
+    }
+   },
+   "discriminator": "occurrenceType",
+   "variants": {
+    "DayOfMonth": {
+     "$ref": "common.job_scheduling.DayOfMonth"
+    },
+    "OrdinalWeekday": {
+     "$ref": "common.job_scheduling.OrdinalWeekday"
+    }
+   }
+  },
+  "common.job_scheduling.MonthlyScheduleConfig": {
+   "type": "object",
+   "required": [
+    "recurrence",
+    "occurrence",
+    "times"
+   ],
+   "properties": {
+    "recurrence": {
+     "type": "integer",
+     "format": "int32",
+     "minimum": 1,
+     "maximum": 12
+    },
+    "occurrence": {
+     "$ref": "common.job_scheduling.MonthlyOccurrence"
+    },
+    "times": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.job_scheduling.ScheduleConfig"
+    }
+   ]
+  },
+  "common.job_scheduling.OrdinalWeekday": {
+   "type": "object",
+   "required": [
+    "weekIndex",
+    "weekday"
+   ],
+   "properties": {
+    "weekIndex": {
+     "type": "string",
+     "enum": [
+      "First",
+      "Second",
+      "Third",
+      "Fourth",
+      "Fifth"
+     ]
+    },
+    "weekday": {
+     "$ref": "common.job_scheduling.DayOfWeek"
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.job_scheduling.MonthlyOccurrence"
+    }
+   ]
+  },
+  "common.job_scheduling.ScheduleConfig": {
+   "type": "object",
+   "required": [
+    "type",
+    "startDateTime",
+    "endDateTime",
+    "localTimeZoneId"
+   ],
+   "properties": {
+    "type": {
+     "type": "string",
+     "enum": [
+      "Cron",
+      "Daily",
+      "Weekly",
+      "Monthly"
+     ]
+    },
+    "startDateTime": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "endDateTime": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "localTimeZoneId": {
+     "type": "string"
+    }
+   },
+   "discriminator": "type",
+   "variants": {
+    "Cron": {
+     "$ref": "common.job_scheduling.CronScheduleConfig"
+    },
+    "Daily": {
+     "$ref": "common.job_scheduling.DailyScheduleConfig"
+    },
+    "Weekly": {
+     "$ref": "common.job_scheduling.WeeklyScheduleConfig"
+    },
+    "Monthly": {
+     "$ref": "common.job_scheduling.MonthlyScheduleConfig"
+    }
+   }
+  },
+  "common.job_scheduling.WeeklyScheduleConfig": {
+   "type": "object",
+   "required": [
+    "times",
+    "weekdays"
+   ],
+   "properties": {
+    "times": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "weekdays": {
+     "type": "array",
+     "items": {
+      "$ref": "common.job_scheduling.DayOfWeek"
+     }
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.job_scheduling.ScheduleConfig"
+    }
+   ]
+  },
+  "dataPipeline.definitions.DataPipeline": {
+   "type": "object",
+   "required": [
+    "type"
+   ],
+   "allOf": [
+    {
+     "$ref": "common.definitions.Item"
+    }
+   ]
+  },
+  "dataPipeline.definitions.DataPipelineDefinition": {
+   "type": "object",
+   "required": [
+    "parts"
+   ],
+   "properties": {
+    "format": {
+     "type": "string"
+    },
+    "parts": {
+     "type": "array",
+     "items": {
+      "$ref": "dataPipeline.definitions.DataPipelineDefinitionPart"
+     }
+    }
+   }
+  },
+  "dataPipeline.definitions.DataPipelineDefinitionPart": {
+   "type": "object",
+   "properties": {
+    "path": {
+     "type": "string"
+    },
+    "payload": {
+     "type": "string"
+    },
+    "payloadType": {
+     "$ref": "common.definitions.PayloadType"
+    }
+   }
+  },
+  "dataPipeline.definitions.DataPipelineDefinitionResponse": {
+   "required": [
+    "definition"
+   ],
+   "properties": {
+    "definition": {
+     "$ref": "dataPipeline.definitions.DataPipelineDefinition"
+    }
+   }
+  },
+  "dataPipeline.definitions.DataPipelineExecuteJobInstance": {
+   "type": "object",
+   "allOf": [
+    {
+     "$ref": "platform.definitions.platform.ItemJobInstance"
+    }
+   ]
+  },
+  "dataPipeline.definitions.DataPipelineExecuteJobInstances": {
+   "type": "object",
+   "required": [
+    "value"
+   ],
+   "properties": {
+    "value": {
+     "type": "array",
+     "items": {
+      "$ref": "dataPipeline.definitions.DataPipelineExecuteJobInstance"
+     }
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.PaginatedResponse"
+    }
+   ]
+  },
+  "dataPipeline.definitions.DataPipelineExecuteSchedule": {
+   "type": "object",
+   "allOf": [
+    {
+     "$ref": "common.job_scheduling.BaseItemSchedule"
+    }
+   ]
+  },
+  "dataPipeline.definitions.DataPipelineExecuteSchedules": {
+   "type": "object",
+   "required": [
+    "value"
+   ],
+   "properties": {
+    "value": {
+     "type": "array",
+     "items": {
+      "$ref": "dataPipeline.definitions.DataPipelineExecuteSchedule"
+     }
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.PaginatedResponse"
+    }
+   ]
+  },
+  "dataPipeline.definitions.DataPipelines": {
+   "type": "object",
+   "required": [
+    "value"
+   ],
+   "properties": {
+    "value": {
+     "type": "array",
+     "items": {
+      "$ref": "dataPipeline.definitions.DataPipeline"
+     }
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.PaginatedResponse"
+    }
+   ]
+  },
+  "dataflow.definitions.Dataflow": {
+   "type": "object",
+   "required": [
+    "type"
+   ],
+   "allOf": [
+    {
+     "$ref": "common.definitions.Item"
+    }
+   ]
+  },
+  "dataflow.definitions.DataflowDefinition": {
+   "type": "object",
+   "required": [
+    "parts"
+   ],
+   "properties": {
+    "format": {
+     "type": "string"
+    },
+    "parts": {
+     "type": "array",
+     "items": {
+      "$ref": "dataflow.definitions.DataflowDefinitionPart"
+     }
+    }
+   }
+  },
+  "dataflow.definitions.DataflowDefinitionPart": {
+   "type": "object",
+   "properties": {
+    "path": {
+     "type": "string"
+    },
+    "payload": {
+     "type": "string"
+    },
+    "payloadType": {
+     "$ref": "common.definitions.PayloadType"
+    }
+   }
+  },
+  "dataflow.definitions.DataflowDefinitionResponse": {
+   "required": [
+    "definition"
+   ],
+   "properties": {
+    "definition": {
+     "$ref": "dataflow.definitions.DataflowDefinition"
+    }
+   }
+  },
+  "dataflow.definitions.DataflowSchedule": {
+   "type": "object",
+   "required": [
+    "id",
+    "enabled"
+   ],
+   "allOf": [
+    {
+     "$ref": "platform.definitions.platform.ItemSchedule"
+    }
+   ]
+  },
+  "dataflow.definitions.Dataflows": {
+   "type": "object",
+   "required": [
+    "value"
+   ],
+   "properties": {
+    "value": {
+     "type": "array",
+     "items": {
+      "$ref": "dataflow.definitions.Dataflow"
+     }
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.PaginatedResponse"
+    }
+   ]
+  },
+  "environment.definitions.ComponentPublishInfo": {
+   "type": "object",
+   "properties": {
+    "sparkLibraries": {
+     "$ref": "environment.definitions.SparkLibraries"
+    },
+    "sparkSettings": {
+     "$ref": "environment.definitions.SparkSettings"
+    }
+   }
+  },
+  "environment.definitions.Environment": {
+   "type": "object",
+   "required": [
+    "type"
+   ],
+   "properties": {
+    "properties": {
+     "$ref": "environment.definitions.EnvironmentProperties"
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.Item"
+    }
+   ]
+  },
+  "environment.definitions.EnvironmentDefinition": {
+   "type": "object",
+   "required": [
+    "parts"
+   ],
+   "properties": {
+    "format": {
+     "type": "string"
+    },
+    "parts": {
+     "type": "array",
+     "items": {
+      "$ref": "environment.definitions.EnvironmentDefinitionPart"
+     }
+    }
+   }
+  },
+  "environment.definitions.EnvironmentDefinitionPart": {
+   "type": "object",
+   "properties": {
+    "path": {
+     "type": "string"
+    },
+    "payload": {
+     "type": "string"
+    },
+    "payloadType": {
+     "$ref": "common.definitions.PayloadType"
+    }
+   }
+  },
+  "environment.definitions.EnvironmentDefinitionResponse": {
+   "required": [
+    "definition"
+   ],
+   "properties": {
+    "definition": {
+     "$ref": "environment.definitions.EnvironmentDefinition"
+    }
+   }
+  },
+  "environment.definitions.EnvironmentProperties": {
+   "type": "object",
+   "required": [
+    "publishDetails"
+   ],
+   "properties": {
+    "publishDetails": {
+     "$ref": "environment.definitions.PublishDetails"
+    }
+   }
+  },
+  "environment.definitions.Environments": {
+   "type": "object",
+   "required": [
+    "value"
+   ],
+   "properties": {
+    "value": {
+     "type": "array",
+     "items": {
+      "$ref": "environment.definitions.Environment"
+     }
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.PaginatedResponse"
+    }
+   ]
+  },
+  "environment.definitions.PublishDetails": {
+   "type": "object",
+   "properties": {
+    "state": {
+     "type": "string",
+     "enum": [
+      "Success",
+      "Cancelled",
+      "Failed",
+      "Cancelling",
+      "Running",
+      "Waiting"
+     ]
+    },
+    "targetVersion": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "startTime": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "endTime": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "componentPublishInfo": {
+     "$ref": "environment.definitions.ComponentPublishInfo"
+    }
+   }
+  },
+  "environment.definitions.SparkLibraries": {
+   "type": "object",
+   "properties": {
+    "state": {
+     "type": "string",
+     "enum": [
+      "Success",
+      "Cancelled",
+      "Failed",
+      "Cancelling",
+      "Running",
+      "Waiting"
+     ]
+    }
+   }
+  },
+  "environment.definitions.SparkSettings": {
+   "type": "object",
+   "properties": {
+    "state": {
+     "type": "string",
+     "enum": [
+      "Success",
+      "Cancelled",
+      "Failed",
+      "Cancelling",
+      "Running",
+      "Waiting"
+     ]
+    }
+   }
+  },
+  "notebook.definitions.ComputeType": {
+   "type": "string",
+   "enum": [
+    "Spark",
+    "Jupyter",
+    "DataWarehouse"
+   ]
+  },
+  "notebook.definitions.DataWarehouseNotebookComputeDetails": {
+   "type": "object",
+   "properties": {
+    "primaryWarehouse": {
+     "$ref": "common.definitions.ItemReferenceById"
+    },
+    "monitoringInfo": {
+     "$ref": "notebook.definitions.DataWarehouseNotebookMonitoringInfo"
+    }
+   }
+  },
+  "notebook.definitions.DataWarehouseNotebookJobInstanceProperties": {
+   "type": "object",
+   "required": [
+    "computeDetails"
+   ],
+   "properties": {
+    "computeDetails": {
+     "$ref": "notebook.definitions.DataWarehouseNotebookComputeDetails"
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "notebook.definitions.NotebookJobInstanceProperties"
+    }
+   ]
+  },
+  "notebook.definitions.DataWarehouseNotebookMonitoringInfo": {
+   "type": "object",
+   "properties": {
+    "executionSnapshotUrl": {
+     "type": "string"
+    }
+   }
+  },
+  "notebook.definitions.HighConcurrencyModeStatus": {
+   "type": "object",
+   "properties": {
+    "sessionSource": {
+     "$ref": "notebook.definitions.SessionSource"
+    },
+    "sessionTag": {
+     "type": "string"
+    }
+   }
+  },
+  "notebook.definitions.JupyterNotebookComputeDetails": {
+   "type": "object",
+   "properties": {
+    "activityId": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "monitoringInfo": {
+     "$ref": "notebook.definitions.JupyterNotebookMonitoringInfo"
+    }
+   }
+  },
+  "notebook.definitions.JupyterNotebookJobInstanceProperties": {
+   "type": "object",
+   "required": [
+    "computeDetails"
+   ],
+   "properties": {
+    "computeDetails": {
+     "$ref": "notebook.definitions.JupyterNotebookComputeDetails"
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "notebook.definitions.NotebookJobInstanceProperties"
+    }
+   ]
+  },
+  "notebook.definitions.JupyterNotebookMonitoringInfo": {
+   "type": "object",
+   "properties": {
+    "executionSnapshotUrl": {
+     "type": "string"
+    }
+   }
+  },
+  "notebook.definitions.LivySessionJobType": {
+   "type": "string",
+   "enum": [
+    "Unknown",
+    "SparkSession",
+    "SparkBatch",
+    "JupyterSession"
+   ]
+  },
+  "notebook.definitions.Notebook": {
+   "type": "object",
+   "required": [
+    "type"
+   ],
+   "allOf": [
+    {
+     "$ref": "common.definitions.Item"
+    }
+   ]
+  },
+  "notebook.definitions.NotebookDefinition": {
+   "type": "object",
+   "required": [
+    "parts"
+   ],
+   "properties": {
+    "format": {
+     "type": "string"
+    },
+    "parts": {
+     "type": "array",
+     "items": {
+      "$ref": "notebook.definitions.NotebookDefinitionPart"
+     }
+    }
+   }
+  },
+  "notebook.definitions.NotebookDefinitionPart": {
+   "type": "object",
+   "properties": {
+    "path": {
+     "type": "string"
+    },
+    "payload": {
+     "type": "string"
+    },
+    "payloadType": {
+     "$ref": "common.definitions.PayloadType"
+    }
+   }
+  },
+  "notebook.definitions.NotebookDefinitionResponse": {
+   "required": [
+    "definition"
+   ],
+   "properties": {
+    "definition": {
+     "$ref": "notebook.definitions.NotebookDefinition"
+    }
+   }
+  },
+  "notebook.definitions.NotebookJobInstance": {
+   "type": "object",
+   "properties": {
+    "properties": {
+     "$ref": "notebook.definitions.NotebookJobInstanceProperties"
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "platform.definitions.platform.ItemJobInstance"
+    }
+   ]
+  },
+  "notebook.definitions.NotebookJobInstanceProperties": {
+   "type": "object",
+   "required": [
+    "compute"
+   ],
+   "properties": {
+    "exitValue": {
+     "type": "string"
+    },
+    "compute": {
+     "$ref": "notebook.definitions.ComputeType"
+    }
+   },
+   "discriminator": "compute",
+   "variants": {
+    "Spark": {
+     "$ref": "notebook.definitions.SparkNotebookJobInstanceProperties"
+    },
+    "Jupyter": {
+     "$ref": "notebook.definitions.JupyterNotebookJobInstanceProperties"
+    },
+    "DataWarehouse": {
+     "$ref": "notebook.definitions.DataWarehouseNotebookJobInstanceProperties"
+    }
+   }
+  },
+  "notebook.definitions.Notebooks": {
+   "type": "object",
+   "required": [
+    "value"
+   ],
+   "properties": {
+    "value": {
+     "type": "array",
+     "items": {
+      "$ref": "notebook.definitions.Notebook"
+     }
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.PaginatedResponse"
+    }
+   ]
+  },
+  "notebook.definitions.SessionSource": {
+   "type": "string",
+   "enum": [
+    "Created",
+    "Attached"
+   ]
+  },
+  "notebook.definitions.SparkNotebookActivityDetails": {
+   "type": "object",
+   "properties": {
+    "sparkApplicationId": {
+     "type": "string"
+    },
+    "livyName": {
+     "type": "string"
+    },
+    "creatorItem": {
+     "$ref": "common.definitions.ItemReferenceById"
+    },
+    "itemName": {
+     "type": "string"
+    },
+    "jobType": {
+     "$ref": "notebook.definitions.LivySessionJobType"
+    },
+    "submittedDateTime": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "startDateTime": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "endDateTime": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "isHighConcurrency": {
+     "type": "boolean"
+    },
+    "cancellationReason": {
+     "type": "string"
+    },
+    "capacityId": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "operationName": {
+     "type": "string"
+    },
+    "runtimeVersion": {
+     "type": "string"
+    }
+   }
+  },
+  "notebook.definitions.SparkNotebookComputeDetails": {
+   "type": "object",
+   "properties": {
+    "highConcurrencyModeStatus": {
+     "$ref": "notebook.definitions.HighConcurrencyModeStatus"
+    },
+    "livyId": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "monitoringInfo": {
+     "$ref": "notebook.definitions.SparkNotebookMonitoringInfo"
+    }
+   }
+  },
+  "notebook.definitions.SparkNotebookJobInstanceProperties": {
+   "type": "object",
+   "required": [
+    "computeDetails"
+   ],
+   "properties": {
+    "computeDetails": {
+     "$ref": "notebook.definitions.SparkNotebookComputeDetails"
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "notebook.definitions.NotebookJobInstanceProperties"
+    }
+   ]
+  },
+  "notebook.definitions.SparkNotebookMonitoringInfo": {
+   "type": "object",
+   "properties": {
+    "activityDetails": {
+     "$ref": "notebook.definitions.SparkNotebookActivityDetails"
+    },
+    "sparkUiUrl": {
+     "type": "string"
+    },
+    "sparkJobDetailsUrl": {
+     "type": "string"
+    },
+    "driverLogUrl": {
+     "type": "string"
+    },
+    "executionSnapshotUrl": {
+     "type": "string"
+    }
+   }
+  },
+  "orgApp.definitions.OrgApp": {
+   "type": "object",
+   "required": [
+    "type"
+   ],
+   "properties": {
+    "properties": {
+     "$ref": "orgApp.definitions.OrgAppProperties"
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.Item"
+    }
+   ]
+  },
+  "orgApp.definitions.OrgAppDefinitionResponse": {
+   "required": [
+    "definition"
+   ],
+   "properties": {
+    "definition": {
+     "$ref": "orgApp.definitions.OrgAppPublicDefinition"
+    }
+   }
+  },
+  "orgApp.definitions.OrgAppProperties": {
+   "type": "object",
+   "required": [
+    "oneLakeRootPath"
+   ],
+   "properties": {
+    "oneLakeRootPath": {
+     "type": "string"
+    }
+   }
+  },
+  "orgApp.definitions.OrgAppPublicDefinition": {
+   "type": "object",
+   "required": [
+    "parts"
+   ],
+   "properties": {
+    "format": {
+     "type": "string"
+    },
+    "parts": {
+     "type": "array",
+     "items": {
+      "$ref": "orgApp.definitions.OrgAppPublicDefinitionPart"
+     }
+    }
+   }
+  },
+  "orgApp.definitions.OrgAppPublicDefinitionPart": {
+   "type": "object",
+   "properties": {
+    "path": {
+     "type": "string"
+    },
+    "payload": {
+     "type": "string"
+    },
+    "payloadType": {
+     "$ref": "common.definitions.PayloadType"
+    }
+   }
+  },
+  "orgApp.definitions.OrgApps": {
+   "type": "object",
+   "required": [
+    "value"
+   ],
+   "properties": {
+    "value": {
+     "type": "array",
+     "items": {
+      "$ref": "orgApp.definitions.OrgApp"
+     }
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.PaginatedResponse"
+    }
+   ]
+  },
+  "platform.definitions.platform.CapacityAssignmentProgress": {
+   "type": "string",
+   "enum": [
+    "Completed",
+    "Failed",
+    "InProgress"
+   ]
+  },
+  "platform.definitions.platform.CapacityRegion": {
+   "type": "string",
+   "enum": [
+    "Australia East",
+    "Australia Southeast",
+    "Brazil South",
+    "Brazil Southeast",
+    "Canada Central",
+    "Canada East",
+    "Central India",
+    "Central US",
+    "Central US EUAP",
+    "East Asia",
+    "East US",
+    "East US 2",
+    "France Central",
+    "France South",
+    "Germany Central",
+    "Germany Northeast",
+    "Israel Central",
+    "Italy North",
+    "Japan East",
+    "Japan West",
+    "Korea Central",
+    "Korea South",
+    "Mexico Central",
+    "North Central US",
+    "North Europe",
+    "Norway East",
+    "Norway West",
+    "Poland Central",
+    "South Africa North",
+    "South Africa West",
+    "South Central US",
+    "South India",
+    "Southeast Asia",
+    "Spain Central",
+    "Sweden Central",
+    "Switzerland North",
+    "Switzerland West",
+    "West Europe",
+    "West India",
+    "West US",
+    "West US 2",
+    "West US 3",
+    "West Central US",
+    "UAE Central",
+    "UAE North",
+    "Qatar Central",
+    "Germany West Central",
+    "Germany North",
+    "UK South",
+    "UK West",
+    "China North",
+    "China East",
+    "China East 2",
+    "China East 3",
+    "China North 2",
+    "China North 3"
+   ]
+  },
+  "platform.definitions.platform.ItemDefinition": {
+   "type": "object",
+   "required": [
+    "parts"
+   ],
+   "properties": {
+    "format": {
+     "type": "string"
+    },
+    "parts": {
+     "type": "array",
+     "items": {
+      "$ref": "platform.definitions.platform.ItemDefinitionPart"
+     }
+    }
+   }
+  },
+  "platform.definitions.platform.ItemDefinitionPart": {
+   "type": "object",
+   "required": [
+    "path",
+    "payload",
+    "payloadType"
+   ],
+   "properties": {
+    "path": {
+     "type": "string"
+    },
+    "payload": {
+     "type": "string"
+    },
+    "payloadType": {
+     "$ref": "common.definitions.PayloadType"
+    }
+   }
+  },
+  "platform.definitions.platform.ItemDefinitionResponse": {
+   "required": [
+    "definition"
+   ],
+   "properties": {
+    "definition": {
+     "$ref": "platform.definitions.platform.ItemDefinition"
+    }
+   }
+  },
+  "platform.definitions.platform.ItemJobInstance": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "itemId": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "jobType": {
+     "type": "string"
+    },
+    "invokeType": {
+     "type": "string",
+     "enum": [
+      "Scheduled",
+      "Manual"
+     ]
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "NotStarted",
+      "InProgress",
+      "Completed",
+      "Failed",
+      "Cancelled",
+      "Deduped"
+     ]
+    },
+    "rootActivityId": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "startTimeUtc": {
+     "type": "string"
+    },
+    "endTimeUtc": {
+     "type": "string"
+    },
+    "failureReason": {
+     "$ref": "common.definitions.ErrorResponse"
+    }
+   }
+  },
+  "platform.definitions.platform.ItemJobInstances": {
+   "type": "object",
+   "required": [
+    "value"
+   ],
+   "properties": {
+    "value": {
+     "type": "array",
+     "items": {
+      "$ref": "platform.definitions.platform.ItemJobInstance"
+     }
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.PaginatedResponse"
+    }
+   ]
+  },
+  "platform.definitions.platform.ItemSchedule": {
+   "type": "object",
+   "required": [
+    "id",
+    "enabled"
+   ],
+   "properties": {
+    "executionData": {
+     "type": "object"
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.job_scheduling.BaseItemSchedule"
+    }
+   ]
+  },
+  "platform.definitions.platform.ItemSchedules": {
+   "type": "object",
+   "required": [
+    "value"
+   ],
+   "properties": {
+    "value": {
+     "type": "array",
+     "items": {
+      "$ref": "platform.definitions.platform.ItemSchedule"
+     }
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.PaginatedResponse"
+    }
+   ]
+  },
+  "platform.definitions.platform.Items": {
+   "type": "object",
+   "required": [
+    "value"
+   ],
+   "properties": {
+    "value": {
+     "type": "array",
+     "items": {
+      "$ref": "common.definitions.Item"
+     }
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.PaginatedResponse"
+    }
+   ]
+  },
+  "platform.definitions.platform.OneLakeEndpoints": {
+   "type": "object",
+   "properties": {
+    "blobEndpoint": {
+     "type": "string"
+    },
+    "dfsEndpoint": {
+     "type": "string"
+    }
+   }
+  },
+  "platform.definitions.platform.OperationState": {
+   "type": "object",
+   "required": [
+    "status",
+    "createdTimeUtc",
+    "lastUpdatedTimeUtc"
+   ],
+   "properties": {
+    "status": {
+     "type": "string",
+     "enum": [
+      "Undefined",
+      "NotStarted",
+      "Running",
+      "Succeeded",
+      "Failed"
+     ]
+    },
+    "createdTimeUtc": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "lastUpdatedTimeUtc": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "percentComplete": {
+     "type": "integer",
+     "format": "int32",
+     "minimum": 0,
+     "maximum": 100
+    },
+    "error": {
+     "$ref": "common.definitions.ErrorResponse"
+    }
+   }
+  },
+  "platform.definitions.platform.Workspace": {
+   "type": "object",
+   "required": [
+    "id",
+    "displayName",
+    "description"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "displayName": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    },
+    "type": {
+     "$ref": "common.definitions.WorkspaceType"
+    },
+    "capacityId": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "apiEndpoint": {
+     "type": "string",
+     "format": "uri"
+    },
+    "domainId": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "tags": {
+     "type": "array",
+     "items": {
+      "$ref": "common.definitions.WorkspaceAppliedTag"
+     }
+    },
+    "capacityRegion": {
+     "$ref": "platform.definitions.platform.CapacityRegion"
+    }
+   }
+  },
+  "platform.definitions.platform.WorkspaceIdentity": {
+   "type": "object",
+   "required": [
+    "applicationId",
+    "servicePrincipalId"
+   ],
+   "properties": {
+    "applicationId": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "servicePrincipalId": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "identityReference": {
+     "$ref": "common.definitions.ItemReference"
+    }
+   }
+  },
+  "platform.definitions.platform.WorkspaceInfo": {
+   "type": "object",
+   "required": [
+    "id",
+    "displayName",
+    "description"
+   ],
+   "properties": {
+    "capacityAssignmentProgress": {
+     "$ref": "platform.definitions.platform.CapacityAssignmentProgress"
+    },
+    "workspaceIdentity": {
+     "$ref": "platform.definitions.platform.WorkspaceIdentity"
+    },
+    "oneLakeEndpoints": {
+     "$ref": "platform.definitions.platform.OneLakeEndpoints"
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "platform.definitions.platform.Workspace"
+    }
+   ]
+  },
+  "platform.definitions.platform.Workspaces": {
+   "type": "object",
+   "required": [
+    "value"
+   ],
+   "properties": {
+    "value": {
+     "type": "array",
+     "items": {
+      "$ref": "platform.definitions.platform.Workspace"
+     }
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.PaginatedResponse"
+    }
+   ]
+  },
+  "report.definitions.Report": {
+   "type": "object",
+   "required": [
+    "type"
+   ],
+   "allOf": [
+    {
+     "$ref": "common.definitions.Item"
+    }
+   ]
+  },
+  "report.definitions.ReportDefinition": {
+   "type": "object",
+   "required": [
+    "parts"
+   ],
+   "properties": {
+    "format": {
+     "type": "string"
+    },
+    "parts": {
+     "type": "array",
+     "items": {
+      "$ref": "report.definitions.ReportDefinitionPart"
+     }
+    }
+   }
+  },
+  "report.definitions.ReportDefinitionPart": {
+   "type": "object",
+   "properties": {
+    "path": {
+     "type": "string"
+    },
+    "payload": {
+     "type": "string"
+    },
+    "payloadType": {
+     "$ref": "common.definitions.PayloadType"
+    }
+   }
+  },
+  "report.definitions.ReportDefinitionResponse": {
+   "required": [
+    "definition"
+   ],
+   "properties": {
+    "definition": {
+     "$ref": "report.definitions.ReportDefinition"
+    }
+   }
+  },
+  "report.definitions.Reports": {
+   "type": "object",
+   "required": [
+    "value"
+   ],
+   "properties": {
+    "value": {
+     "type": "array",
+     "items": {
+      "$ref": "report.definitions.Report"
+     }
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.PaginatedResponse"
+    }
+   ]
+  },
+  "semanticModel.definitions.SemanticModel": {
+   "type": "object",
+   "required": [
+    "type"
+   ],
+   "allOf": [
+    {
+     "$ref": "common.definitions.Item"
+    }
+   ]
+  },
+  "semanticModel.definitions.SemanticModelDefinition": {
+   "type": "object",
+   "required": [
+    "parts"
+   ],
+   "properties": {
+    "format": {
+     "type": "string"
+    },
+    "parts": {
+     "type": "array",
+     "items": {
+      "$ref": "semanticModel.definitions.SemanticModelDefinitionPart"
+     }
+    }
+   }
+  },
+  "semanticModel.definitions.SemanticModelDefinitionPart": {
+   "type": "object",
+   "properties": {
+    "path": {
+     "type": "string"
+    },
+    "payload": {
+     "type": "string"
+    },
+    "payloadType": {
+     "$ref": "common.definitions.PayloadType"
+    }
+   }
+  },
+  "semanticModel.definitions.SemanticModelDefinitionResponse": {
+   "required": [
+    "definition"
+   ],
+   "properties": {
+    "definition": {
+     "$ref": "semanticModel.definitions.SemanticModelDefinition"
+    }
+   }
+  },
+  "semanticModel.definitions.SemanticModels": {
+   "type": "object",
+   "required": [
+    "value"
+   ],
+   "properties": {
+    "value": {
+     "type": "array",
+     "items": {
+      "$ref": "semanticModel.definitions.SemanticModel"
+     }
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.PaginatedResponse"
+    }
+   ]
+  },
+  "userDataFunction.definitions.UserDataFunction": {
+   "type": "object",
+   "required": [
+    "type"
+   ],
+   "allOf": [
+    {
+     "$ref": "common.definitions.Item"
+    }
+   ]
+  },
+  "userDataFunction.definitions.UserDataFunctionDefinitionResponse": {
+   "required": [
+    "definition"
+   ],
+   "properties": {
+    "definition": {
+     "$ref": "userDataFunction.definitions.UserDataFunctionPublicDefinition"
+    }
+   }
+  },
+  "userDataFunction.definitions.UserDataFunctionPublicDefinition": {
+   "type": "object",
+   "required": [
+    "parts"
+   ],
+   "properties": {
+    "format": {
+     "type": "string"
+    },
+    "parts": {
+     "type": "array",
+     "items": {
+      "$ref": "userDataFunction.definitions.UserDataFunctionPublicDefinitionPart"
+     }
+    }
+   }
+  },
+  "userDataFunction.definitions.UserDataFunctionPublicDefinitionPart": {
+   "type": "object",
+   "properties": {
+    "path": {
+     "type": "string"
+    },
+    "payload": {
+     "type": "string"
+    },
+    "payloadType": {
+     "$ref": "common.definitions.PayloadType"
+    }
+   }
+  },
+  "userDataFunction.definitions.UserDataFunctions": {
+   "type": "object",
+   "required": [
+    "value"
+   ],
+   "properties": {
+    "value": {
+     "type": "array",
+     "items": {
+      "$ref": "userDataFunction.definitions.UserDataFunction"
+     }
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.PaginatedResponse"
+    }
+   ]
+  },
+  "variableLibrary.definitions.VariableLibraries": {
+   "type": "object",
+   "required": [
+    "value"
+   ],
+   "properties": {
+    "value": {
+     "type": "array",
+     "items": {
+      "$ref": "variableLibrary.definitions.VariableLibrary"
+     }
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.PaginatedResponse"
+    }
+   ]
+  },
+  "variableLibrary.definitions.VariableLibrary": {
+   "type": "object",
+   "required": [
+    "type"
+   ],
+   "properties": {
+    "properties": {
+     "$ref": "variableLibrary.definitions.VariableLibraryProperties"
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.Item"
+    }
+   ]
+  },
+  "variableLibrary.definitions.VariableLibraryDefinitionResponse": {
+   "required": [
+    "definition"
+   ],
+   "properties": {
+    "definition": {
+     "$ref": "variableLibrary.definitions.VariableLibraryPublicDefinition"
+    }
+   }
+  },
+  "variableLibrary.definitions.VariableLibraryProperties": {
+   "type": "object",
+   "required": [
+    "activeValueSetName"
+   ],
+   "properties": {
+    "activeValueSetName": {
+     "type": "string"
+    }
+   }
+  },
+  "variableLibrary.definitions.VariableLibraryPublicDefinition": {
+   "type": "object",
+   "required": [
+    "parts"
+   ],
+   "properties": {
+    "format": {
+     "type": "string"
+    },
+    "parts": {
+     "type": "array",
+     "items": {
+      "$ref": "variableLibrary.definitions.VariableLibraryPublicDefinitionPart"
+     }
+    }
+   }
+  },
+  "variableLibrary.definitions.VariableLibraryPublicDefinitionPart": {
+   "type": "object",
+   "required": [
+    "path",
+    "payload",
+    "payloadType"
+   ],
+   "properties": {
+    "path": {
+     "type": "string"
+    },
+    "payload": {
+     "type": "string"
+    },
+    "payloadType": {
+     "$ref": "common.definitions.PayloadType"
+    }
+   }
+  },
+  "variableLibrary.definitions.VariableReference": {
+   "type": "string"
+  }
+ }
+}

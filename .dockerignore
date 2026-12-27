@@ -1,0 +1,9 @@
+*
+!src
+!LICENSE
+!THIRD_PARTY_NOTICES.md
+!global.json
+!Directory.Build.props
+!.editorconfig
+**/bin
+**/obj

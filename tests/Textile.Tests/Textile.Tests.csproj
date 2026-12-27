@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AnalysisServices" Version="19.120.4" />
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="10.0.16" />
+    <PackageReference Include="xunit.v3" Version="4.0.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Textile\Textile.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="..\..\specs\*.json" LinkBase="specs" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\COVERAGE.md" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Models.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
