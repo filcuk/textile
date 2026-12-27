@@ -27,9 +27,6 @@ public static partial class DefinitionRules
     private static readonly string[] JsonExtensions =
         [".json", ".pbir", ".pbism", ".bim", ".ipynb", ".platform", ".schedules"];
 
-    private static readonly string[] NotebookSources =
-        ["notebook-content.py", "notebook-content.sql", "notebook-content.scala", "notebook-content.r"];
-
     public static CheckedDefinition Check(Kind kind, DefinitionBody body)
     {
         var parts = Decode(body.Parts);
@@ -177,12 +174,12 @@ public static partial class DefinitionRules
 
     private static string NotebookFormat(List<DefinitionPart> parts)
     {
-        var notebooks = parts.Count(part => !part.Path.Contains('/') && part.Path.EndsWith(".ipynb", StringComparison.OrdinalIgnoreCase));
-        var sources = parts.Count(part => NotebookSources.Contains(part.Path));
+        var notebooks = parts.Count(NotebookFormats.IsIpynb);
+        var sources = parts.Count(NotebookFormats.IsSource);
         return (notebooks, sources) switch
         {
-            (1, 0) => "ipynb",
-            (0, 1) => "fabricGitSource",
+            (1, 0) => NotebookFormats.Ipynb,
+            (0, 1) => NotebookFormats.Source,
             _ => throw Corrupted("a notebook needs exactly one .ipynb or notebook-content part"),
         };
     }

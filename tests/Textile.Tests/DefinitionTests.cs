@@ -82,7 +82,7 @@ public sealed class DefinitionTests() : ApiTestBase(new TextileOptions { Synchro
     }
 
     [Fact]
-    public async Task Formats_are_reported_and_conversions_refused()
+    public async Task Formats_are_reported_and_model_conversions_refused()
     {
         var root = $"/v1/workspaces/{await CreateWorkspaceAsync()}";
         var notebook = await CreateAsync($"{root}/items", Payloads.Create("Notebook", "N",
@@ -90,8 +90,8 @@ public sealed class DefinitionTests() : ApiTestBase(new TextileOptions { Synchro
         var body = await SendAsync(HttpStatusCode.OK, "POST", $"{root}/notebooks/{notebook}/getDefinition?format=ipynb");
         Assert.Equal("ipynb", body.GetProperty("definition").GetProperty("format").GetString());
 
-        // The documented default is fabricGitSource, which would need a conversion.
-        await AssertErrorAsync(HttpStatusCode.NotImplemented, "TextileNotEmulated", "POST", $"{root}/notebooks/{notebook}/getDefinition");
+        body = await SendAsync(HttpStatusCode.OK, "POST", $"{root}/notebooks/{notebook}/getDefinition");
+        Assert.Equal("fabricGitSource", body.GetProperty("definition").GetProperty("format").GetString());
         await AssertErrorAsync(HttpStatusCode.BadRequest, "InvalidParameter", "POST", $"{root}/notebooks/{notebook}/getDefinition?format=x");
 
         var model = await CreateItemAsync(root, "SemanticModel", "M");

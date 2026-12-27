@@ -133,6 +133,26 @@ def test_full_cycle(name: str, cli, api: Api, tmp_path: Path) -> None:
     cycle(cli, api, tmp_path, command, kind, source, edited)
 
 
+def test_notebook_in_both_formats(cli, api: Api, tmp_path: Path) -> None:
+    source = write(tmp_path / "Sample.ipynb", {"": NOTEBOOK})
+    cli("notebook", "deploy", "-o", str(source), "-t", TEST, "-n", "Sample", "-s")
+    (item,) = api.items(TEST, "Notebook")
+    remote = f"{TEST}:{item['id']}"
+
+    folder = tmp_path / "Sample.Notebook"
+    cli("notebook", "download", "-o", remote, "-t", str(folder), "-s")
+    assert "\nx = 1\n" in (folder / "notebook-content.py").read_text(encoding="utf-8")
+    cli("notebook", "compare", "-o", str(folder), "-t", remote)
+
+    content = folder / "notebook-content.py"
+    content.write_text(content.read_text(encoding="utf-8").replace("x = 1", "x = 2"), encoding="utf-8", newline="\n")
+    cli("notebook", "deploy", "-o", str(folder), "-t", remote, "-s")
+    copy = tmp_path / "copy.ipynb"
+    cli("notebook", "download", "-o", remote, "-t", str(copy), "-s")
+    assert [cell["source"] for cell in json.loads(copy.read_text(encoding="utf-8"))["cells"]] == [["x = 2"]]
+    cli("notebook", "compare", "-o", str(copy), "-t", remote)
+
+
 @pytest.mark.parametrize("name", [name for name in KINDS if name != "semantic-model"])
 def test_item_created_without_a_definition(name: str, cli, api: Api, tmp_path: Path) -> None:
     command, kind, suffix, _, _ = KINDS[name]

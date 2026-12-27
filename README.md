@@ -117,7 +117,7 @@ Each entry has the method, path, query, status, error code, and the fault that a
 
 Known limits:
 
-- Definitions are returned in the format they were stored in. Asking for another format returns `501`. Notebooks default to `fabricGitSource` and semantic models to `TMDL`, so request `ipynb` or `TMSL` explicitly if that is what you stored.
+- Definitions are returned in the format they were stored in. Only notebooks are converted: they default to `fabricGitSource`, which has no outputs, and are also available as `ipynb`. Other kinds return `501` for another format. Semantic models default to `TMDL`, so request `TMSL` explicitly if that is what you stored.
 - Items created without a definition return a default one, as a new item would have. Its exact contents are a best guess.
 - Reports must reference a semantic model that exists in textile.
 - Job parameters and `executionData` are checked but have no effect, because nothing really runs. Notebook runs report no exit value or monitoring links.

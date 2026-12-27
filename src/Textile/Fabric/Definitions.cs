@@ -51,7 +51,9 @@ public static class Definitions
 
         if (wanted is not null && wanted != definition.Format)
         {
-            throw ApiException.NotEmulated($"converting a {item.Type} definition from {definition.Format} to {wanted}");
+            definition = item.Type == "Notebook"
+                ? NotebookFormats.Convert(definition, wanted)
+                : throw ApiException.NotEmulated($"converting a {item.Type} definition from {definition.Format} to {wanted}");
         }
 
         return new DefinitionResponse(new DefinitionBody(

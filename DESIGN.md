@@ -45,6 +45,8 @@ The checks that `assumed` behaviours need against real Fabric are listed in [TOD
 | Default notebook, and which parts a simple user data function has | `docs` |
 | Default definitions of the other kinds; a default dataflow is named after the item | `assumed` |
 | Definition formats, their defaults and required parts | `docs` |
+| Layout of `fabricGitSource` notebooks | Taken from notebooks that Fabric exported to public Git repositories |
+| `ipynb` cell IDs and `kernelspec` of a converted notebook, file names and languages of Scala and R notebooks | `assumed` |
 | `.platform` is always returned, and only applied on update with `updateMetadata=true` | `docs` |
 | Operation headers; `Location` moves to the result when finished | `docs` |
 | `percentComplete` is null while running; updates have an empty result | `reference` |
@@ -135,8 +137,10 @@ The checks that `assumed` behaviours need against real Fabric are listed in [TOD
 
 - A `.pbix` cannot be generated from a report folder, or unpacked into one. Its model cannot be read or removed either.
 - Two items of the same type cannot share a name, although Power BI allows it. Requests that need this return `501`.
-- TMDL and TMSL model formats are not converted into each other, nor are notebook `ipynb` and `fabricGitSource`.
-- Definition contents are checked for structure, not meaning, and are returned unchanged. Real Fabric may rewrite them.
+- TMDL and TMSL model formats are not converted into each other.
+- Converting a notebook to `fabricGitSource` loses outputs, execution counts, attachments of code cells, and most cell metadata. Raw cells and unknown sections return `501`, because no example of how Fabric stores them was found.
+- A code line that looks exactly like a section marker, such as `# CELL ********************`, splits its cell when the source is converted.
+- Definition contents are checked for structure, not meaning, and are returned unchanged unless a notebook is converted. Real Fabric may rewrite them.
 
 ## XMLA findings
 
