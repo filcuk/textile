@@ -1,6 +1,20 @@
 # Third-party notices
 
-textile contains no copied or ported third-party source code at present, only the data below. NuGet packages keep their own licences.
+textile contains no copied or ported third-party source code at present, only the data below.
+
+## Included in builds
+
+Released archives and the container image have the full texts in their `licenses` folder.
+
+| Component | Licence | Text |
+|---|---|---|
+| .NET and ASP.NET Core, including `Microsoft.Data.Sqlite` and `System.CommandLine` | MIT, with further notices | Copied from the .NET packages when building |
+| [SQLitePCLRaw](https://github.com/ericsink/SQLitePCL.raw), including SQLite | Apache-2.0; SQLite is in the public domain | `src/Textile/Licenses/SQLitePCLRaw`, from commits `369959ecc13e` (licence) and `cbca586f45c7` (notice) |
+| Unicode CLDR data | Unicode License V3 | `src/Textile/Licenses/Unicode` |
+
+The container image is based on Microsoft's `runtime-deps` image. The licences of its Ubuntu packages are in `/usr/share/doc`.
+
+## Copied code
 
 When code is copied or ported, record here: the project and URL, commit, licence, files affected and what was changed. Include the licence text and any required notices.
 

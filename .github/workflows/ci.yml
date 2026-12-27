@@ -5,6 +5,8 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  # Releases run all of this first, and publish exactly what it built.
+  workflow_call:
 
 permissions:
   contents: read
@@ -94,25 +96,42 @@ jobs:
         if: runner.os == 'Windows'
       # An archive keeps the permission to execute, which plain artifacts lose.
       - name: Pack
+        working-directory: artifacts
         run: |
-          cp LICENSE README.md THIRD_PARTY_NOTICES.md artifacts/textile
-          cd artifacts
-          rm -rf textile/*.pdb textile/*.dbg textile/*.dSYM
-          tar -czf textile-${{ matrix.rid }}.tar.gz textile
+          test -s textile/licenses/SQLitePCLRaw/LICENSE.txt
+          cp ../README.md textile
+          if [ "$RUNNER_OS" = Windows ]; then
+            python -c "import shutil; shutil.make_archive('textile-${{ matrix.rid }}', 'zip', '.', 'textile')"
+          else
+            tar -czf textile-${{ matrix.rid }}.tar.gz textile
+          fi
       - uses: actions/upload-artifact@v7
         with:
           name: textile-${{ matrix.rid }}
-          path: artifacts/textile-${{ matrix.rid }}.tar.gz
+          path: artifacts/textile-${{ matrix.rid }}.*
           if-no-files-found: error
 
   container:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, os: ubuntu-24.04 }
+          - { arch: arm64, os: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - run: docker build --tag textile .
+      - run: docker build --provenance=false --tag textile .
       - run: docker run --detach --name textile --publish 127.0.0.1:5080:5080 textile
       - run: python3 tests/smoke.py --url http://127.0.0.1:5080
       - if: always()
         run: docker logs textile
+      - run: docker save textile | gzip > image-${{ matrix.arch }}.tar.gz
+      - uses: actions/upload-artifact@v7
+        with:
+          name: image-${{ matrix.arch }}
+          path: image-${{ matrix.arch }}.tar.gz
+          if-no-files-found: error
+          retention-days: 7

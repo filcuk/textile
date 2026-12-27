@@ -2,17 +2,21 @@
 
 A local, stateful emulator of the Microsoft Fabric and Power BI REST APIs, for developing and testing tools without a real tenant.
 
-> **Status: early development.** Every API call that `fabric-tools` makes is emulated, and failures can be simulated. There are no ready-made downloads yet.
+> **Status: early development.** Every API call that `fabric-tools` makes is emulated, and failures can be simulated.
 
 The first target is every API call made by [fabric-tools](https://github.com/filcuk/fabric-tools). Any tool that speaks HTTP will be able to use textile, whatever language it is written in.
 
 ## Usage
 
-textile currently runs from source and needs the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
+Download the archive for your system from [Releases](https://github.com/filcuk/textile/releases), unpack it and run:
 
 ```shell
-dotnet run --project src/Textile -- serve --seed demo
+./textile serve --seed demo
 ```
+
+Nothing else needs to be installed. The programs are not signed, so Windows and macOS may warn about them. On macOS, `xattr -d com.apple.quarantine textile libe_sqlite3.dylib` removes the block.
+
+To run from source instead, use `dotnet run --project src/Textile -- serve --seed demo` with the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
 
 | API | Base URL |
 |---|---|
@@ -26,11 +30,12 @@ The server only listens on the local machine, unless you change it with `--liste
 ### Container
 
 ```shell
-docker build --tag textile .
-docker run --rm --publish 127.0.0.1:5080:5080 textile --seed demo
+docker run --rm --publish 127.0.0.1:5080:5080 ghcr.io/filcuk/textile --seed demo
 ```
 
 Options after the image name are passed to `serve`. Keep `127.0.0.1` in `--publish`, because textile has no real sign-in and accepts any token.
+
+To keep the state, add `--volume textile:/home/app` before the image name and `--data /home/app/textile.db` after it.
 
 ### Tokens
 

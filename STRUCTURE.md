@@ -12,6 +12,7 @@ src/Textile/
   Xmla/            Semantic model role members over XMLA
   Control/         /_textile/ test controls: seeding, faults, request log
   Seeds/           Built-in demo seed
+  Licenses/        Licence texts that builds include
 tests/
   Textile.Tests/   API tests, in process except for XMLA
   compat/          The real fabric-tools program, run against textile (Windows only)
@@ -21,5 +22,5 @@ specs/
   *.json           The result, used by the API tests; each has its licence beside it
 COVERAGE.md        Every emulated address; kept in step by a test
 Dockerfile         Container image
-.github/workflows/ CI
+.github/workflows/ CI and releases
 ```

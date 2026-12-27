@@ -23,7 +23,8 @@ In this order:
 - [x] Simulated failures for XMLA, dropped connections and slow answers
 - [x] Notebook `ipynb` and `fabricGitSource` conversion
 - [x] TMDL and TMSL conversion
-- [ ] Releases: publish the binaries and the container image, with the licences of bundled packages. Test the container image first
+- [x] Releases: publish the binaries and the container image, with the licences of bundled packages
+- [ ] First release: merge to `main`, check that CI passes on all systems, tag `v0.1.0`, then make the image public. Steps in [DEVELOPMENT.md](DEVELOPMENT.md#releasing)
 
 ## Milestone 3: checks against real Fabric
 

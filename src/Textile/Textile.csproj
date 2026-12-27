@@ -9,6 +9,8 @@
     <EnableRequestDelegateGenerator>true</EnableRequestDelegateGenerator>
     <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
+    <IsTransformWebConfigDisabled>true</IsTransformWebConfigDisabled>
   </PropertyGroup>
 
   <ItemGroup>
@@ -21,5 +23,20 @@
     <EmbeddedResource Include="Seeds/demo.json" LogicalName="demo.json" />
     <EmbeddedResource Include="Fabric/WindowsTimeZones.txt" LogicalName="WindowsTimeZones.txt" />
   </ItemGroup>
+
+  <!-- Builds that contain .NET must include its licences, which come from the packages it was taken from. -->
+  <Target Name="CopyLicenses" AfterTargets="Publish" Condition="'$(SelfContained)' == 'true'">
+    <Error Condition="'@(ResolvedRuntimePack)' == ''" Text="The .NET packages were not found, so their licences cannot be included." />
+    <ItemGroup>
+      <!-- The SDK also resolves the desktop package on Windows, but nothing of it is included. -->
+      <BundledPack Include="@(ResolvedRuntimePack)" Condition="'%(FrameworkName)' != 'Microsoft.WindowsDesktop.App'" />
+      <OwnLicense Include="$(MSBuildProjectDirectory)/../../LICENSE;$(MSBuildProjectDirectory)/../../THIRD_PARTY_NOTICES.md" />
+      <PackageLicense Include="$(MSBuildProjectDirectory)/Licenses/**/*.txt" />
+      <RuntimeLicense Include="%(BundledPack.PackageDirectory)/LICENSE.*;%(BundledPack.PackageDirectory)/THIRD-PARTY-NOTICES.*" Pack="%(BundledPack.NuGetPackageId)" />
+    </ItemGroup>
+    <Copy SourceFiles="@(OwnLicense)" DestinationFolder="$(PublishDir)" />
+    <Copy SourceFiles="@(PackageLicense)" DestinationFiles="@(PackageLicense->'$(PublishDir)licenses/%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="@(RuntimeLicense)" DestinationFiles="@(RuntimeLicense->'$(PublishDir)licenses/%(Pack)/%(Filename)%(Extension)')" />
+  </Target>
 
 </Project>
