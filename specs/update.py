@@ -56,17 +56,24 @@ COLLECTIONS = {
     "userDataFunction": "userDataFunctions",
     "variableLibrary": "variableLibraries",
 }
+POWER_BI_ITEMS = {
+    "/datasets": "get",
+    "/datasets/{}": "get delete",
+    "/datasets/{}/refreshes": "get post",
+    "/datasets/{}/refreshes/{}": "get delete",
+    "/reports": "get",
+    "/reports/{}": "get delete",
+    "/reports/{}/Export": "get",
+    "/imports": "get post",
+    "/imports/{}": "get",
+}
 POWER_BI_PATHS = {
-    "/groups/{}": "get",
-    "/groups/{}/reports": "get",
-    "/groups/{}/reports/{}": "get delete",
-    "/groups/{}/reports/{}/Export": "get",
-    "/reports/{}": "get",
-    "/groups/{}/imports": "post",
-    "/groups/{}/imports/{}": "get",
+    "/groups": "get post",
+    "/groups/{}": "get patch delete",
     "/groups/{}/dataflows": "get",
     "/groups/{}/dataflows/{}": "get delete",
-    "/groups/{}/datasets/{}/refreshes": "get post",
+    **POWER_BI_ITEMS,
+    **{f"/groups/{{}}{path}": methods for path, methods in POWER_BI_ITEMS.items()},
 }
 SCHEMA_KEYS = (
     "type", "format", "enum", "required", "properties", "items", "allOf", "additionalProperties", "minimum", "maximum",

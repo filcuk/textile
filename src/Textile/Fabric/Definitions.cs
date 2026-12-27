@@ -44,9 +44,9 @@ public static class Definitions
         var definition = store.GetDefinition(itemId)
             ?? DefaultDefinitions.For(item, wanted)
             ?? throw ApiException.NotEmulated($"the definition of a {item.Type} seeded without one");
-        if (definition.Format == Pbix.Format)
+        if (definition.Format is Pbix.Format or Pbix.WorkbookFormat)
         {
-            throw ApiException.NotEmulated($"unpacking a .pbix into the definition of a {item.Type}");
+            throw ApiException.NotEmulated($"unpacking an imported file into the definition of a {item.Type}");
         }
 
         if (wanted is not null && wanted != definition.Format)

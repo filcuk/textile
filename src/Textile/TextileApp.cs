@@ -68,6 +68,7 @@ public static class TextileApp
         app.MapActivityRuns();
         app.MapXmla();
         app.MapGroups();
+        app.MapDatasets();
         app.MapReports();
         app.MapImports();
         app.MapGen1Dataflows();

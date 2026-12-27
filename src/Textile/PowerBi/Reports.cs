@@ -25,52 +25,45 @@ public static class Reports
 
     public static void MapReports(this IEndpointRouteBuilder routes)
     {
-        const string List = $"{Groups.Root}/groups/{{groupId}}/reports";
-        const string Single = $"{List}/{{reportId}}";
-
-        routes.MapGet(List, (string groupId, HttpRequest request, Store store) =>
+        foreach (var root in Groups.Scopes)
         {
-            var group = Groups.Find(store, groupId);
-            return Results.Ok(new ReportList(
-                Groups.Context(request, group.Id, "reports"),
-                [.. new[] { PowerBi, Paginated }
-                    .SelectMany(type => store.ListItems(group.Id, type, 0, int.MaxValue).Rows)
-                    .Select(item => Render(request, store, item))]));
-        });
+            var list = $"{root}/reports";
+            var single = $"{list}/{{reportId}}";
 
-        routes.MapGet(Single, (string groupId, string reportId, HttpRequest request, Store store) =>
-            Results.Ok(Render(request, store, Find(store, groupId, reportId))));
+            routes.MapGet(list, (HttpRequest request, Store store) =>
+            {
+                var group = Groups.Find(store, request);
+                return Results.Ok(new ReportList(
+                    Groups.Context(request, "reports"),
+                    [.. new[] { PowerBi, Paginated }
+                        .SelectMany(type => store.ListItems(group.Id, type, 0, int.MaxValue).Rows)
+                        .Select(item => Render(request, store, item))]));
+            });
 
-        routes.MapDelete(Single, (string groupId, string reportId, Store store) =>
-        {
-            var report = Find(store, groupId, reportId);
-            store.DeleteItem(report.WorkspaceId, report.Id, report.Type);
-            return Results.Ok();
-        });
+            routes.MapGet(single, (string reportId, HttpRequest request, Store store) =>
+                Results.Ok(Render(request, store, Find(store, request, reportId))));
 
-        routes.MapGet($"{Single}/Export", (string groupId, string reportId, HttpRequest request, Store store) =>
-        {
-            var report = Find(store, groupId, reportId);
-            var downloadType = request.Query["downloadType"].ToString();
-            var content = report.Type == Paginated
-                ? ExportRdl(store, report, downloadType)
-                : ExportPbix(store, report, downloadType);
-            return Results.Bytes(content, "application/octet-stream");
-        });
+            routes.MapDelete(single, (string reportId, HttpRequest request, Store store) =>
+            {
+                var report = Find(store, request, reportId);
+                store.DeleteItem(report.WorkspaceId, report.Id, report.Type);
+                return Results.Ok();
+            });
 
-        // My workspace is not a group, so its reports have their own address.
-        routes.MapGet($"{Groups.Root}/reports/{{reportId}}", (string reportId, HttpRequest request, Store store) =>
-        {
-            var id = RequestReader.ParseId(reportId, "reportId");
-            return store.FindItem(id) is { Type: PowerBi or Paginated } report
-                && store.GetWorkspace(report.WorkspaceId).Type == "Personal"
-                    ? Results.Ok(Render(request, store, report))
-                    : throw Groups.NotFound("Report", id);
-        });
+            routes.MapGet($"{single}/Export", (string reportId, HttpRequest request, Store store) =>
+            {
+                var report = Find(store, request, reportId);
+                var downloadType = request.Query["downloadType"].ToString();
+                var content = report.Type == Paginated
+                    ? ExportRdl(store, report, downloadType)
+                    : ExportPbix(store, report, downloadType);
+                return Results.Bytes(content, "application/octet-stream");
+            });
+        }
     }
 
-    private static Item Find(Store store, string groupId, string reportId) =>
-        Groups.FindItem(store, groupId, reportId, "Report", PowerBi, Paginated);
+    private static Item Find(Store store, HttpRequest request, string reportId) =>
+        Groups.FindItem(store, request, reportId, "Report", PowerBi, Paginated);
 
     // Links stay on textile, so that a fake ID never leads to the real service.
     public static string WebUrl(HttpRequest request, string groupId, string type, string id) =>

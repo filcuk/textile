@@ -24,6 +24,9 @@ public sealed record Job(
 
     /// <summary>The engine a notebook runs on.</summary>
     public string? Compute { get; init; }
+
+    /// <summary>The request of an enhanced refresh, as JSON.</summary>
+    public string? Request { get; init; }
 }
 
 /// <summary>One activity of a pipeline run, planned when the run starts.</summary>

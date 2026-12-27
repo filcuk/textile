@@ -220,7 +220,8 @@ public sealed class PowerBiTests() : ApiTestBase(new TextileOptions
         const string Code = "RequestedFileIsEncryptedOrCorrupted";
         await RefuseUploadAsync(HttpStatusCode.BadRequest, Code, workspace, "a.pbix", Pbix("Version"), "Abort");
         await RefuseUploadAsync(HttpStatusCode.BadRequest, Code, workspace, "a.pbix", Pbix("Connections", "{}"), "Abort");
-        await RefuseUploadAsync(HttpStatusCode.NotImplemented, "TextileNotEmulated", workspace, "a.xlsx", "x", "Abort");
+        await RefuseUploadAsync(HttpStatusCode.BadRequest, Code, workspace, "a.xlsx", "x", "Abort");
+        await RefuseUploadAsync(HttpStatusCode.BadRequest, Code, workspace, "a.xlsx", Pbix("DataModel"), "Abort");
         await FailAsync(HttpStatusCode.NotImplemented, "TextileNotEmulated", "POST",
             $"{Group(workspace)}/imports?datasetDisplayName=a.pbix", """{"fileUrl":"https://example.com"}""");
     }
@@ -248,9 +249,161 @@ public sealed class PowerBiTests() : ApiTestBase(new TextileOptions
 
         await FailAsync(HttpStatusCode.BadRequest, "InvalidRequest", "GET", $"{path}?$top=0");
         await FailAsync(HttpStatusCode.BadRequest, "InvalidRequest", "POST", path, """{"notifyOption":"Shout"}""");
-        await FailAsync(HttpStatusCode.NotImplemented, "TextileNotEmulated", "POST", path, """{"type":"Full"}""");
+        await FailAsync(HttpStatusCode.NotImplemented, "TextileNotEmulated", "POST", path, """{"tables":[]}""");
         await AssertErrorAsync(HttpStatusCode.NotImplemented, "TextileNotEmulated", "GET",
             $"/v1/workspaces/{workspace}/items/{model}/jobs/instances");
+    }
+
+    [Fact]
+    public async Task Groups_can_be_managed_and_filtered()
+    {
+        const string Groups = "/v1.0/myorg/groups";
+        await SendAsync(HttpStatusCode.OK, "POST", "/_textile/seed",
+            $$"""{"workspaces":[{"displayName":"My workspace","type":"Personal"},{"displayName":"Sales Prod","capacityId":"{{Capacity}}"}]}""");
+        var created = await SendAsync(HttpStatusCode.OK, "POST", $"{Groups}?workspaceV2=true", """{"name":"Bob's Sales"}""");
+        var id = created.GetProperty("id").GetString()!;
+        Assert.Equal("Bob's Sales", (await GetAsync($"/v1/workspaces/{id}")).GetProperty("displayName").GetString());
+
+        foreach (var (query, expected) in new[]
+        {
+            ("", "Sales Prod,Bob's Sales"),
+            ("$top=1", "Sales Prod"),
+            ("$skip=1&$top=5", "Bob's Sales"),
+            ("$filter=name eq 'Bob''s Sales'", "Bob's Sales"),
+            ("$filter=contains(name,'sales') and isOnDedicatedCapacity eq true", "Sales Prod"),
+            ("$filter=startswith(name, 'Bob')", "Bob's Sales"),
+            ($"$filter=id eq '{id}'", "Bob's Sales"),
+            ("$filter=name eq 'My workspace'", ""),
+        })
+        {
+            var rows = (await GetAsync($"{Groups}?{query}")).GetProperty("value").EnumerateArray();
+            Assert.Equal(expected, string.Join(',', rows.Select(row => row.GetProperty("name").GetString())));
+        }
+
+        await FailAsync(HttpStatusCode.NotImplemented, "TextileNotEmulated", "GET", $"{Groups}?$filter=name eq 'a' or name eq 'b'");
+        await FailAsync(HttpStatusCode.NotImplemented, "TextileNotEmulated", "GET", $"{Groups}?$orderby=name");
+        await FailAsync(HttpStatusCode.BadRequest, "InvalidRequest", "GET", $"{Groups}?$top=x");
+        await FailAsync(HttpStatusCode.BadRequest, "InvalidRequest", "POST", Groups, "{}");
+        await FailAsync(HttpStatusCode.BadRequest, "InvalidRequest", "PATCH", $"{Groups}/{id}", """{"description":"x"}""");
+        await FailAsync(HttpStatusCode.BadRequest, "InvalidRequest", "PATCH", $"{Groups}/{id}", """{"defaultDatasetStorageFormat":"Small"}""");
+        await SendAsync(HttpStatusCode.OK, "PATCH", $"{Groups}/{id}", """{"name":"Renamed"}""");
+        Assert.Equal("Renamed", (await GetAsync($"{Groups}/{id}")).GetProperty("name").GetString());
+        await SendAsync(HttpStatusCode.OK, "DELETE", $"{Groups}/{id}");
+        await FailAsync(HttpStatusCode.NotFound, "PowerBIEntityNotFound", "GET", $"{Groups}/{id}");
+    }
+
+    [Fact]
+    public async Task Datasets_are_the_models_of_the_workspace()
+    {
+        var workspace = await CreateWorkspaceAsync();
+        var model = await CreateItemAsync(workspace, "SemanticModel", "Model");
+        var report = await CreateItemAsync(workspace, "Report", "Bound", model);
+        Assert.Equal(["Model"], await ListAsync(workspace, "datasets"));
+        var dataset = await GetAsync($"{Group(workspace)}/datasets/{model}");
+        Assert.True(dataset.GetProperty("isRefreshable").GetBoolean());
+        Assert.False(dataset.GetProperty("isEffectiveIdentityRolesRequired").GetBoolean());
+
+        await FailAsync(HttpStatusCode.NotFound, "PowerBIEntityNotFound", "GET", $"{Group(workspace)}/datasets/{report}");
+        await FailAsync(HttpStatusCode.NotFound, "PowerBIEntityNotFound", "GET", $"/v1.0/myorg/datasets/{model}");
+        await SendAsync(HttpStatusCode.OK, "DELETE", $"{Group(workspace)}/datasets/{model}");
+        Assert.Empty(await ListAsync(workspace, "datasets"));
+        Assert.Empty(await ListAsync(workspace, "reports"));
+    }
+
+    [Fact]
+    public async Task My_workspace_has_its_own_addresses()
+    {
+        const string Mine = "/v1.0/myorg";
+        Assert.Equal(0, (await GetAsync($"{Mine}/reports")).GetProperty("value").GetArrayLength());
+        var file = Pbix("DataModel");
+        var (status, import) = await PostToAsync(Mine, "Own.pbix", file, "Abort");
+        Assert.Equal(HttpStatusCode.Accepted, status);
+        await AdvanceAsync(60);
+        Assert.Equal("Succeeded",
+            (await GetAsync($"{Mine}/imports/{import.GetProperty("id").GetString()}")).GetProperty("importState").GetString());
+        Assert.Equal(1, (await GetAsync($"{Mine}/imports")).GetProperty("value").GetArrayLength());
+
+        var list = await GetAsync($"{Mine}/reports");
+        Assert.EndsWith("/v1.0/myorg/$metadata#reports", list.GetProperty("@odata.context").GetString());
+        var report = list.GetProperty("value")[0].GetProperty("id").GetString();
+        var model = (await GetAsync($"{Mine}/datasets")).GetProperty("value")[0].GetProperty("id").GetString();
+        Assert.Equal(file, await Client.GetByteArrayAsync($"{Mine}/reports/{report}/Export", Cancellation));
+        var refresh = await RefreshAsync($"{Mine}/datasets/{model}/refreshes");
+        Assert.Equal(refresh, (await GetAsync($"{Mine}/datasets/{model}/refreshes")).GetProperty("value")[0].GetProperty("requestId").GetString());
+
+        await SendAsync(HttpStatusCode.OK, "DELETE", $"{Mine}/reports/{report}");
+        await SendAsync(HttpStatusCode.OK, "DELETE", $"{Mine}/datasets/{model}");
+        Assert.Equal(["My workspace"], Names(await GetAsync("/v1/workspaces")));
+        var (refused, _) = await PostToAsync(Mine, "model.json", Encoding.UTF8.GetBytes("""{"name":"A"}"""), "Abort");
+        Assert.Equal(HttpStatusCode.BadRequest, refused);
+    }
+
+    [Fact]
+    public async Task Workbooks_create_a_model_and_a_report()
+    {
+        var workspace = await CreateWorkspaceAsync();
+        await UploadAsync(workspace, "Budget.xlsx", Pbix("xl/workbook.xml"), "Abort");
+        await RefuseUploadAsync(HttpStatusCode.Conflict, "DuplicatePackageFoundError", workspace, "Budget.xlsx", Pbix("xl/workbook.xml"), "Abort");
+        await RefuseUploadAsync(HttpStatusCode.BadRequest, "InvalidRequest", workspace, "Budget.xlsx", Pbix("xl/workbook.xml"), "Overwrite&skipReport=true");
+        Assert.Equal(["Budget"], await ListAsync(workspace, "datasets"));
+        var report = (await GetAsync($"{Group(workspace)}/reports")).GetProperty("value")[0];
+        Assert.Equal("Budget", report.GetProperty("name").GetString());
+        await FailAsync(HttpStatusCode.NotImplemented, "TextileNotEmulated", "GET",
+            $"{Group(workspace)}/reports/{report.GetProperty("id").GetString()}/Export");
+        await AssertErrorAsync(HttpStatusCode.NotImplemented, "TextileNotEmulated", "POST",
+            $"/v1/workspaces/{workspace}/items/{report.GetProperty("datasetId").GetString()}/getDefinition");
+    }
+
+    [Fact]
+    public async Task Enhanced_refresh_reports_details_and_can_be_cancelled()
+    {
+        var workspace = await CreateAsync("/v1/workspaces", $$"""{"displayName":"P","capacityId":"{{Capacity}}"}""");
+        var path = $"{Group(workspace)}/datasets/{await CreateItemAsync(workspace, "SemanticModel", "Model")}/refreshes";
+        var first = await RefreshAsync(path, """{"type":"full","commitMode":"transactional","retryCount":2,"timeout":"02:00:00","objects":[{"table":"Dim","partition":"P1"},{"table":"Fact"}]}""");
+        var running = await SendAsync(HttpStatusCode.Accepted, "GET", $"{path}/{first}");
+        Assert.Equal("Unknown", running.GetProperty("status").GetString());
+        Assert.Equal("InProgress", running.GetProperty("extendedStatus").GetString());
+        Assert.Equal("Full", running.GetProperty("type").GetString());
+        Assert.Equal("P1", running.GetProperty("objects")[0].GetProperty("partition").GetString());
+
+        await SendAsync(HttpStatusCode.OK, "DELETE", $"{path}/{first}");
+        Assert.Equal("Cancelled", (await GetAsync($"{path}/{first}")).GetProperty("extendedStatus").GetString());
+        await FailAsync(HttpStatusCode.BadRequest, "InvalidRequest", "DELETE", $"{path}/{first}");
+        var row = (await GetAsync(path)).GetProperty("value")[0];
+        Assert.Equal("Cancelled", row.GetProperty("status").GetString());
+        Assert.Equal("ViaEnhancedApi", row.GetProperty("refreshType").GetString());
+
+        await SendAsync(HttpStatusCode.OK, "POST", "/_textile/faults",
+            """{"path":"/v1.0/**","outcome":"Failed","errorCode":"Broken","message":"It broke"}""");
+        var second = await RefreshAsync(path, """{"retryCount":2}""");
+        await AdvanceAsync(600);
+        var failed = await GetAsync($"{path}/{second}");
+        Assert.Equal("Failed", failed.GetProperty("status").GetString());
+        Assert.Equal(3, failed.GetProperty("numberOfAttempts").GetInt32());
+        Assert.Equal("It broke", failed.GetProperty("messages")[0].GetProperty("message").GetString());
+
+        var standard = await RefreshAsync(path, "{}");
+        await FailAsync(HttpStatusCode.BadRequest, "InvalidRequest", "DELETE", $"{path}/{standard}");
+        Assert.Equal("ViaApi", (await SendAsync(HttpStatusCode.Accepted, "GET", $"{path}/{standard}")).GetProperty("initiatedBy").GetString());
+        await FailAsync(HttpStatusCode.NotFound, "PowerBIEntityNotFound", "GET", $"{path}/{Guid.NewGuid()}");
+    }
+
+    [Theory]
+    [InlineData("""{"type":"Full","notifyOption":"NoNotification"}""")]
+    [InlineData("""{"type":"Add"}""")]
+    [InlineData("""{"commitMode":"PartialBatch"}""")]
+    [InlineData("""{"maxParallelism":0}""")]
+    [InlineData("""{"timeout":"24:00:00"}""")]
+    [InlineData("""{"objects":[{"partition":"P"}]}""")]
+    [InlineData("""{"effectiveDate":"soon"}""")]
+    public async Task Invalid_enhanced_refreshes_are_refused(string body)
+    {
+        var premium = await CreateAsync("/v1/workspaces", $$"""{"displayName":"P","capacityId":"{{Capacity}}"}""");
+        await FailAsync(HttpStatusCode.BadRequest, "InvalidRequest", "POST",
+            $"{Group(premium)}/datasets/{await CreateItemAsync(premium, "SemanticModel", "Model")}/refreshes", body);
+        var shared = await CreateWorkspaceAsync();
+        await FailAsync(HttpStatusCode.BadRequest, "InvalidRequest", "POST",
+            $"{Group(shared)}/datasets/{await CreateItemAsync(shared, "SemanticModel", "Model")}/refreshes", """{"type":"Full"}""");
     }
 
     private static string Group(string workspace) => $"/v1.0/myorg/groups/{workspace}";
@@ -294,20 +447,23 @@ public sealed class PowerBiTests() : ApiTestBase(new TextileOptions
         Assert.Equal(code, body.GetProperty("error").GetProperty("code").GetString());
     }
 
-    private async Task<(HttpStatusCode Status, JsonElement Body)> PostFileAsync(
-        string workspace, string name, byte[] content, string conflict)
+    private Task<(HttpStatusCode Status, JsonElement Body)> PostFileAsync(
+        string workspace, string name, byte[] content, string conflict) => PostToAsync(Group(workspace), name, content, conflict);
+
+    private async Task<(HttpStatusCode Status, JsonElement Body)> PostToAsync(
+        string root, string name, byte[] content, string conflict)
     {
         using var file = new ByteArrayContent(content);
         file.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
         using var form = new MultipartFormDataContent { { file, "file", name.Length > 0 ? name : "file" } };
         using var response = await Client.PostAsync(
-            $"{Group(workspace)}/imports?datasetDisplayName={name}&nameConflict={conflict}", form, Cancellation);
+            $"{root}/imports?datasetDisplayName={name}&nameConflict={conflict}", form, Cancellation);
         return (response.StatusCode, JsonElement.Parse(await response.Content.ReadAsStringAsync(Cancellation)));
     }
 
-    private async Task<string> RefreshAsync(string path)
+    private async Task<string> RefreshAsync(string path, string json = """{"notifyOption":"NoNotification"}""")
     {
-        using var content = new StringContent("""{"notifyOption":"NoNotification"}""", Encoding.UTF8, "application/json");
+        using var content = new StringContent(json, Encoding.UTF8, "application/json");
         using var response = await Client.PostAsync(path, content, Cancellation);
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
         var id = response.Headers.GetValues("x-ms-request-id").Single();

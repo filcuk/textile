@@ -64,21 +64,46 @@ The last one is described in Microsoft's documentation, but not in the specifica
 
 ## Power BI
 
+Addresses without `groups` are for My workspace.
+
 | Method | Path | Specification | fabric-tools |
 |---|---|---|---|
+| GET | `/v1.0/myorg/groups` | Yes | No |
+| POST | `/v1.0/myorg/groups` | Yes | No |
 | GET | `/v1.0/myorg/groups/{groupId}` | Yes | Yes |
+| PATCH | `/v1.0/myorg/groups/{groupId}` | Yes | No |
+| DELETE | `/v1.0/myorg/groups/{groupId}` | Yes | No |
+| GET | `/v1.0/myorg/groups/{groupId}/datasets` | Yes | No |
+| GET | `/v1.0/myorg/groups/{groupId}/datasets/{datasetId}` | Yes | No |
+| DELETE | `/v1.0/myorg/groups/{groupId}/datasets/{datasetId}` | Yes | No |
+| GET | `/v1.0/myorg/groups/{groupId}/datasets/{datasetId}/refreshes` | Yes | Yes |
+| POST | `/v1.0/myorg/groups/{groupId}/datasets/{datasetId}/refreshes` | Yes | Yes |
+| GET | `/v1.0/myorg/groups/{groupId}/datasets/{datasetId}/refreshes/{refreshId}` | Yes | No |
+| DELETE | `/v1.0/myorg/groups/{groupId}/datasets/{datasetId}/refreshes/{refreshId}` | Yes | No |
 | GET | `/v1.0/myorg/groups/{groupId}/reports` | Yes | Yes |
 | GET | `/v1.0/myorg/groups/{groupId}/reports/{reportId}` | Yes | Yes |
 | DELETE | `/v1.0/myorg/groups/{groupId}/reports/{reportId}` | Yes | Yes |
 | GET | `/v1.0/myorg/groups/{groupId}/reports/{reportId}/Export` | Yes | Yes |
-| GET | `/v1.0/myorg/reports/{reportId}` | Yes | Yes |
+| GET | `/v1.0/myorg/groups/{groupId}/imports` | Yes | No |
 | POST | `/v1.0/myorg/groups/{groupId}/imports` | Yes | Yes |
 | GET | `/v1.0/myorg/groups/{groupId}/imports/{importId}` | Yes | Yes |
 | GET | `/v1.0/myorg/groups/{groupId}/dataflows` | Yes | Yes |
 | GET | `/v1.0/myorg/groups/{groupId}/dataflows/{dataflowId}` | Yes | Yes |
 | DELETE | `/v1.0/myorg/groups/{groupId}/dataflows/{dataflowId}` | Yes | Yes |
-| POST | `/v1.0/myorg/groups/{groupId}/datasets/{datasetId}/refreshes` | Yes | Yes |
-| GET | `/v1.0/myorg/groups/{groupId}/datasets/{datasetId}/refreshes` | Yes | Yes |
+| GET | `/v1.0/myorg/datasets` | Yes | No |
+| GET | `/v1.0/myorg/datasets/{datasetId}` | Yes | No |
+| DELETE | `/v1.0/myorg/datasets/{datasetId}` | Yes | No |
+| GET | `/v1.0/myorg/datasets/{datasetId}/refreshes` | Yes | No |
+| POST | `/v1.0/myorg/datasets/{datasetId}/refreshes` | Yes | No |
+| GET | `/v1.0/myorg/datasets/{datasetId}/refreshes/{refreshId}` | Yes | No |
+| DELETE | `/v1.0/myorg/datasets/{datasetId}/refreshes/{refreshId}` | Yes | No |
+| GET | `/v1.0/myorg/reports` | Yes | No |
+| GET | `/v1.0/myorg/reports/{reportId}` | Yes | Yes |
+| DELETE | `/v1.0/myorg/reports/{reportId}` | Yes | No |
+| GET | `/v1.0/myorg/reports/{reportId}/Export` | Yes | No |
+| GET | `/v1.0/myorg/imports` | Yes | No |
+| POST | `/v1.0/myorg/imports` | Yes | No |
+| GET | `/v1.0/myorg/imports/{importId}` | Yes | No |
 
 ## XMLA
 

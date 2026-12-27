@@ -14,7 +14,7 @@ public sealed record Item(
 /// </summary>
 public sealed class Store : IDisposable
 {
-    private const int SchemaVersion = 7;
+    private const int SchemaVersion = 8;
     private const int PrimaryKeyViolation = 1555;
     private const int UniqueViolation = 2067;
 
@@ -75,7 +75,8 @@ public sealed class Store : IDisposable
             failure_code     TEXT,
             failure_message  TEXT,
             scheduled        INTEGER NOT NULL,
-            compute          TEXT
+            compute          TEXT,
+            request          TEXT
         );
         CREATE INDEX jobs_item ON jobs (item_id);
         CREATE TABLE schedules (
@@ -137,7 +138,7 @@ public sealed class Store : IDisposable
     // Gen1 dataflows are not Fabric items, so only a caller that asks for the type sees them.
     private const string TypeFilter = $"(type = $type OR ($type IS NULL AND type <> '{Kinds.Gen1Dataflow}'))";
 
-    private const string JobColumns = "seq, id, item_id, type, root_activity_id, outcome, started_at, ends_at, failure_code, failure_message, scheduled, compute";
+    private const string JobColumns = "seq, id, item_id, type, root_activity_id, outcome, started_at, ends_at, failure_code, failure_message, scheduled, compute, request";
     private const string ScheduleColumns = "seq, id, item_id, type, enabled, configuration, execution_data, created_at, checked_until";
 
     private readonly Lock _gate = new();
@@ -503,11 +504,11 @@ public sealed class Store : IDisposable
         }
 
         Execute(
-            "INSERT INTO jobs (id, item_id, type, root_activity_id, outcome, started_at, ends_at, failure_code, failure_message, scheduled, compute) VALUES ($id, $item, $type, $root, $outcome, $started, $ends, $code, $message, $scheduled, $compute)",
+            "INSERT INTO jobs (id, item_id, type, root_activity_id, outcome, started_at, ends_at, failure_code, failure_message, scheduled, compute, request) VALUES ($id, $item, $type, $root, $outcome, $started, $ends, $code, $message, $scheduled, $compute, $request)",
             ("$id", job.Id), ("$item", job.ItemId), ("$type", job.JobType), ("$root", job.RootActivityId),
             ("$outcome", job.Outcome.ToString()), ("$started", job.StartedAt.UtcTicks), ("$ends", job.EndsAt.UtcTicks),
             ("$code", job.Failure?.Code), ("$message", job.Failure?.Message),
-            ("$scheduled", job.Scheduled ? 1L : 0L), ("$compute", job.Compute));
+            ("$scheduled", job.Scheduled ? 1L : 0L), ("$compute", job.Compute), ("$request", job.Request));
         foreach (var activity in activities)
         {
             Execute(
@@ -589,12 +590,14 @@ public sealed class Store : IDisposable
         $"SELECT {JobColumns} FROM jobs WHERE item_id = $item AND seq > $after ORDER BY seq LIMIT $limit",
         limit, ReadJob, ("$item", itemId), ("$after", after), ("$limit", limit + 1L));
 
-    public Job GetJob(string itemId, string id)
+    public Job GetJob(string itemId, string id) => FindJob(itemId, id) ?? throw JobNotFound(id);
+
+    public Job? FindJob(string itemId, string id)
     {
         lock (_gate)
         {
-            return SingleJob(id, ReadAll(
-                $"SELECT {JobColumns} FROM jobs WHERE item_id = $item AND id = $id", ReadJob, ("$item", itemId), ("$id", id)));
+            return ReadAll($"SELECT {JobColumns} FROM jobs WHERE item_id = $item AND id = $id",
+                ReadJob, ("$item", itemId), ("$id", id)).Select(row => row.Value).SingleOrDefault();
         }
     }
 
@@ -650,17 +653,20 @@ public sealed class Store : IDisposable
         }
     }
 
-    public Import? FindImport(string workspaceId, string id)
+    public Import? FindImport(string workspaceId, string id) =>
+        ListImports(workspaceId).SingleOrDefault(import => import.Id == id);
+
+    public IReadOnlyList<Import> ListImports(string workspaceId)
     {
         lock (_gate)
         {
-            return ReadAll(
-                "SELECT seq, id, workspace_id, name, report_id, report_type, model_id, created_at, completes_at, failure_code, failure_message FROM imports WHERE workspace_id = $workspace AND id = $id",
+            return [.. ReadAll(
+                "SELECT seq, id, workspace_id, name, report_id, report_type, model_id, created_at, completes_at, failure_code, failure_message FROM imports WHERE workspace_id = $workspace ORDER BY seq",
                 row => new Import(
                     row.GetString(1), row.GetString(2), row.GetString(3),
                     row.IsDBNull(4) ? null : row.GetString(4), row.IsDBNull(5) ? null : row.GetString(5),
                     row.IsDBNull(6) ? null : row.GetString(6), ReadTime(row, 7), ReadTime(row, 8), ReadFailure(row, 9)),
-                ("$workspace", workspaceId), ("$id", id)).Select(row => row.Value).SingleOrDefault();
+                ("$workspace", workspaceId)).Select(row => row.Value)];
         }
     }
 
@@ -725,6 +731,7 @@ public sealed class Store : IDisposable
     {
         Scheduled = row.GetInt64(10) != 0,
         Compute = row.IsDBNull(11) ? null : row.GetString(11),
+        Request = row.IsDBNull(12) ? null : row.GetString(12),
     };
 
     private static Schedule ReadSchedule(SqliteDataReader row) => new(
@@ -733,7 +740,10 @@ public sealed class Store : IDisposable
 
     private static Job SingleJob(string id, List<(long Seq, Job Value)> rows) =>
         rows.Select(row => row.Value).SingleOrDefault()
-            ?? throw ApiException.NotFound("JobInstanceNotFound", $"Job instance {id} was not found.");
+            ?? throw JobNotFound(id);
+
+    private static ApiException JobNotFound(string id) =>
+        ApiException.NotFound("JobInstanceNotFound", $"Job instance {id} was not found.");
 
     private static Failure? ReadFailure(SqliteDataReader row, int column) =>
         row.IsDBNull(column) ? null : new Failure(row.GetString(column), row.GetString(column + 1));

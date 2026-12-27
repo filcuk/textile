@@ -96,11 +96,12 @@ Each entry has the method, path, query, status, error code, and the fault that a
 | Jobs | Run notebooks, pipelines and dataflows; dataflow apply changes and publish; list, get, cancel |
 | Job schedules | Create, list, get, update, delete; scheduled jobs start as the clock advances |
 | Pipeline activity runs | Query by time, ordered by start |
-| Power BI workspaces | Get |
+| Power BI workspaces | List (with common filters), get, create, rename, delete |
+| Power BI datasets | List, get, delete |
 | Power BI reports | List, get, delete, export; includes paginated reports |
-| Power BI imports | Upload `.pbix`, `.rdl` and Gen1 dataflow `model.json` files; get status |
+| Power BI imports | Upload `.pbix`, `.xlsx`, `.rdl` and Gen1 dataflow `model.json` files; list, get status |
 | Gen1 dataflows | List, get `model.json`, delete |
-| Semantic model refresh | Start, history |
+| Semantic model refresh | Standard and enhanced; start, history, details, cancel |
 | XMLA | List the roles of a semantic model; list, add and remove their members |
 | Typed item URLs | Notebooks, data pipelines, dataflows, environments, org apps, reports, semantic models, user data functions, variable libraries |
 
@@ -120,8 +121,9 @@ Both APIs share one set of data: a report deployed through Fabric also appears i
 - Exporting a `.pbix` returns `501` when textile would have to build one: for a report deployed from a folder, after its model was changed separately, or with `LiveConnect` for a file that contains its model.
 - The definition of a report or model that came from a `.pbix` is not available, and its roles are not shown over XMLA.
 - Gen1 dataflows appear only in the Power BI API, and Gen2 dataflows only in the Fabric API.
-- My workspace is not a group. Its reports are only available at `/reports/{id}`.
-- Enhanced refresh returns `501`.
+- My workspace is not a group. Use the addresses without `groups/{id}`, such as `/reports`. If there is no such workspace, textile creates it when first used.
+- An `.xlsx` creates an empty model and a report, neither of which can be exported. Workbooks on OneDrive are not supported.
+- Enhanced refresh needs a workspace with a `capacityId`. Its options are checked, but tables are not looked up and `timeout` has no effect.
 
 Imports take as long as `--operation-seconds`, and refreshes as long as `--job-seconds`.
 

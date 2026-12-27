@@ -19,7 +19,7 @@ In this order:
 - [x] Compatibility tests with the .NET `fabric-tools`
 - [x] Default definitions for items created without one
 - [x] Notebook-specific job URLs, job parameters and job schedules
-- [ ] Power BI beyond `fabric-tools`: listing groups and datasets, My workspace addresses, enhanced refresh, `.xlsx` imports
+- [x] Power BI beyond `fabric-tools`: listing groups and datasets, My workspace addresses, enhanced refresh, `.xlsx` imports
 - [ ] Simulated failures for XMLA, dropped connections and slow answers
 - [ ] Notebook `ipynb` and `fabricGitSource` conversion
 - [ ] TMDL and TMSL conversion
@@ -80,6 +80,11 @@ Then check the behaviours below. Mark the confirmed ones as `recorded` in [DESIG
 - [ ] Whether `partitions` in an uploaded `model.json` are refused
 - [ ] `.pbix`: how a live connection names its model, whether overwriting keeps the IDs, and exporting a live connection with `IncludeModel`
 - [ ] Whether Fabric lists Gen1 dataflows, or Power BI lists Gen2 ones
+- [ ] Groups: which filters work, whether they ignore case, and the errors for invalid changes
+- [ ] Datasets: which fields are returned, also for a model with roles
+- [ ] Whether addresses without a group also find items in other workspaces
+- [ ] What uploading an `.xlsx` creates, and whether dataflows can be imported into My workspace
+- [ ] Enhanced refresh (needs a capacity): status while running and when cancelled, attempts, and errors for invalid options
 - [ ] Refresh: a second one while the first is running, and `serviceExceptionJson` of a failed one
 
 ### XMLA

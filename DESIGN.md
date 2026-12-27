@@ -87,6 +87,18 @@ The checks that `assumed` behaviours need against real Fabric are listed in [TOD
 | The Power BI list shows only Gen1 dataflows, and Fabric shows none of them | `assumed` |
 | A generated unique dataflow name ends in ` (1)` | `assumed` |
 | A second refresh of the same model during a running one returns `400` | `assumed` |
+| Enhanced refresh options, their defaults, and that it needs a capacity and excludes `notifyOption` | `docs` |
+| Refresh details with `202` while running, and their fields; `Unknown` as status, with the real one in `extendedStatus` | `spec` |
+| Only enhanced refreshes can be cancelled; history then says `Cancelled` | `docs` |
+| The details of a cancelled refresh say `Unknown`, because the specification has no other value | `assumed` |
+| A failed enhanced refresh has used all its retries | `assumed` |
+| Errors for invalid refresh options, and for cancelling a finished refresh | `assumed` |
+| Group filters ignore case; My workspace is not listed | `assumed` |
+| Only the name of a group can be changed without a capacity | `docs` |
+| Dataset fields; a dataset with roles requires an effective identity | `assumed` |
+| Addresses without a group only find items in My workspace | `spec` |
+| My workspace cannot contain dataflows | `assumed` |
+| An `.xlsx` creates a model and a report with its name | `assumed` |
 | `429` with `RequestBlocked` and `Retry-After` in seconds | `docs` |
 | Failed operations carry an `error`, and failed jobs a `failureReason`, in the error shape | `spec` |
 | A failed operation has no `percentComplete` or `Location`, and its result returns `OperationNotComplete` | `assumed` |

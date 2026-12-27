@@ -9,6 +9,8 @@ public static class FakeToken
     public static readonly Guid DefaultTenant = new("00000000-0000-4000-8000-0000000000aa");
     public static readonly Guid DefaultUser = new("00000000-0000-4000-8000-0000000000bb");
 
+    public const string UserName = "developer@textile.invalid";
+
     public static string Create(Guid tenant, Guid user, DateTimeOffset now)
     {
         var header = Encode(json =>
@@ -24,7 +26,7 @@ public static class FakeToken
             json.WriteNumber("exp", now.AddYears(1).ToUnixTimeSeconds());
             json.WriteString("tid", tenant);
             json.WriteString("oid", user);
-            json.WriteString("upn", "developer@textile.invalid");
+            json.WriteString("upn", UserName);
         });
         return $"{header}.{payload}.";
     }

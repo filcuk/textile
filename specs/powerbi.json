@@ -2,6 +2,117 @@
  "source": "https://github.com/microsoft/PowerBI-CSharp",
  "commit": "feb3439a39a0a96fddf389c5a80aac53082fec34",
  "paths": {
+  "/v1.0/myorg/datasets": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "sdk.swaggers.swagger.Datasets"
+     }
+    }
+   }
+  },
+  "/v1.0/myorg/datasets/{datasetId}": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "sdk.swaggers.swagger.Dataset"
+     }
+    }
+   },
+   "delete": {
+    "200": {
+     "headers": [],
+     "schema": null
+    }
+   }
+  },
+  "/v1.0/myorg/datasets/{datasetId}/refreshes": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "sdk.swaggers.swagger.Refreshes"
+     }
+    }
+   },
+   "post": {
+    "202": {
+     "headers": [
+      "Location",
+      "x-ms-request-id"
+     ],
+     "schema": null
+    }
+   }
+  },
+  "/v1.0/myorg/datasets/{datasetId}/refreshes/{refreshId}": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "sdk.swaggers.swagger.DatasetRefreshDetail"
+     }
+    },
+    "202": {
+     "headers": [],
+     "schema": {
+      "$ref": "sdk.swaggers.swagger.DatasetRefreshDetail"
+     }
+    }
+   },
+   "delete": {
+    "200": {
+     "headers": [],
+     "schema": null
+    }
+   }
+  },
+  "/v1.0/myorg/imports": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "sdk.swaggers.swagger.Imports"
+     }
+    }
+   },
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "sdk.swaggers.swagger.Import"
+     }
+    },
+    "202": {
+     "headers": [],
+     "schema": {
+      "$ref": "sdk.swaggers.swagger.Import"
+     }
+    }
+   }
+  },
+  "/v1.0/myorg/imports/{importId}": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "sdk.swaggers.swagger.Import"
+     }
+    }
+   }
+  },
+  "/v1.0/myorg/reports": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "sdk.swaggers.swagger.Reports"
+     }
+    }
+   }
+  },
   "/v1.0/myorg/reports/{reportId}": {
    "get": {
     "200": {
@@ -9,6 +120,48 @@
      "schema": {
       "$ref": "sdk.swaggers.swagger.Report"
      }
+    }
+   },
+   "delete": {
+    "200": {
+     "headers": [],
+     "schema": null
+    }
+   }
+  },
+  "/v1.0/myorg/reports/{reportId}/Export": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "type": "file"
+     }
+    }
+   }
+  },
+  "/v1.0/myorg/groups/{groupId}/datasets": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "sdk.swaggers.swagger.Datasets"
+     }
+    }
+   }
+  },
+  "/v1.0/myorg/groups/{groupId}/datasets/{datasetId}": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "sdk.swaggers.swagger.Dataset"
+     }
+    }
+   },
+   "delete": {
+    "200": {
+     "headers": [],
+     "schema": null
     }
    }
   },
@@ -31,7 +184,37 @@
     }
    }
   },
+  "/v1.0/myorg/groups/{groupId}/datasets/{datasetId}/refreshes/{refreshId}": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "sdk.swaggers.swagger.DatasetRefreshDetail"
+     }
+    },
+    "202": {
+     "headers": [],
+     "schema": {
+      "$ref": "sdk.swaggers.swagger.DatasetRefreshDetail"
+     }
+    }
+   },
+   "delete": {
+    "200": {
+     "headers": [],
+     "schema": null
+    }
+   }
+  },
   "/v1.0/myorg/groups/{groupId}/imports": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "sdk.swaggers.swagger.Imports"
+     }
+    }
+   },
    "post": {
     "200": {
      "headers": [],
@@ -119,6 +302,24 @@
     }
    }
   },
+  "/v1.0/myorg/groups": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "sdk.swaggers.swagger.Groups"
+     }
+    }
+   },
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "sdk.swaggers.swagger.Group"
+     }
+    }
+   }
+  },
   "/v1.0/myorg/groups/{groupId}": {
    "get": {
     "200": {
@@ -126,6 +327,18 @@
      "schema": {
       "$ref": "sdk.swaggers.swagger.Group"
      }
+    }
+   },
+   "patch": {
+    "200": {
+     "headers": [],
+     "schema": null
+    }
+   },
+   "delete": {
+    "200": {
+     "headers": [],
+     "schema": null
     }
    }
   }
@@ -324,6 +537,109 @@
     }
    }
   },
+  "sdk.swaggers.swagger.DatasetRefreshDetail": {
+   "properties": {
+    "startTime": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "endTime": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "type": {
+     "$ref": "sdk.swaggers.swagger.DatasetRefreshDetailType"
+    },
+    "commitMode": {
+     "type": "string",
+     "enum": [
+      "Transactional",
+      "PartialBatch"
+     ]
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "Unknown",
+      "Completed",
+      "Failed",
+      "Disabled"
+     ]
+    },
+    "extendedStatus": {
+     "type": "string",
+     "enum": [
+      "Unknown",
+      "NotStarted",
+      "InProgress",
+      "Completed",
+      "TimedOut",
+      "Failed",
+      "Disabled",
+      "Cancelled"
+     ]
+    },
+    "currentRefreshType": {
+     "$ref": "sdk.swaggers.swagger.DatasetRefreshDetailType"
+    },
+    "numberOfAttempts": {
+     "type": "integer"
+    },
+    "objects": {
+     "type": "array",
+     "items": {
+      "$ref": "sdk.swaggers.swagger.DatasetRefreshObjects"
+     }
+    },
+    "messages": {
+     "type": "array",
+     "items": {
+      "$ref": "sdk.swaggers.swagger.EngineMessage"
+     }
+    },
+    "refreshAttempts": {
+     "type": "array",
+     "items": {
+      "$ref": "sdk.swaggers.swagger.RefreshAttempt"
+     }
+    },
+    "initiatedBy": {
+     "type": "string",
+     "enum": [
+      "Scheduled",
+      "OnDemand",
+      "ViaApi",
+      "ViaXmlaEndpoint",
+      "ViaEnhancedApi",
+      "OnDemandTraining"
+     ]
+    },
+    "serviceExceptionJson": {
+     "type": "string"
+    }
+   }
+  },
+  "sdk.swaggers.swagger.DatasetRefreshDetailType": {
+   "type": "string",
+   "enum": [
+    "Full",
+    "ClearValues",
+    "Calculate",
+    "DataOnly",
+    "Automatic",
+    "Defragment"
+   ]
+  },
+  "sdk.swaggers.swagger.DatasetRefreshObjects": {
+   "properties": {
+    "table": {
+     "type": "string"
+    },
+    "partition": {
+     "type": "string"
+    }
+   }
+  },
   "sdk.swaggers.swagger.DatasetSecurityProperties": {
    "properties": {
     "isEffectiveIdentityRequired": {
@@ -383,6 +699,19 @@
     }
    }
   },
+  "sdk.swaggers.swagger.Datasets": {
+   "properties": {
+    "@odata.context": {
+     "type": "string"
+    },
+    "value": {
+     "type": "array",
+     "items": {
+      "$ref": "sdk.swaggers.swagger.Dataset"
+     }
+    }
+   }
+  },
   "sdk.swaggers.swagger.DefaultDatasetStorageFormat": {
    "type": "string",
    "enum": [
@@ -409,6 +738,23 @@
       "NotSupported",
       "InSyncWithWorkspace",
       "NotInSyncWithWorkspace"
+     ]
+    }
+   }
+  },
+  "sdk.swaggers.swagger.EngineMessage": {
+   "properties": {
+    "code": {
+     "type": "string"
+    },
+    "message": {
+     "type": "string"
+    },
+    "type": {
+     "type": "string",
+     "enum": [
+      "Error",
+      "Warning"
      ]
     }
    }
@@ -458,6 +804,19 @@
     },
     "logAnalyticsWorkspace": {
      "$ref": "sdk.swaggers.swagger.AzureResource"
+    }
+   }
+  },
+  "sdk.swaggers.swagger.Groups": {
+   "properties": {
+    "@odata.context": {
+     "type": "string"
+    },
+    "value": {
+     "type": "array",
+     "items": {
+      "$ref": "sdk.swaggers.swagger.Group"
+     }
     }
    }
   },
@@ -515,6 +874,19 @@
      "type": "array",
      "items": {
       "$ref": "sdk.swaggers.swagger.PowerBIApiErrorResponseDetail"
+     }
+    }
+   }
+  },
+  "sdk.swaggers.swagger.Imports": {
+   "properties": {
+    "@odata.context": {
+     "type": "string"
+    },
+    "value": {
+     "type": "array",
+     "items": {
+      "$ref": "sdk.swaggers.swagger.Import"
      }
     }
    }

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 using System.Xml;
 using Textile.Control;
 using Textile.Core;
@@ -25,7 +26,10 @@ public sealed record ImportResponse(
     IReadOnlyList<ImportedDataset>? Datasets = null,
     ImportError? Error = null);
 
-/// <summary>Uploads of <c>.pbix</c>, <c>.rdl</c> and Gen1 dataflow <c>model.json</c> files.</summary>
+public sealed record ImportList(
+    [property: JsonPropertyName("@odata.context")] string Context, IReadOnlyList<ImportResponse> Value);
+
+/// <summary>Uploads of <c>.pbix</c>, <c>.xlsx</c>, <c>.rdl</c> and Gen1 dataflow <c>model.json</c> files.</summary>
 public static class Imports
 {
     private const string Abort = "Abort";
@@ -37,67 +41,79 @@ public static class Imports
 
     public static void MapImports(this IEndpointRouteBuilder routes)
     {
-        const string List = $"{Groups.Root}/groups/{{groupId}}/imports";
-
-        routes.MapPost(List, async (
-            string groupId, HttpRequest request, Store store, TextileClock clock, TextileOptions options, Faults faults) =>
+        foreach (var root in Groups.Scopes)
         {
-            var group = Groups.Find(store, groupId);
-            request.RefuseQuery("subfolderObjectId");
-            var fileName = request.Query["datasetDisplayName"].ToString().Trim();
-            var conflict = ReadNameConflict(request);
-            var skipReport = ReadSkipReport(request);
-            var content = await ReadFileAsync(request);
-            var now = clock.GetUtcNow();
-            var import = new Import(
-                Guid.NewGuid().ToString(), group.Id, "", null, null, null, now, now + options.OperationDuration);
+            var list = $"{root}/imports";
 
-            FaultOutcome? fault = null;
-            store.InTransactionIf(() =>
+            routes.MapPost(list, async (
+                HttpRequest request, Store store, TextileClock clock, TextileOptions options, Faults faults) =>
             {
-                import = fileName.ToUpperInvariant() switch
+                var group = Groups.Find(store, request);
+                request.RefuseQuery("subfolderObjectId");
+                var fileName = request.Query["datasetDisplayName"].ToString().Trim();
+                var conflict = ReadNameConflict(request);
+                var skipReport = ReadSkipReport(request);
+                var content = await ReadFileAsync(request);
+                var now = clock.GetUtcNow();
+                var import = new Import(
+                    Guid.NewGuid().ToString(), group.Id, "", null, null, null, now, now + options.OperationDuration);
+
+                FaultOutcome? fault = null;
+                store.InTransactionIf(() =>
                 {
-                    "" => throw Invalid("datasetDisplayName is required."),
-                    "MODEL.JSON" => ImportDataflow(store, import, content, Allow(conflict, Abort, GenerateUniqueName), skipReport),
-                    var name when name.EndsWith(".RDL", StringComparison.Ordinal) =>
-                        ImportRdl(store, import with { Name = fileName[..^4] }, content, Allow(conflict, Abort, Overwrite), skipReport),
-                    var name when name.EndsWith(".XLSX", StringComparison.Ordinal) =>
-                        throw ApiException.NotEmulated("importing .xlsx files"),
-                    var name => ImportPbix(
-                        store,
-                        import with { Name = name.EndsWith(".PBIX", StringComparison.Ordinal) ? fileName[..^5] : fileName },
-                        content,
-                        Allow(conflict, Ignore, Abort, Overwrite, CreateOrOverwrite),
-                        skipReport),
-                };
-                fault = faults.TakeOutcome(request.HttpContext);
-                return fault is null;
+                    import = fileName.ToUpperInvariant() switch
+                    {
+                        "" => throw Invalid("datasetDisplayName is required."),
+                        "MODEL.JSON" when group.Type == "Personal" => throw Invalid("My workspace cannot contain dataflows."),
+                        "MODEL.JSON" => ImportDataflow(store, import, content, Allow(conflict, Abort, GenerateUniqueName), skipReport),
+                        var name when name.EndsWith(".RDL", StringComparison.Ordinal) =>
+                            ImportRdl(store, import with { Name = fileName[..^4] }, content, Allow(conflict, Abort, Overwrite), skipReport),
+                        var name when name.EndsWith(".XLSX", StringComparison.Ordinal) =>
+                            ImportXlsx(store, import with { Name = fileName[..^5] }, content, AllowModel(conflict), skipReport),
+                        var name => ImportPbix(
+                            store,
+                            import with { Name = name.EndsWith(".PBIX", StringComparison.Ordinal) ? fileName[..^5] : fileName },
+                            content,
+                            AllowModel(conflict),
+                            skipReport),
+                    };
+                    fault = faults.TakeOutcome(request.HttpContext);
+                    return fault is null;
+                });
+                store.AddImport(fault is null ? import : import with
+                {
+                    ReportId = null,
+                    SemanticModelId = null,
+                    CompletesAt = FaultOutcome.EndsAt(now, options.OperationDuration, fault),
+                    Failure = fault.Failure,
+                });
+                return Results.Json(
+                    new ImportResponse(import.Id), TextileJsonContext.Default.ImportResponse, statusCode: 202);
             });
-            store.AddImport(fault is null ? import : import with
-            {
-                ReportId = null,
-                SemanticModelId = null,
-                CompletesAt = FaultOutcome.EndsAt(now, options.OperationDuration, fault),
-                Failure = fault.Failure,
-            });
-            return Results.Json(
-                new ImportResponse(import.Id), TextileJsonContext.Default.ImportResponse, statusCode: 202);
-        });
 
-        routes.MapGet($"{List}/{{importId}}", (
-            string groupId, string importId, HttpRequest request, Store store, TextileClock clock) =>
-        {
-            var group = Groups.Find(store, groupId);
-            var id = RequestReader.ParseId(importId, "importId");
-            return Results.Ok(Render(
-                request, store.FindImport(group.Id, id) ?? throw Groups.NotFound("Import", id), clock.GetUtcNow()));
-        });
+            routes.MapGet($"{list}/{{importId}}", (
+                string importId, HttpRequest request, Store store, TextileClock clock) =>
+            {
+                var group = Groups.Find(store, request);
+                var id = RequestReader.ParseId(importId, "importId");
+                return Results.Ok(Render(
+                    request, store.FindImport(group.Id, id) ?? throw Groups.NotFound("Import", id), clock.GetUtcNow()));
+            });
+
+            routes.MapGet(list, (HttpRequest request, Store store, TextileClock clock) =>
+            {
+                var group = Groups.Find(store, request);
+                var now = clock.GetUtcNow();
+                return Results.Ok(new ImportList(
+                    Groups.Context(request, "imports"),
+                    [.. store.ListImports(group.Id).Select(import => Render(request, import, now))]));
+            });
+        }
     }
 
     private static ImportResponse Render(HttpRequest request, Import import, DateTimeOffset now)
     {
         var done = now >= import.CompletesAt;
-        var webRoot = $"{Paging.BaseUrl(request)}/groups/{import.WorkspaceId}";
         return new ImportResponse(
             import.Id,
             import.Name,
@@ -112,7 +128,7 @@ public static class Imports
                     Reports.EmbedUrl(request, import.WorkspaceId, import.ReportType!, report))]
                 : [],
             done && import.SemanticModelId is { } model
-                ? [new ImportedDataset(model, import.Name, $"{webRoot}/datasets/{model}")]
+                ? [new ImportedDataset(model, import.Name, Datasets.WebUrl(request, import.WorkspaceId, model))]
                 : [],
             done && import.Failure is { } failure
                 ? new ImportError(failure.Code, [new ImportErrorDetail(failure.Code, failure.Message)])
@@ -131,6 +147,8 @@ public static class Imports
     private static string Allow(string conflict, params ReadOnlySpan<string> allowed) => allowed.Contains(conflict)
         ? conflict
         : throw Invalid($"nameConflict for this file type must be one of {string.Join(", ", allowed)}.");
+
+    private static string AllowModel(string conflict) => Allow(conflict, Ignore, Abort, Overwrite, CreateOrOverwrite);
 
     private static bool ReadSkipReport(HttpRequest request)
     {
@@ -182,12 +200,22 @@ public static class Imports
     private static Import ImportPbix(Store store, Import import, byte[] content, string conflict, bool skipReport)
     {
         var file = Pbix.Read(content);
-        if (skipReport && !file.HasModel)
-        {
-            throw Invalid("skipReport needs a .pbix that contains a semantic model.");
-        }
+        return skipReport && !file.HasModel
+            ? throw Invalid("skipReport needs a .pbix that contains a semantic model.")
+            : ImportModelAndReport(store, import, file, new Definition(Pbix.Format, [new("report.pbix", content)]), conflict, skipReport);
+    }
 
-        var definition = new Definition(Pbix.Format, [new("report.pbix", content)]);
+    private static Import ImportXlsx(Store store, Import import, byte[] content, string conflict, bool skipReport)
+    {
+        RefuseSkipReport(skipReport);
+        Pbix.CheckWorkbook(content);
+        return ImportModelAndReport(
+            store, import, new PbixInfo(true, null), new Definition(Pbix.WorkbookFormat, [new("workbook.xlsx", content)]), conflict, false);
+    }
+
+    private static Import ImportModelAndReport(
+        Store store, Import import, PbixInfo file, Definition definition, string conflict, bool skipReport)
+    {
         var report = skipReport ? null : store.FindItem(import.WorkspaceId, Reports.PowerBi, import.Name);
         var modelId = file.SemanticModelId;
         if (file.HasModel)

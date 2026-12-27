@@ -16,26 +16,26 @@ public static class Gen1Dataflows
         const string List = $"{Groups.Root}/groups/{{groupId}}/dataflows";
         const string Single = $"{List}/{{dataflowId}}";
 
-        routes.MapGet(List, (string groupId, HttpRequest request, Store store) =>
+        routes.MapGet(List, (HttpRequest request, Store store) =>
         {
-            var group = Groups.Find(store, groupId);
+            var group = Groups.Find(store, request);
             return Results.Ok(new Gen1DataflowList(
-                Groups.Context(request, group.Id, "dataflows"),
+                Groups.Context(request, "dataflows"),
                 [.. store.ListItems(group.Id, Kinds.Gen1Dataflow, 0, int.MaxValue).Rows.Select(item => new Gen1DataflowResponse(
-                    item.Id, item.DisplayName, item.Description, $"{Groups.Url(request, group.Id)}/dataflows/{item.Id}"))]));
+                    item.Id, item.DisplayName, item.Description, $"{Groups.Url(request)}/dataflows/{item.Id}"))]));
         });
 
-        routes.MapGet(Single, (string groupId, string dataflowId, Store store) =>
-            Results.Bytes(store.GetDefinition(Find(store, groupId, dataflowId).Id)!.Parts[0].Content, "application/json"));
+        routes.MapGet(Single, (string dataflowId, HttpRequest request, Store store) =>
+            Results.Bytes(store.GetDefinition(Find(store, request, dataflowId).Id)!.Parts[0].Content, "application/json"));
 
-        routes.MapDelete(Single, (string groupId, string dataflowId, Store store) =>
+        routes.MapDelete(Single, (string dataflowId, HttpRequest request, Store store) =>
         {
-            var dataflow = Find(store, groupId, dataflowId);
+            var dataflow = Find(store, request, dataflowId);
             store.DeleteItem(dataflow.WorkspaceId, dataflow.Id, dataflow.Type);
             return Results.Ok();
         });
     }
 
-    private static Item Find(Store store, string groupId, string dataflowId) =>
-        Groups.FindItem(store, groupId, dataflowId, "Dataflow", Kinds.Gen1Dataflow);
+    private static Item Find(Store store, HttpRequest request, string dataflowId) =>
+        Groups.FindItem(store, request, dataflowId, "Dataflow", Kinds.Gen1Dataflow);
 }

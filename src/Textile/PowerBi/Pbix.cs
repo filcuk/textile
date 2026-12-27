@@ -16,6 +16,9 @@ public static partial class Pbix
     /// <summary>Definition format of items that came from a <c>.pbix</c>.</summary>
     public const string Format = "PBIX";
 
+    /// <summary>Definition format of items that came from an <c>.xlsx</c>.</summary>
+    public const string WorkbookFormat = "XLSX";
+
     private const int MaxConnectionsBytes = 1024 * 1024;
 
     public static PbixInfo Read(byte[] content)
@@ -47,6 +50,24 @@ public static partial class Pbix
         {
             throw Corrupted("it is not a valid archive");
         }
+    }
+
+    /// <summary>Checks that a file is an Excel workbook.</summary>
+    public static void CheckWorkbook(byte[] content)
+    {
+        try
+        {
+            using var archive = new ZipArchive(new MemoryStream(content, writable: false), ZipArchiveMode.Read);
+            if (archive.GetEntry("xl/workbook.xml") is not null)
+            {
+                return;
+            }
+        }
+        catch (InvalidDataException)
+        {
+        }
+
+        throw ApiException.BadRequest("RequestedFileIsEncryptedOrCorrupted", "The .xlsx file is not a valid workbook.");
     }
 
     private static string? FindModelId(JsonElement root)
