@@ -28,6 +28,8 @@ CORE = {
     "/workspaces/{}/items/{}/jobs/instances": "get",
     "/workspaces/{}/items/{}/jobs/instances/{}": "get",
     "/workspaces/{}/items/{}/jobs/instances/{}/cancel": "post",
+    "/workspaces/{}/items/{}/jobs/{}/schedules": "get post",
+    "/workspaces/{}/items/{}/jobs/{}/schedules/{}": "get patch delete",
     "/operations/{}": "get",
     "/operations/{}/result": "get",
 }
@@ -36,7 +38,11 @@ TYPED = {
     "/workspaces/{}/*/{}": "get patch delete",
     "/workspaces/{}/*/{}/getDefinition": "post",
     "/workspaces/{}/*/{}/updateDefinition": "post",
-    "/workspaces/{}/*/{}/jobs/execute/instances": "post",
+    "/workspaces/{}/*/{}/jobs/execute/instances": "get post",
+    "/workspaces/{}/*/{}/jobs/execute/instances/{}": "get",
+    "/workspaces/{}/*/{}/jobs/execute/schedules": "get post",
+    "/workspaces/{}/*/{}/jobs/execute/schedules/{}": "get patch delete",
+    "/workspaces/{}/*/{}/jobs/applyChanges/schedules": "post",
     "/workspaces/{}/*/{}/jobs/applyChanges/instances": "post",
 }
 COLLECTIONS = {
@@ -94,7 +100,7 @@ class Source:
             key = f"{path.removesuffix('.json').replace('/', '.')}.{name}"
             if key not in self.result["definitions"]:
                 self.result["definitions"][key] = {}
-                self.result["definitions"][key] = self.schema(self.file(path)["definitions"][name], path)
+                self.result["definitions"][key] = self.definition(name, path)
             return {"$ref": key}
         trimmed = {key: schema[key] for key in SCHEMA_KEYS if key in schema}
         if "properties" in trimmed:
@@ -106,9 +112,24 @@ class Source:
                 trimmed[key] = self.schema(trimmed[key], base)
         return trimmed
 
+    def definition(self, name: str, path: str) -> dict:
+        """A named schema, with the ones that extend it when a property tells them apart."""
+        definitions = self.file(path)["definitions"]
+        trimmed = self.schema(definitions[name], path)
+        if discriminator := definitions[name].get("discriminator"):
+            variants = {
+                other["x-ms-discriminator-value"]: self.schema({"$ref": f"#/definitions/{other_name}"}, path)
+                for other_name, other in definitions.items()
+                if "x-ms-discriminator-value" in other
+                and {"$ref": f"#/definitions/{name}"} in other.get("allOf", [])
+            }
+            trimmed |= {"discriminator": discriminator, "variants": variants}
+        return trimmed
+
     def add(self, path: str, wanted: dict[str, str], prefix: str) -> None:
         for template, operations in self.file(path)["paths"].items():
             base = self.file(path).get("basePath", "")
+            template = template.split("?")[0]
             shape = "/".join("{}" if part.startswith("{") else part for part in template.removeprefix(prefix).split("/"))
             for method in wanted.get(shape, "").split():
                 if method not in operations:

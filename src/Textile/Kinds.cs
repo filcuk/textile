@@ -9,6 +9,9 @@ public sealed record JobType(string Name, string? Alias = null)
 {
     /// <summary>Whether a run is skipped (<c>Deduped</c>) while another of the same type is in progress.</summary>
     public bool SkipIfRunning { get; init; }
+
+    /// <summary>Whether a request may carry a <c>parameters</c> list.</summary>
+    public bool TakesParameters { get; init; }
 }
 
 /// <summary>A Fabric item kind textile emulates through a typed URL collection.</summary>
@@ -35,7 +38,7 @@ public static class Kinds
     [
         new("DataPipeline", "dataPipelines", "pipeline-content.json")
         {
-            JobTypes = [new("Pipeline", "Execute")],
+            JobTypes = [new("Pipeline", "Execute") { TakesParameters = true }],
         },
         new("Dataflow", "dataflows", "queryMetadata.json", "mashup.pq")
         {
@@ -51,7 +54,7 @@ public static class Kinds
         {
             Formats = ["ipynb", "fabricGitSource"],
             DefaultFormat = "fabricGitSource",
-            JobTypes = [new("RunNotebook", "Execute")],
+            JobTypes = [new("RunNotebook", "Execute") { TakesParameters = true }],
         },
         new("OrgApp", "orgApps", "definition.json"),
         new("Report", "reports", "definition.pbir")

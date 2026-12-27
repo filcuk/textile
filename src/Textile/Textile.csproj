@@ -19,6 +19,7 @@
   <ItemGroup>
     <Content Remove="Seeds/**" />
     <EmbeddedResource Include="Seeds/demo.json" LogicalName="demo.json" />
+    <EmbeddedResource Include="Fabric/WindowsTimeZones.txt" LogicalName="WindowsTimeZones.txt" />
   </ItemGroup>
 
 </Project>

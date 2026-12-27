@@ -18,7 +18,7 @@ In this order:
 
 - [x] Compatibility tests with the .NET `fabric-tools`
 - [x] Default definitions for items created without one
-- [ ] Notebook-specific job URLs, job parameters and job schedules
+- [x] Notebook-specific job URLs, job parameters and job schedules
 - [ ] Power BI beyond `fabric-tools`: listing groups and datasets, My workspace addresses, enhanced refresh, `.xlsx` imports
 - [ ] Simulated failures for XMLA, dropped connections and slow answers
 - [ ] Notebook `ipynb` and `fabricGitSource` conversion
@@ -66,6 +66,10 @@ Then check the behaviours below. Mark the confirmed ones as `recorded` in [DESIG
 - [ ] Refreshing a dataflow that was never published
 - [ ] Activity runs: required time filters, activities that never ran, nested activities, and a failed run
 - [ ] A pipeline with circular or unknown dependencies
+- [ ] Which kinds accept `parameters`, and the errors for invalid ones
+- [ ] Notebook kernel names for each engine, and calls without `beta`
+- [ ] Schedules: limit per item, code for an unknown one, invalid values, and which `jobType` names are accepted
+- [ ] Schedules: whether a past start also runs a job after an update, how `Cron` counts, and times skipped by clock changes
 
 ### Power BI
 

@@ -80,8 +80,11 @@ public sealed class JobTests() : ApiTestBase(new TextileOptions
             """{"executionData":{"executeOption":"Maybe"}}""");
         await AssertErrorAsync(HttpStatusCode.BadRequest, "InvalidRequest", "POST", $"{jobs}/Refresh/instances",
             """{"executionData":[]}""");
-        await AssertErrorAsync(HttpStatusCode.NotImplemented, "TextileNotEmulated", "POST", $"{jobs}/Refresh/instances",
+        await AssertErrorAsync(HttpStatusCode.BadRequest, "FeatureNotAvailable", "POST", $"{jobs}/Refresh/instances",
             """{"parameters":[]}""");
+        await AssertErrorAsync(HttpStatusCode.BadRequest, "InvalidRequest", "POST", $"{jobs}/Refresh/instances",
+            """{"executionData":{"parameters":[{"parameterName":"a","type":"Text","value":"1"}]}}""");
+        await StartAsync($"{jobs}/ApplyChanges/instances");
         await AssertErrorAsync(HttpStatusCode.NotFound, "JobInstanceNotFound", "GET", $"{jobs}/instances/{Guid.NewGuid()}");
         await AssertErrorAsync(HttpStatusCode.NotFound, "ItemNotFound", "POST",
             $"{root}/dataPipelines/{dataflow}/jobs/execute/instances");
@@ -89,7 +92,73 @@ public sealed class JobTests() : ApiTestBase(new TextileOptions
         var environment = await CreateAsync($"{root}/items", """{"displayName":"E","type":"Environment"}""");
         await AssertErrorAsync(HttpStatusCode.NotImplemented, "TextileNotEmulated", "POST",
             $"{root}/items/{environment}/jobs/Publish/instances");
-        Assert.Equal(0, (await GetAsync($"{jobs}/instances")).GetProperty("value").GetArrayLength());
+        Assert.Equal(1, (await GetAsync($"{jobs}/instances")).GetProperty("value").GetArrayLength());
+    }
+
+    [Theory]
+    [InlineData(null, """{"name":"p","type":"Text","value":"x"},{"name":"q","type":"Integer","value":3},{"name":"r","type":"Automatic","value":null}""")]
+    [InlineData("InvalidRequest", """{"name":"p","type":"Text","value":"x"},{"name":"P","type":"Text","value":"y"}""")]
+    [InlineData("InvalidRequest", """{"name":"p","type":"Integer","value":"3"}""")]
+    [InlineData("InvalidRequest", """{"name":"p","type":"Other","value":"3"}""")]
+    [InlineData("InvalidRequest", """{"type":"Text","value":"3"}""")]
+    public async Task Parameters_are_checked(string? error, string parameters)
+    {
+        var (root, notebook) = await CreateItemAsync("Notebook");
+        var run = $"{root}/items/{notebook}/jobs/RunNotebook/instances";
+        var body = $$"""{"parameters":[{{parameters}}]}""";
+        if (error is null)
+        {
+            await StartAsync(run, body);
+        }
+        else
+        {
+            await AssertErrorAsync(HttpStatusCode.BadRequest, error, "POST", run, body);
+        }
+    }
+
+    [Theory]
+    [InlineData("synapse_pyspark", "Spark", "livyId")]
+    [InlineData("jupyter", "Jupyter", "activityId")]
+    [InlineData("sqldatawarehouse", "DataWarehouse", null)]
+    public async Task Notebook_addresses_report_the_engine(string kernel, string compute, string? detail)
+    {
+        var root = $"/v1/workspaces/{await CreateWorkspaceAsync()}";
+        var definitions = new[]
+        {
+            Payloads.Definition(null, ("notebook-content.py",
+                $"# Fabric notebook source\n\n# METADATA ********************\n\n# META {{\n# META   \"kernel_info\": {{\n# META     \"name\": \"{kernel}\"\n# META   }}\n# META }}\n")),
+            Payloads.Definition("ipynb", ("artifact.content.ipynb",
+                """{"nbformat":4,"cells":[],"metadata":{"kernel_info":{"name":"KERNEL"}}}""".Replace("KERNEL", kernel, StringComparison.Ordinal))),
+        };
+        foreach (var (index, definition) in definitions.Index())
+        {
+            var notebook = await CreateAsync($"{root}/items", Payloads.Create("Notebook", $"N{index}", definition));
+            var instances = $"{root}/notebooks/{notebook}/jobs/execute/instances";
+            var job = await StartAsync($"{instances}?beta=false", $$$"""{"executionData":{"compute":"{{{compute}}}"}}""");
+            var run = await GetAsync($"{instances}/{job.Split('/')[^1]}?beta=true");
+            Assert.Equal("Execute", run.GetProperty("jobType").GetString());
+            Assert.Equal(compute, run.GetProperty("properties").GetProperty("compute").GetString());
+            var details = run.GetProperty("properties").GetProperty("computeDetails").EnumerateObject().Select(entry => entry.Name);
+            Assert.Equal(detail is null ? [] : [detail], details);
+
+            var other = compute == "Spark" ? "Jupyter" : "Spark";
+            await AssertErrorAsync(HttpStatusCode.BadRequest, "ComputeTypeMismatch", "POST", $"{instances}?beta=false",
+                $$$"""{"executionData":{"compute":"{{{other}}}"}}""");
+            await AssertErrorAsync(HttpStatusCode.BadRequest, "InvalidRequest", "POST", $"{instances}?beta=false",
+                """{"executionData":{}}""");
+            await AssertErrorAsync(HttpStatusCode.BadRequest, "InvalidParameter", "POST", instances);
+            await AssertErrorAsync(HttpStatusCode.BadRequest, "InvalidParameter", "GET", $"{instances}/{Guid.NewGuid()}");
+        }
+    }
+
+    [Fact]
+    public async Task Pipeline_address_lists_and_reads_runs()
+    {
+        var (root, job) = await RunPipelineAsync("""{"name":"A","type":"Wait"}""");
+        var instances = job.Replace("/items/", "/dataPipelines/", StringComparison.Ordinal)
+            .Replace("/jobs/instances", "/jobs/execute/instances", StringComparison.Ordinal);
+        Assert.Equal("Pipeline", (await GetAsync(instances)).GetProperty("jobType").GetString());
+        Assert.Equal(1, (await GetAsync(instances[..instances.LastIndexOf('/')])).GetProperty("value").GetArrayLength());
     }
 
     [Fact]

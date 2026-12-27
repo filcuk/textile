@@ -17,7 +17,14 @@ public sealed record Job(
     JobOutcome Outcome,
     DateTimeOffset StartedAt,
     DateTimeOffset EndsAt,
-    Failure? Failure = null);
+    Failure? Failure = null)
+{
+    /// <summary>Whether a schedule started it.</summary>
+    public bool Scheduled { get; init; }
+
+    /// <summary>The engine a notebook runs on.</summary>
+    public string? Compute { get; init; }
+}
 
 /// <summary>One activity of a pipeline run, planned when the run starts.</summary>
 public sealed record ActivityRun(string Id, string Name, string Type, DateTimeOffset StartsAt, DateTimeOffset EndsAt);

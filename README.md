@@ -94,6 +94,7 @@ Each entry has the method, path, query, status, error code, and the fault that a
 | Definitions | Get and update for the kinds below, including `updateMetadata` |
 | Long-running operations | Status and result |
 | Jobs | Run notebooks, pipelines and dataflows; dataflow apply changes and publish; list, get, cancel |
+| Job schedules | Create, list, get, update, delete; scheduled jobs start as the clock advances |
 | Pipeline activity runs | Query by time, ordered by start |
 | Power BI workspaces | Get |
 | Power BI reports | List, get, delete, export; includes paginated reports |
@@ -108,7 +109,8 @@ Known limits:
 - Definitions are returned in the format they were stored in. Asking for another format returns `501`. Notebooks default to `fabricGitSource` and semantic models to `TMDL`, so request `ipynb` or `TMSL` explicitly if that is what you stored.
 - Items created without a definition return a default one, as a new item would have. Its exact contents are a best guess.
 - Reports must reference a semantic model that exists in textile.
-- Job `parameters`, job schedules and the notebook-specific `notebooks/.../jobs/execute` URLs return `501`.
+- Job parameters and `executionData` are checked but have no effect, because nothing really runs. Notebook runs report no exit value or monitoring links.
+- If a clock jump makes many scheduled jobs due at once, only the last 100 of each schedule appear. Simulated failures do not apply to scheduled jobs.
 
 ### Power BI
 

@@ -47,12 +47,28 @@ def wait_until_ready(url: str) -> None:
 
 
 def exercise(url: str) -> str:
-    """Uses JSON, uploads, storage and errors, which are most likely to break in a native build."""
+    """Uses JSON, uploads, storage, time zones and errors, which are most likely to break in a native build."""
     expect(401, f"{url}/v1/workspaces", token="")
     workspace = expect(201, f"{url}/v1/workspaces", "POST", b'{"displayName": "Smoke test"}')["id"]
     expect(201, f"{url}/v1/workspaces/{workspace}/items", "POST", b'{"displayName": "N", "type": "Notebook"}')
     items = expect(200, f"{url}/v1/workspaces/{workspace}/items")["value"]
     assert [item["displayName"] for item in items] == ["N"]
+
+    # A past start runs a job at once. The time zone data comes from the operating system.
+    jobs = f"{url}/v1/workspaces/{workspace}/items/{items[0]['id']}/jobs"
+    schedule = {
+        "enabled": True,
+        "configuration": {
+            "type": "Daily",
+            "times": ["09:00"],
+            "startDateTime": "2024-01-01T00:00:00",
+            "endDateTime": "2099-01-01T00:00:00",
+            "localTimeZoneId": "Central Standard Time",
+        },
+    }
+    expect(201, f"{jobs}/RunNotebook/schedules", "POST", json.dumps(schedule).encode())
+    (job,) = expect(200, f"{jobs}/instances")["value"]
+    assert job["invokeType"] == "Scheduled"
 
     group = f"{url}/v1.0/myorg/groups/{workspace}"
     form = f'--x\r\nContent-Disposition: form-data; name="file"; filename="R.rdl"\r\n\r\n{RDL}\r\n--x--\r\n'

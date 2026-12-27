@@ -93,7 +93,7 @@ internal static class Contract
             var properties = new Dictionary<string, JsonElement>();
             var required = new HashSet<string>();
             var open = false;
-            foreach (var part in Flatten(schema))
+            foreach (var part in Flatten(schema, value, []))
             {
                 CheckSelf(part, value, at);
                 foreach (var property in Members(part, "properties"))
@@ -174,15 +174,29 @@ internal static class Contract
         }
 
         /// <summary>The schema itself and everything it refers to or extends.</summary>
-        private IEnumerable<JsonElement> Flatten(JsonElement schema)
+        private IEnumerable<JsonElement> Flatten(JsonElement schema, JsonElement value, HashSet<string> seen)
         {
             if (Text(schema, "$ref") is { } reference)
             {
+                if (!seen.Add(reference))
+                {
+                    return [];
+                }
+
                 schema = definitions.GetProperty(reference);
             }
 
             IEnumerable<JsonElement> parents = schema.TryGetProperty("allOf", out var all) ? all.EnumerateArray() : [];
-            return parents.SelectMany(Flatten).Prepend(schema);
+
+            // A property such as "type" may tell which extended form applies.
+            if (Text(schema, "discriminator") is { } name && value.ValueKind == JsonValueKind.Object
+                && value.TryGetProperty(name, out var kind) && kind.ValueKind == JsonValueKind.String
+                && schema.GetProperty("variants").TryGetProperty(kind.GetString()!, out var variant))
+            {
+                parents = parents.Append(variant);
+            }
+
+            return parents.SelectMany(parent => Flatten(parent, value, seen)).Prepend(schema);
         }
 
         private static IEnumerable<JsonProperty> Members(JsonElement schema, string name) =>

@@ -39,9 +39,25 @@ A listed call can still refuse some options with `501`. The [README](README.md#w
 | POST | `/v1/workspaces/{workspaceId}/items/{itemId}/jobs/{jobType}/instances` | Yes | Yes |
 | GET | `/v1/workspaces/{workspaceId}/items/{itemId}/jobs/instances/{jobInstanceId}` | Yes | Yes |
 | POST | `/v1/workspaces/{workspaceId}/items/{itemId}/jobs/instances/{jobInstanceId}/cancel` | Yes | No |
+| GET | `/v1/workspaces/{workspaceId}/dataPipelines/{itemId}/jobs/execute/instances` | Yes | No |
 | POST | `/v1/workspaces/{workspaceId}/dataPipelines/{itemId}/jobs/execute/instances` | Yes | No |
+| GET | `/v1/workspaces/{workspaceId}/dataPipelines/{itemId}/jobs/execute/instances/{jobInstanceId}` | Yes | No |
+| POST | `/v1/workspaces/{workspaceId}/notebooks/{itemId}/jobs/execute/instances` | Yes | No |
+| GET | `/v1/workspaces/{workspaceId}/notebooks/{itemId}/jobs/execute/instances/{jobInstanceId}` | Yes | No |
 | POST | `/v1/workspaces/{workspaceId}/dataflows/{itemId}/jobs/execute/instances` | Yes | No |
 | POST | `/v1/workspaces/{workspaceId}/dataflows/{itemId}/jobs/applyChanges/instances` | Yes | Yes |
+| GET | `/v1/workspaces/{workspaceId}/items/{itemId}/jobs/{jobType}/schedules` | Yes | No |
+| POST | `/v1/workspaces/{workspaceId}/items/{itemId}/jobs/{jobType}/schedules` | Yes | No |
+| GET | `/v1/workspaces/{workspaceId}/items/{itemId}/jobs/{jobType}/schedules/{scheduleId}` | Yes | No |
+| PATCH | `/v1/workspaces/{workspaceId}/items/{itemId}/jobs/{jobType}/schedules/{scheduleId}` | Yes | No |
+| DELETE | `/v1/workspaces/{workspaceId}/items/{itemId}/jobs/{jobType}/schedules/{scheduleId}` | Yes | No |
+| GET | `/v1/workspaces/{workspaceId}/dataPipelines/{itemId}/jobs/execute/schedules` | Yes | No |
+| POST | `/v1/workspaces/{workspaceId}/dataPipelines/{itemId}/jobs/execute/schedules` | Yes | No |
+| GET | `/v1/workspaces/{workspaceId}/dataPipelines/{itemId}/jobs/execute/schedules/{scheduleId}` | Yes | No |
+| PATCH | `/v1/workspaces/{workspaceId}/dataPipelines/{itemId}/jobs/execute/schedules/{scheduleId}` | Yes | No |
+| DELETE | `/v1/workspaces/{workspaceId}/dataPipelines/{itemId}/jobs/execute/schedules/{scheduleId}` | Yes | No |
+| POST | `/v1/workspaces/{workspaceId}/dataflows/{itemId}/jobs/execute/schedules` | Yes | No |
+| POST | `/v1/workspaces/{workspaceId}/dataflows/{itemId}/jobs/applyChanges/schedules` | Yes | No |
 | POST | `/v1/workspaces/{workspaceId}/datapipelines/pipelineruns/{jobInstanceId}/queryactivityruns` | No | Yes |
 
 The last one is described in Microsoft's documentation, but not in the specification. `POST .../jobs/instances?jobType=` is an older form.

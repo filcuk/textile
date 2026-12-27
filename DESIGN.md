@@ -58,6 +58,14 @@ The checks that `assumed` behaviours need against real Fabric are listed in [TOD
 | `applyChanges` starts a job instance, so it finishes as `Completed` | `spec` |
 | Job types `RunNotebook`, `Pipeline`, `Refresh` and `Publish` | `docs` |
 | Job type `ApplyChanges`; typed `execute` URLs report `Pipeline` or `Refresh`; job type names ignore case | `assumed` |
+| Schedule fields, value ranges and `ScheduleExceedsLimit`; a past start time runs a job at once | `spec` |
+| At most 20 schedules per item, across job types; `ScheduleNotFound` | `assumed` |
+| `Cron` schedules count from the start time; changing a schedule never runs missed jobs, even with a past start time | `assumed` |
+| Scheduled times that a clock change skips run an hour later | `assumed` |
+| `beta` on the notebook addresses, `ComputeTypeMismatch`, and `Execute` as their job type | `spec` |
+| Kernel names that tell the engine of a notebook | `assumed` |
+| `FeatureNotAvailable` for `parameters` where not supported | `spec` |
+| `parameters` work for notebooks and pipelines, not for dataflows | `assumed` |
 | Activity runs are a bare array with the documented fields | `docs` |
 | `lastUpdatedAfter` and `lastUpdatedBefore` are required | `assumed` |
 | `JobInstanceNotFound` | `reference` |
@@ -98,7 +106,9 @@ The checks that `assumed` behaviours need against real Fabric are listed in [TOD
 - Soft and hard deletion look the same, because recovery is not emulated.
 - Folders, domains and capacities do not exist as objects.
 - An operation's effect is visible at once, even while the operation still reports `Running`. If it is going to fail or get stuck, there is no effect at all.
-- Jobs succeed unless a fault says otherwise. `executionData` is accepted, but only `executeOption` is checked.
+- Jobs succeed unless a fault says otherwise. Of `executionData`, only the engine of a notebook and the options and parameters of a dataflow are checked.
+- Scheduled jobs are recorded, with their due time, when someone next looks at the item's jobs. They therefore use the definition the item has at that moment. The service's limits on the number of jobs are not applied.
+- Notebook runs report only the engine and one ID as `computeDetails`.
 - Whether a dataflow has been published is not tracked, so a refresh with `SkipApplyChanges` also succeeds.
 - `Retry-After` is always 1 second, where Microsoft's job examples show 60.
 - Only top-level pipeline activities are simulated. All waves of activities take equal time.

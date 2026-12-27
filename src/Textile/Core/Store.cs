@@ -14,7 +14,7 @@ public sealed record Item(
 /// </summary>
 public sealed class Store : IDisposable
 {
-    private const int SchemaVersion = 6;
+    private const int SchemaVersion = 7;
     private const int PrimaryKeyViolation = 1555;
     private const int UniqueViolation = 2067;
 
@@ -73,9 +73,23 @@ public sealed class Store : IDisposable
             started_at       INTEGER NOT NULL,
             ends_at          INTEGER NOT NULL,
             failure_code     TEXT,
-            failure_message  TEXT
+            failure_message  TEXT,
+            scheduled        INTEGER NOT NULL,
+            compute          TEXT
         );
         CREATE INDEX jobs_item ON jobs (item_id);
+        CREATE TABLE schedules (
+            seq            INTEGER PRIMARY KEY AUTOINCREMENT,
+            id             TEXT NOT NULL UNIQUE,
+            item_id        TEXT NOT NULL REFERENCES items (id) ON DELETE CASCADE,
+            type           TEXT NOT NULL,
+            enabled        INTEGER NOT NULL,
+            configuration  TEXT NOT NULL,
+            execution_data TEXT,
+            created_at     INTEGER NOT NULL,
+            checked_until  INTEGER NOT NULL
+        );
+        CREATE INDEX schedules_item ON schedules (item_id);
         CREATE TABLE activity_runs (
             seq       INTEGER PRIMARY KEY AUTOINCREMENT,
             id        TEXT NOT NULL UNIQUE,
@@ -123,7 +137,8 @@ public sealed class Store : IDisposable
     // Gen1 dataflows are not Fabric items, so only a caller that asks for the type sees them.
     private const string TypeFilter = $"(type = $type OR ($type IS NULL AND type <> '{Kinds.Gen1Dataflow}'))";
 
-    private const string JobColumns = "seq, id, item_id, type, root_activity_id, outcome, started_at, ends_at, failure_code, failure_message";
+    private const string JobColumns = "seq, id, item_id, type, root_activity_id, outcome, started_at, ends_at, failure_code, failure_message, scheduled, compute";
+    private const string ScheduleColumns = "seq, id, item_id, type, enabled, configuration, execution_data, created_at, checked_until";
 
     private readonly Lock _gate = new();
     private readonly SqliteConnection _connection;
@@ -488,10 +503,11 @@ public sealed class Store : IDisposable
         }
 
         Execute(
-            "INSERT INTO jobs (id, item_id, type, root_activity_id, outcome, started_at, ends_at, failure_code, failure_message) VALUES ($id, $item, $type, $root, $outcome, $started, $ends, $code, $message)",
+            "INSERT INTO jobs (id, item_id, type, root_activity_id, outcome, started_at, ends_at, failure_code, failure_message, scheduled, compute) VALUES ($id, $item, $type, $root, $outcome, $started, $ends, $code, $message, $scheduled, $compute)",
             ("$id", job.Id), ("$item", job.ItemId), ("$type", job.JobType), ("$root", job.RootActivityId),
             ("$outcome", job.Outcome.ToString()), ("$started", job.StartedAt.UtcTicks), ("$ends", job.EndsAt.UtcTicks),
-            ("$code", job.Failure?.Code), ("$message", job.Failure?.Message));
+            ("$code", job.Failure?.Code), ("$message", job.Failure?.Message),
+            ("$scheduled", job.Scheduled ? 1L : 0L), ("$compute", job.Compute));
         foreach (var activity in activities)
         {
             Execute(
@@ -509,6 +525,56 @@ public sealed class Store : IDisposable
                 ("$item", itemId), ("$type", jobType), ("$now", now.UtcTicks)) is not null;
         }
     }
+
+    public void AddSchedule(Schedule schedule)
+    {
+        lock (_gate)
+        {
+            Execute(
+                "INSERT INTO schedules (id, item_id, type, enabled, configuration, execution_data, created_at, checked_until) VALUES ($id, $item, $type, $enabled, $configuration, $data, $created, $checked)",
+                ("$id", schedule.Id), ("$item", schedule.ItemId), ("$type", schedule.JobType),
+                ("$enabled", schedule.Enabled ? 1L : 0L), ("$configuration", schedule.Configuration),
+                ("$data", schedule.ExecutionData), ("$created", schedule.CreatedAt.UtcTicks),
+                ("$checked", schedule.CheckedUntil.UtcTicks));
+        }
+    }
+
+    public void UpdateSchedule(Schedule schedule)
+    {
+        lock (_gate)
+        {
+            Execute(
+                "UPDATE schedules SET enabled = $enabled, configuration = $configuration, execution_data = $data, checked_until = $checked WHERE id = $id",
+                ("$id", schedule.Id), ("$enabled", schedule.Enabled ? 1L : 0L), ("$configuration", schedule.Configuration),
+                ("$data", schedule.ExecutionData), ("$checked", schedule.CheckedUntil.UtcTicks));
+        }
+    }
+
+    public void DeleteSchedule(string id)
+    {
+        lock (_gate)
+        {
+            Execute("DELETE FROM schedules WHERE id = $id", ("$id", id));
+        }
+    }
+
+    /// <summary>All schedules of an item, whatever their job type.</summary>
+    public IReadOnlyList<Schedule> ListSchedules(string itemId)
+    {
+        lock (_gate)
+        {
+            return [.. ReadAll($"SELECT {ScheduleColumns} FROM schedules WHERE item_id = $item ORDER BY seq",
+                ReadSchedule, ("$item", itemId)).Select(row => row.Value)];
+        }
+    }
+
+    public Page<Schedule> ListSchedules(string itemId, string jobType, long after, int limit) => ReadPage(
+        $"SELECT {ScheduleColumns} FROM schedules WHERE item_id = $item AND type = $type AND seq > $after ORDER BY seq LIMIT $limit",
+        limit, ReadSchedule, ("$item", itemId), ("$type", jobType), ("$after", after), ("$limit", limit + 1L));
+
+    public Schedule GetSchedule(string itemId, string jobType, string id) =>
+        ListSchedules(itemId).SingleOrDefault(schedule => schedule.Id == id && schedule.JobType == jobType)
+            ?? throw ApiException.NotFound("ScheduleNotFound", $"Schedule {id} was not found.");
 
     public IReadOnlyList<Job> ListLatestJobs(string itemId, int limit)
     {
@@ -655,7 +721,15 @@ public sealed class Store : IDisposable
 
     private static Job ReadJob(SqliteDataReader row) => new(
         row.GetString(1), row.GetString(2), row.GetString(3), row.GetString(4), Enum.Parse<JobOutcome>(row.GetString(5)),
-        ReadTime(row, 6), ReadTime(row, 7), ReadFailure(row, 8));
+        ReadTime(row, 6), ReadTime(row, 7), ReadFailure(row, 8))
+    {
+        Scheduled = row.GetInt64(10) != 0,
+        Compute = row.IsDBNull(11) ? null : row.GetString(11),
+    };
+
+    private static Schedule ReadSchedule(SqliteDataReader row) => new(
+        row.GetString(1), row.GetString(2), row.GetString(3), row.GetInt64(4) != 0, row.GetString(5),
+        row.IsDBNull(6) ? null : row.GetString(6), ReadTime(row, 7), ReadTime(row, 8));
 
     private static Job SingleJob(string id, List<(long Seq, Job Value)> rows) =>
         rows.Select(row => row.Value).SingleOrDefault()

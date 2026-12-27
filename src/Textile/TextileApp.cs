@@ -34,6 +34,7 @@ public static class TextileApp
         builder.Services.AddSingleton(options);
         builder.Services.AddSingleton<TextileClock>();
         builder.Services.AddSingleton<Operations>();
+        builder.Services.AddSingleton<Scheduler>();
         builder.Services.AddSingleton<Faults>();
         builder.Services.AddSingleton<RequestLog>();
         builder.Services.AddSingleton(_ => new Store(options.DataPath));
@@ -63,6 +64,7 @@ public static class TextileApp
         app.MapDefinitions();
         app.MapOperations();
         app.MapJobs();
+        app.MapSchedules();
         app.MapActivityRuns();
         app.MapXmla();
         app.MapGroups();
