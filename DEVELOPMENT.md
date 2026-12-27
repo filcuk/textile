@@ -25,6 +25,33 @@ uv run pytest
 
 The tests that use Microsoft's XMLA client only run on Windows.
 
+### Checks against real Fabric
+
+`tests/fabric/` asks real Fabric and textile the same questions. Answers of real Fabric are kept in `tests/fabric/recordings/`, and CI compares textile with them, so nobody else needs access. There are no recordings yet.
+
+Compare a running textile with the recordings:
+
+```shell
+python tests/fabric/run.py textile --url http://127.0.0.1:5080
+```
+
+Record real answers, with Python 3.10 or later and the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli):
+
+```shell
+az login --allow-no-subscriptions
+python tests/fabric/run.py fabric --capacity <id>
+python tests/fabric/run.py textile --new
+python tests/fabric/run.py accept
+```
+
+1. The second command asks before it starts, creates workspaces named `textile-check-...` and deletes them at the end. If it was interrupted, `run.py clean-up` deletes them. Without `--capacity`, it only makes the checks that need none. Use a tenant where you are allowed to do this.
+2. The third shows how a running textile differs from the new answers.
+3. Read the files in `artifacts/fabric-checks/` before accepting them. Tokens, IDs, names and times are removed, and unknown text is replaced by `<text>`, but error messages come from the service.
+
+`--only <group>` limits a run to some groups, and `--slow` adds checks that create many items. Instead of the Azure CLI, the variables `FABRIC_TOKEN` and `POWERBI_TOKEN` can hold tokens.
+
+To add a check, write a function in `tests/fabric/checks/` and list it in `CHECKS` there. Give `known` a reason where textile differs on purpose.
+
 ### API specifications
 
 The API tests check responses against `specs/`. To emulate more calls or move to newer specifications, edit `specs/update.py`, then run:
@@ -76,13 +103,11 @@ python tests/smoke.py --url http://127.0.0.1:5080
 | `test` | API tests on Windows, Linux and macOS; format check |
 | `compat` | `fabric-tools` tests, against the commit in the repository variable `FABRIC_TOOLS_REF`; skipped when unset |
 | `binaries` | AOT build and smoke test for Windows, Linux and macOS on x64 and ARM64; uploads each build |
-| `container` | Image build and smoke test on x64 and ARM64; uploads each image |
+| `container` | Image build, smoke test and comparison with recorded answers of real Fabric, on x64 and ARM64; uploads each image |
 
 ## Releasing
 
 1. Set `Version` in `src/Textile/Textile.csproj` and commit it.
-2. Tag that commit with `v` and the version, for example `v0.1.0`, and push the tag.
+2. Merge it to `main`, tag `main` with `v` and the version, for example `v0.2.0`, and push the tag.
 
 `.github/workflows/release.yml` then runs all of CI. If everything passes, it publishes what CI built: the archives and their checksums as a GitHub release, and the image as `ghcr.io/filcuk/textile`. A version with a hyphen, such as `0.2.0-beta`, becomes a prerelease and does not move the image's `latest` tag.
-
-GitHub keeps a new image private. After the first release, make it public in the package's settings.

@@ -24,27 +24,26 @@ In this order:
 - [x] Notebook `ipynb` and `fabricGitSource` conversion
 - [x] TMDL and TMSL conversion
 - [x] Releases: publish the binaries and the container image, with the licences of bundled packages
-- [ ] First release: merge to `main`, check that CI passes on all systems, tag `v0.1.0`, then make the image public. Steps in [DEVELOPMENT.md](DEVELOPMENT.md#releasing)
+- [x] First release: `v0.1.0`
+
+## Next: more of the API
+
+- [ ] Choose what to add beyond `fabric-tools`, and add each part with its checks against real Fabric
 
 ## Milestone 3: checks against real Fabric
 
-Only a free Fabric account is available, no Premium or paid capacity. Use throwaway workspaces and items, and never commit tenant data or real IDs.
+Nobody has access to a Fabric capacity yet. The checks are therefore scripted in `tests/fabric/`, ready to run at any time; see [DEVELOPMENT.md](DEVELOPMENT.md#checks-against-real-fabric).
 
-Preparation:
+- [x] Script that asks real Fabric and textile the same questions, records cleaned answers and compares them
+- [x] Workspaces, items, errors, paging
+- [ ] Definitions
+- [ ] Jobs and schedules
+- [ ] Power BI
+- [ ] XMLA, with Microsoft's client library
+- [ ] `fabric-tools`: deploy, compare, download, run and delete for each kind
+- [ ] Run everything against real Fabric, once somebody has a capacity. Power BI items also need a Pro licence
 
-- [ ] Find out what the free account allows: creating workspaces, a trial capacity, Fabric items, Gen1 dataflows, paginated reports, XMLA
-- [ ] Build an opt-in recorder that the user runs, which removes tokens, names and IDs
-- [ ] Run `fabric-tools` through deploy, compare, download, run and delete for each kind, against real Fabric and textile, and compare the results
-
-Then check the behaviours below. Mark the confirmed ones as `recorded` in [DESIGN.md](DESIGN.md), fix textile where it differs, and note there which ones could not be checked.
-
-### Workspaces, items and errors
-
-- [ ] Statuses and codes: missing workspace, taken workspace name, invalid body, malformed ID, bad paging token, missing or expired token
-- [ ] Page size of lists
-- [ ] Whether names must be unique per type and ignore case, also for reports and semantic models
-- [ ] What an unknown `capacityId` returns
-- [ ] What creating a report or semantic model without a definition returns
+Still to script:
 
 ### Definitions
 
@@ -92,8 +91,6 @@ Then check the behaviours below. Mark the confirmed ones as `recorded` in [DESIG
 
 ### XMLA
 
-Needs a capacity, so probably not possible with a free account.
-
 - [ ] Whether redeploying a model keeps role members, and whether downloading it includes them
 - [ ] Which member types are accepted, and what a duplicate member returns
 - [ ] Form and texts of errors: unknown model, role or member
@@ -102,7 +99,6 @@ Needs a capacity, so probably not possible with a free account.
 
 - [ ] XMLA over `powerbi://`, which also allows model names with punctuation, but needs HTTPS on port 443 with a trusted certificate
 - [ ] XMLA beyond role members: tables, queries, creating roles
-- [ ] API coverage beyond `fabric-tools`
 
 ## Outside this repository
 

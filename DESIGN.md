@@ -30,7 +30,7 @@ Each emulated behaviour is labelled with its evidence:
 | `assumed` | Best guess, to be checked |
 | `recorded` | Captured from a real tenant |
 
-The checks that `assumed` behaviours need against real Fabric are listed in [TODO.md](TODO.md#milestone-3-checks-against-real-fabric).
+The checks that `assumed` behaviours need against real Fabric are scripted in `tests/fabric/`; those still missing are listed in [TODO.md](TODO.md#milestone-3-checks-against-real-fabric). Once an answer is recorded, CI compares textile with it, and the behaviour becomes `recorded`.
 
 | Behaviour | Evidence |
 |---|---|

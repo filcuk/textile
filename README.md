@@ -2,7 +2,7 @@
 
 A local, stateful emulator of the Microsoft Fabric and Power BI REST APIs, for developing and testing tools without a real tenant.
 
-> **Status: early development.** Every API call that `fabric-tools` makes is emulated, and failures can be simulated.
+> **Status: early development.** Every API call that `fabric-tools` makes is emulated, and failures can be simulated. Behaviour follows Microsoft's specifications and documentation, but has not been compared with the real service yet. [DESIGN.md](DESIGN.md#fidelity) lists what is assumed.
 
 The first target is every API call made by [fabric-tools](https://github.com/filcuk/fabric-tools). Any tool that speaks HTTP will be able to use textile, whatever language it is written in.
 

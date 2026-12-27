@@ -126,6 +126,9 @@ jobs:
       - run: docker build --provenance=false --tag textile .
       - run: docker run --detach --name textile --publish 127.0.0.1:5080:5080 textile
       - run: python3 tests/smoke.py --url http://127.0.0.1:5080
+      - run: python3 tests/fabric/test_harness.py
+      # Compares textile with recorded answers of real Fabric.
+      - run: python3 tests/fabric/run.py textile
       - if: always()
         run: docker logs textile
       - run: docker save textile | gzip > image-${{ matrix.arch }}.tar.gz

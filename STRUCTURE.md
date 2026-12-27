@@ -16,6 +16,7 @@ src/Textile/
 tests/
   Textile.Tests/   API tests, in process except for XMLA
   compat/          The real fabric-tools program, run against textile (Windows only)
+  fabric/          Checks against real Fabric, and its recorded answers
   smoke.py         Quick check of a published build or container
 specs/
   update.py        Downloads and trims Microsoft's API specifications
