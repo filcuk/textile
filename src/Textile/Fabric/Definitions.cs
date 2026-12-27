@@ -1,4 +1,5 @@
 using Textile.Core;
+using Textile.Models;
 using Textile.PowerBi;
 
 namespace Textile.Fabric;
@@ -51,9 +52,12 @@ public static class Definitions
 
         if (wanted is not null && wanted != definition.Format)
         {
-            definition = item.Type == "Notebook"
-                ? NotebookFormats.Convert(definition, wanted)
-                : throw ApiException.NotEmulated($"converting a {item.Type} definition from {definition.Format} to {wanted}");
+            definition = item.Type switch
+            {
+                "Notebook" => NotebookFormats.Convert(definition, wanted),
+                "SemanticModel" => ModelFormats.Convert(definition, wanted),
+                _ => throw ApiException.NotEmulated($"converting a {item.Type} definition from {definition.Format} to {wanted}"),
+            };
         }
 
         return new DefinitionResponse(new DefinitionBody(

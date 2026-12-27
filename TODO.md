@@ -22,7 +22,7 @@ In this order:
 - [x] Power BI beyond `fabric-tools`: listing groups and datasets, My workspace addresses, enhanced refresh, `.xlsx` imports
 - [x] Simulated failures for XMLA, dropped connections and slow answers
 - [x] Notebook `ipynb` and `fabricGitSource` conversion
-- [ ] TMDL and TMSL conversion
+- [x] TMDL and TMSL conversion
 - [ ] Releases: publish the binaries and the container image, with the licences of bundled packages. Test the container image first
 
 ## Milestone 3: checks against real Fabric
@@ -49,6 +49,7 @@ Then check the behaviours below. Mark the confirmed ones as `recorded` in [DESIG
 
 - [ ] Default definition of each kind created without one, and whether a dataflow's `name` follows a rename
 - [ ] Notebook conversion in both directions, compared with textile: cell IDs, `kernelspec`, raw cells, other tags, attachments, SQL, Scala and R notebooks, and what a stored `ipynb` keeps
+- [ ] Semantic model conversion in both directions, compared with textile: line breaks, order of files and properties, text with several lines in TMSL, function names with a dot, and the version in `definition.pbism`
 - [ ] What the service rewrites: upload each kind, download it and compare
 - [ ] The generated `.platform`: schema version, `description`, `logicalId`
 - [ ] Whether the request or `.platform` wins for name, description and `logicalId` on create

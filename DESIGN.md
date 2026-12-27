@@ -11,6 +11,7 @@ These are the agreed decisions. Most are not implemented yet; see [TODO.md](TODO
 - **Nothing really executes.** Notebook, pipeline, dataflow and refresh runs are simulated.
 - **Failures on request.** Nothing fails by chance. Tests ask for a failure, and it applies a fixed number of times. Simulated delays use real time, because clients measure their timeouts that way.
 - **Private request log.** Calls are kept in memory without headers or bodies.
+- **Own model converter.** Microsoft's `Microsoft.AnalysisServices` can convert between TMDL and TMSL, but its licence does not suit a program that others redistribute. textile has its own converter, and only the tests use the library, as the reference.
 - **SQLite storage.** In memory by default, or in a file when requested.
 
 ## Contract checks
@@ -109,6 +110,9 @@ The checks that `assumed` behaviours need against real Fabric are listed in [TOD
 | In a failed pipeline run, only the last activity fails, with `failureType` `UserError` | `assumed` |
 | XMLA messages for loading a model and changing role members | Tested with Microsoft's client library |
 | How roles and members are written in TMDL and TMSL | Tested with Microsoft's serializers |
+| Layout of converted semantic models, in both directions | Tested with Microsoft's serializers |
+| Converted models have line breaks without carriage returns, and several lines of text as a list in TMSL | `assumed` |
+| `definition.pbism` and other parts stay unchanged when a model is converted | `assumed` |
 | Redeploying a model keeps the members of roles that remain, and adds those in the definition | `assumed` |
 | Members changed over XMLA do not appear in the definition | `assumed` |
 | Only `AzureAD` members are accepted, and each name once per role | `assumed` |
@@ -137,10 +141,10 @@ The checks that `assumed` behaviours need against real Fabric are listed in [TOD
 
 - A `.pbix` cannot be generated from a report folder, or unpacked into one. Its model cannot be read or removed either.
 - Two items of the same type cannot share a name, although Power BI allows it. Requests that need this return `501`.
-- TMDL and TMSL model formats are not converted into each other.
+- Converting a semantic model returns `501` for structured data sources, invalid TMDL and properties textile does not know, and names the place. Nothing is left out silently, except what the service sets itself, such as `modifiedTime`, and passwords of data sources, which are hidden.
 - Converting a notebook to `fabricGitSource` loses outputs, execution counts, attachments of code cells, and most cell metadata. Raw cells and unknown sections return `501`, because no example of how Fabric stores them was found.
 - A code line that looks exactly like a section marker, such as `# CELL ********************`, splits its cell when the source is converted.
-- Definition contents are checked for structure, not meaning, and are returned unchanged unless a notebook is converted. Real Fabric may rewrite them.
+- Definition contents are checked for structure, not meaning, and are returned unchanged unless a notebook or semantic model is converted. Real Fabric may rewrite them.
 
 ## XMLA findings
 

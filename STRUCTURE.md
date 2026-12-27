@@ -7,6 +7,7 @@ src/Textile/
   Kinds.cs         Table of emulated item kinds and their URL collections
   Core/            Store, clock, tokens, paging, errors, JSON types
   Fabric/          Fabric API: workspaces, items, definitions, operations, jobs, schedules
+  Models/          Semantic model conversion between TMDL and TMSL
   PowerBi/         Power BI API: groups, datasets, reports, imports, Gen1 dataflows, refreshes
   Xmla/            Semantic model role members over XMLA
   Control/         /_textile/ test controls: seeding, faults, request log

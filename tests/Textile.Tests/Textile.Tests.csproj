@@ -18,6 +18,7 @@
   <ItemGroup>
     <Content Include="..\..\specs\*.json" LinkBase="specs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\COVERAGE.md" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Models.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

@@ -153,6 +153,29 @@ def test_notebook_in_both_formats(cli, api: Api, tmp_path: Path) -> None:
     cli("notebook", "compare", "-o", str(copy), "-t", remote)
 
 
+def test_model_in_both_formats(cli, api: Api, tmp_path: Path) -> None:
+    table = {
+        "name": "T",
+        "columns": [{"name": "A", "dataType": "int64", "sourceColumn": "A"}],
+        "partitions": [{"name": "T", "mode": "import", "source": {"type": "m", "expression": ["let", "  x = 1", "in", "  x"]}}],
+    }
+    model = {"name": "M", "compatibilityLevel": 1600, "model": {"culture": "en-US", "tables": [table]}}
+    source = write(tmp_path / "Old.SemanticModel", {"definition.pbism": {"version": "4.0"}, "model.bim": model})
+    cli("semantic-model", "deploy", "-o", str(source), "-t", TEST, "-n", "Old", "-s")
+    (item,) = api.items(TEST, "SemanticModel")
+    remote = f"{TEST}:{item['id']}"
+
+    copy = tmp_path / "copy" / "Old.SemanticModel"
+    copy.parent.mkdir()
+    cli("semantic-model", "download", "-o", remote, "-t", str(copy), "-s")
+    assert not (copy / "model.bim").exists()
+    text = (copy / "definition/tables/T.tmdl").read_text(encoding="utf-8")
+    assert "\tcolumn A\n\t\tdataType: int64\n" in text
+    cli("semantic-model", "compare", "-o", str(copy), "-t", remote)
+    cli("semantic-model", "deploy", "-o", str(copy), "-t", remote, "-s")
+    cli("semantic-model", "compare", "-o", str(copy), "-t", remote)
+
+
 @pytest.mark.parametrize("name", [name for name in KINDS if name != "semantic-model"])
 def test_item_created_without_a_definition(name: str, cli, api: Api, tmp_path: Path) -> None:
     command, kind, suffix, _, _ = KINDS[name]
