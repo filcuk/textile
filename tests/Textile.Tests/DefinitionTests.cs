@@ -127,11 +127,35 @@ public sealed class DefinitionTests() : ApiTestBase(new TextileOptions { Synchro
         Assert.Empty(Names(await GetAsync($"{root}/items")));
     }
 
+    [Theory]
+    [InlineData("DataPipeline")]
+    [InlineData("Dataflow")]
+    [InlineData("Environment")]
+    [InlineData("Notebook", "fabricGitSource")]
+    [InlineData("Notebook", "ipynb")]
+    [InlineData("OrgApp")]
+    [InlineData("UserDataFunction")]
+    [InlineData("VariableLibrary")]
+    public async Task Items_created_without_a_definition_have_a_valid_default(string type, string? format = null)
+    {
+        var root = $"/v1/workspaces/{await CreateWorkspaceAsync()}";
+        var created = await SendAsync(HttpStatusCode.Created, "POST", $"{root}/items",
+            new JsonObject { ["displayName"] = "A \"quoted\" name", ["type"] = type }.ToJsonString());
+        var item = $"{root}/items/{created.GetProperty("id").GetString()}";
+
+        var definition = (await SendAsync(HttpStatusCode.OK, "POST", $"{item}/getDefinition?format={format}")).GetProperty("definition");
+        Assert.Equal(format, definition.TryGetProperty("format", out var actual) ? actual.GetString() : null);
+        await SendAsync(HttpStatusCode.OK, "POST", $"{item}/updateDefinition",
+            Payloads.Update(JsonNode.Parse(definition.GetRawText())!.AsObject()));
+        var stored = await SendAsync(HttpStatusCode.OK, "POST", $"{item}/getDefinition?format={format}");
+        Assert.Equal(definition.GetRawText(), stored.GetProperty("definition").GetRawText());
+    }
+
     [Fact]
     public async Task Unsupported_definitions_are_explicit()
     {
         var seeded = await SendAsync(HttpStatusCode.OK, "POST", "/_textile/seed",
-            """{"workspaces":[{"displayName":"W","items":[{"type":"Lakehouse","displayName":"L"},{"type":"Notebook","displayName":"N"}]}]}""");
+            """{"workspaces":[{"displayName":"W","items":[{"type":"Lakehouse","displayName":"L"},{"type":"SemanticModel","displayName":"M"}]}]}""");
         var root = $"/v1/workspaces/{seeded.GetProperty("workspaces")[0].GetProperty("id").GetString()}";
         var lakehouse = seeded.GetProperty("items")[0].GetProperty("id").GetString();
         var empty = seeded.GetProperty("items")[1].GetProperty("id").GetString();

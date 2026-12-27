@@ -29,7 +29,7 @@ Each emulated behaviour is labelled with its evidence:
 | `assumed` | Best guess, to be checked |
 | `recorded` | Captured from a real tenant |
 
-`assumed` behaviours form the checklist for the later tenant capture.
+The checks that `assumed` behaviours need against real Fabric are listed in [TODO.md](TODO.md#milestone-3-checks-against-real-fabric).
 
 | Behaviour | Evidence |
 |---|---|
@@ -42,6 +42,8 @@ Each emulated behaviour is labelled with its evidence:
 | `401` bodies, and `InvalidParameter` for malformed IDs and paging tokens | `assumed` |
 | Any `capacityId` is accepted | `assumed` |
 | Creating a report or semantic model without a definition returns `InvalidRequest` | `assumed` |
+| Default notebook, and which parts a simple user data function has | `docs` |
+| Default definitions of the other kinds; a default dataflow is named after the item | `assumed` |
 | Definition formats, their defaults and required parts | `docs` |
 | `.platform` is always returned, and only applied on update with `updateMetadata=true` | `docs` |
 | Operation headers; `Location` moves to the result when finished | `docs` |

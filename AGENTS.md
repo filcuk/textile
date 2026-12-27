@@ -20,4 +20,5 @@ Read [DESIGN.md](DESIGN.md) before changing behaviour, [STRUCTURE.md](STRUCTURE.
 - Keep the code Native AOT-compatible: list every serialized type in `TextileJsonContext`, and do not use reflection-based JSON.
 - Run the tests and the format check before finishing a step. Warnings are errors.
 - When adding or removing a route, update [COVERAGE.md](COVERAGE.md) and, if Microsoft describes it, `specs/update.py`.
+- When adding an `assumed` behaviour to [DESIGN.md](DESIGN.md), add its check against real Fabric to [TODO.md](TODO.md).
 - Update the docs in the same step as the behaviour they describe.

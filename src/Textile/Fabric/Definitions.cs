@@ -42,7 +42,8 @@ public static class Definitions
         var kind = RequireKind(item);
         var wanted = DefinitionRules.ResolveFormat(kind, format) ?? kind.DefaultFormat;
         var definition = store.GetDefinition(itemId)
-            ?? throw ApiException.NotEmulated($"the default definition of a {item.Type} created without one");
+            ?? DefaultDefinitions.For(item, wanted)
+            ?? throw ApiException.NotEmulated($"the definition of a {item.Type} seeded without one");
         if (definition.Format == Pbix.Format)
         {
             throw ApiException.NotEmulated($"unpacking a .pbix into the definition of a {item.Type}");

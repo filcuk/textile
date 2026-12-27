@@ -133,6 +133,18 @@ def test_full_cycle(name: str, cli, api: Api, tmp_path: Path) -> None:
     cycle(cli, api, tmp_path, command, kind, source, edited)
 
 
+@pytest.mark.parametrize("name", [name for name in KINDS if name != "semantic-model"])
+def test_item_created_without_a_definition(name: str, cli, api: Api, tmp_path: Path) -> None:
+    command, kind, suffix, _, _ = KINDS[name]
+    item = api.request("POST", f"/v1/workspaces/{TEST}/items", json={"displayName": "Empty", "type": kind})
+    remote = f"{TEST}:{item['id']}"
+    copy = tmp_path / f"Empty{suffix}"
+    cli(command, "download", "-o", remote, "-t", str(copy), "-s")
+    cli(command, "compare", "-o", str(copy), "-t", remote)
+    cli(command, "deploy", "-o", str(copy), "-t", remote, "-s")
+    cli(command, "compare", "-o", str(copy), "-t", remote)
+
+
 @pytest.mark.parametrize("content", ["definition/report.json", "report.json"], ids=["pbir", "legacy"])
 def test_report_cycle(content: str, cli, api: Api, tmp_path: Path) -> None:
     _, _, suffix, files, _ = KINDS["semantic-model"]

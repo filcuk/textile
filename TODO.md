@@ -17,7 +17,7 @@
 In this order:
 
 - [x] Compatibility tests with the .NET `fabric-tools`
-- [ ] Default definitions for items created without one
+- [x] Default definitions for items created without one
 - [ ] Notebook-specific job URLs, job parameters and job schedules
 - [ ] Power BI beyond `fabric-tools`: listing groups and datasets, My workspace addresses, enhanced refresh, `.xlsx` imports
 - [ ] Simulated failures for XMLA, dropped connections and slow answers
@@ -27,11 +27,64 @@ In this order:
 
 ## Milestone 3: checks against real Fabric
 
-Only a free Fabric account is available, no Premium or paid capacity.
+Only a free Fabric account is available, no Premium or paid capacity. Use throwaway workspaces and items, and never commit tenant data or real IDs.
 
-- [ ] Find out which `assumed` behaviours a free account can check
-- [ ] Capture sanitised responses with an opt-in recorder, and resolve those behaviours
-- [ ] List the ones that stay unconfirmed in [DESIGN.md](DESIGN.md)
+Preparation:
+
+- [ ] Find out what the free account allows: creating workspaces, a trial capacity, Fabric items, Gen1 dataflows, paginated reports, XMLA
+- [ ] Build an opt-in recorder that the user runs, which removes tokens, names and IDs
+- [ ] Run `fabric-tools` through deploy, compare, download, run and delete for each kind, against real Fabric and textile, and compare the results
+
+Then check the behaviours below. Mark the confirmed ones as `recorded` in [DESIGN.md](DESIGN.md), fix textile where it differs, and note there which ones could not be checked.
+
+### Workspaces, items and errors
+
+- [ ] Statuses and codes: missing workspace, taken workspace name, invalid body, malformed ID, bad paging token, missing or expired token
+- [ ] Page size of lists
+- [ ] Whether names must be unique per type and ignore case, also for reports and semantic models
+- [ ] What an unknown `capacityId` returns
+- [ ] What creating a report or semantic model without a definition returns
+
+### Definitions
+
+- [ ] Default definition of each kind created without one, and whether a dataflow's `name` follows a rename
+- [ ] What the service rewrites: upload each kind, download it and compare
+- [ ] The generated `.platform`: schema version, `description`, `logicalId`
+- [ ] Whether the request or `.platform` wins for name, description and `logicalId` on create
+- [ ] Invalid definitions: error code, and whether it comes at once or as a failed operation
+- [ ] Format of a report when none is requested
+- [ ] Whether `definition.pbir` accepts `byPath`, or a model that does not exist
+- [ ] Whether deleting a semantic model deletes its reports, also in other workspaces
+- [ ] Operations: `percentComplete`, result of an update, `Retry-After`, and all headers and the result address of a failed one
+
+### Jobs
+
+- [ ] Job type names reported for apply changes and the `execute` addresses, and whether they ignore case
+- [ ] Which kinds skip a second run as `Deduped`
+- [ ] Cancelling: timing, and cancelling a finished job
+- [ ] Order and length of job lists, and the code for an unknown job
+- [ ] Refreshing a dataflow that was never published
+- [ ] Activity runs: required time filters, activities that never ran, nested activities, and a failed run
+- [ ] A pipeline with circular or unknown dependencies
+
+### Power BI
+
+- [ ] Codes and statuses: duplicate or missing import name, invalid file, unknown group, report or dataset
+- [ ] What My workspace returns through the group addresses
+- [ ] Whether an invalid upload fails at once or as a failed import
+- [ ] Import result of a Gen1 dataflow, and the name generated on a conflict
+- [ ] Whether `partitions` in an uploaded `model.json` are refused
+- [ ] `.pbix`: how a live connection names its model, whether overwriting keeps the IDs, and exporting a live connection with `IncludeModel`
+- [ ] Whether Fabric lists Gen1 dataflows, or Power BI lists Gen2 ones
+- [ ] Refresh: a second one while the first is running, and `serviceExceptionJson` of a failed one
+
+### XMLA
+
+Needs a capacity, so probably not possible with a free account.
+
+- [ ] Whether redeploying a model keeps role members, and whether downloading it includes them
+- [ ] Which member types are accepted, and what a duplicate member returns
+- [ ] Form and texts of errors: unknown model, role or member
 
 ## Later, when needed
 
