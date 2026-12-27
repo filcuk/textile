@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from pathlib import Path
 
 from conftest import Api, wait_until
@@ -51,3 +52,37 @@ def test_stuck_run_keeps_polling(start, api: Api) -> None:
     # A normal run takes three seconds, so more polls than that show it is stuck.
     wait_until(lambda: sum("/jobs/instances/" in entry["path"] for entry in api.log()) >= 5)
     assert process.poll() is None
+
+
+def test_failed_role_change(model: str, cli, api: Api) -> None:
+    target = ("-t", f"{DEV}:{model}")
+    add = ("semantic-model", "role", "member", "add", *target, "--role", "Readers", "--member", "ada@example.com", "-s")
+    api.fault("/xmla/*", **FAILED)
+    assert "It broke" in cli(*add, expect=2)
+    assert "ada@example.com" not in cli("semantic-model", "role", "list", *target)
+    cli(*add)
+
+
+def test_unavailable_xmla(model: str, cli, api: Api) -> None:
+    api.fault("/xmla/*", status=503, times=100)
+    assert "(503)" in cli("semantic-model", "role", "list", "-t", f"{DEV}:{model}", expect=2)
+
+
+def test_dropped_connection(cli, api: Api) -> None:
+    api.fault("/v1/workspaces/*/items", drop="Request", times=100)
+    assert "sending the request" in cli("inspect", "item", "list", "-t", DEV, expect=2)
+
+
+def test_lost_answer_leaves_the_item(cli, api: Api, tmp_path: Path) -> None:
+    source = tmp_path / "Orders.json"
+    source.write_text('{"name": "Orders"}', encoding="utf-8")
+    api.fault("/v1.0/myorg/groups/*/imports", drop="Answer")
+    assert "sending the request" in cli("dataflow-gen1", "deploy", "-o", str(source), "-t", DEV, "-s", expect=2)
+    wait_until(lambda: len(api.dataflows(DEV)) == 1)
+
+
+def test_slow_answer_is_awaited(cli, api: Api) -> None:
+    api.fault("/v1/workspaces/*/items", delaySeconds=2)
+    started = time.monotonic()
+    cli("inspect", "item", "list", "-t", DEV)
+    assert time.monotonic() - started >= 2

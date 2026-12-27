@@ -20,7 +20,7 @@ In this order:
 - [x] Default definitions for items created without one
 - [x] Notebook-specific job URLs, job parameters and job schedules
 - [x] Power BI beyond `fabric-tools`: listing groups and datasets, My workspace addresses, enhanced refresh, `.xlsx` imports
-- [ ] Simulated failures for XMLA, dropped connections and slow answers
+- [x] Simulated failures for XMLA, dropped connections and slow answers
 - [ ] Notebook `ipynb` and `fabricGitSource` conversion
 - [ ] TMDL and TMSL conversion
 - [ ] Releases: publish the binaries and the container image, with the licences of bundled packages. Test the container image first

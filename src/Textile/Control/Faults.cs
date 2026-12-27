@@ -1,13 +1,27 @@
+using System.Globalization;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Textile.Core;
 
 namespace Textile.Control;
 
-/// <summary>Either <c>status</c>, to answer with an error, or <c>outcome</c>, to change how started work ends.</summary>
+/// <summary>
+/// One of <c>status</c>, to answer with an error, <c>drop</c>, to close the connection without an answer,
+/// or <c>outcome</c>, to change how started work ends. <c>delaySeconds</c> makes the answer slow; it can
+/// stand alone or go with the first two.
+/// </summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record FaultRequest(
-    string? Method, string? Path, int? Times, int? Status, int? RetryAfter, string? Outcome, string? ErrorCode, string? Message);
+    string? Method,
+    string? Path,
+    int? Times,
+    int? Status,
+    int? RetryAfter,
+    string? Drop,
+    double? DelaySeconds,
+    string? Outcome,
+    string? ErrorCode,
+    string? Message);
 
 public sealed record FaultResponse(
     string Id,
@@ -16,6 +30,8 @@ public sealed record FaultResponse(
     int Remaining,
     int? Status,
     int? RetryAfter,
+    string? Drop,
+    double? DelaySeconds,
     string? Outcome,
     string? ErrorCode,
     string? Message);
@@ -27,6 +43,14 @@ public sealed class Faults
 {
     public const string Failed = "Failed";
     public const string Stuck = "Stuck";
+
+    /// <summary>The connection closes before the request is handled.</summary>
+    public const string DropRequest = "Request";
+
+    /// <summary>The request is handled, but its answer is lost.</summary>
+    public const string DropAnswer = "Answer";
+
+    private const int MaxDelaySeconds = 600;
     private const int MaxFaults = 1000;
     private const int MaxPath = 2048;
 
@@ -77,8 +101,8 @@ public sealed class Faults
         }
     }
 
-    /// <summary>Uses up one matching error fault, if there is any.</summary>
-    public FaultResponse? TakeError(HttpContext context) => Take(context, fault => fault.Status is not null);
+    /// <summary>Uses up one matching fault that affects the answer itself, if there is any.</summary>
+    public FaultResponse? TakeAnswer(HttpContext context) => Take(context, fault => fault.Outcome is null);
 
     /// <summary>
     /// Uses up one matching outcome fault, if there is any. Only requests that really start work
@@ -111,11 +135,13 @@ public sealed class Faults
     private static Fault Check(FaultRequest request)
     {
         var path = request.Path?.TrimEnd('/') ?? "";
+        var xmla = path.StartsWith("/xmla/", StringComparison.OrdinalIgnoreCase);
         if (path.Length > MaxPath || path.Contains('?')
-            || !(path.StartsWith("/v1/", StringComparison.OrdinalIgnoreCase)
+            || !(xmla
+                || path.StartsWith("/v1/", StringComparison.OrdinalIgnoreCase)
                 || path.StartsWith("/v1.0/", StringComparison.OrdinalIgnoreCase)))
         {
-            throw Invalid("path must start with /v1/ or /v1.0/ and have no query. Use * for one segment and ** for any number.");
+            throw Invalid("path must start with /v1/, /v1.0/ or /xmla/ and have no query. Use * for one segment and ** for any number.");
         }
 
         if (request.Times is < 1)
@@ -123,9 +149,25 @@ public sealed class Faults
             throw Invalid("times must be at least 1.");
         }
 
-        if (request.Status is null == request.Outcome is null)
+        var effects = new object?[] { request.Status, request.Drop, request.Outcome }.Count(effect => effect is not null);
+        if (effects > 1 || (effects == 0 && request.DelaySeconds is null))
         {
-            throw Invalid("Provide either status or outcome.");
+            throw Invalid("Provide one of status, drop or outcome, or only delaySeconds.");
+        }
+
+        if (request.Drop is not (null or DropRequest or DropAnswer))
+        {
+            throw Invalid($"drop must be {DropRequest} or {DropAnswer}.");
+        }
+
+        if (request.DelaySeconds is not (null or (> 0 and <= MaxDelaySeconds)))
+        {
+            throw Invalid($"delaySeconds must be more than 0 and at most {MaxDelaySeconds}.");
+        }
+
+        if (request.DelaySeconds is not null && request.Outcome is not null)
+        {
+            throw Invalid("delaySeconds does not go with outcome. Add a second fault for the delay.");
         }
 
         if (request.Status is not (null or (>= 400 and <= 599)))
@@ -143,9 +185,15 @@ public sealed class Faults
             throw Invalid($"outcome must be {Failed} or {Stuck}.");
         }
 
-        if (request.Outcome == Stuck && (request.ErrorCode ?? request.Message) is not null)
+        if (request.Outcome == Stuck && xmla)
         {
-            throw Invalid($"errorCode and message do not apply to {Stuck}.");
+            throw Invalid($"{Stuck} does not apply to XMLA, whose requests are answered at once. Use delaySeconds.");
+        }
+
+        var hasError = request.Status is not null || request.Outcome == Failed;
+        if (!hasError && (request.ErrorCode ?? request.Message) is not null)
+        {
+            throw Invalid($"errorCode and message need a status or the outcome {Failed}.");
         }
 
         var state = new FaultResponse(
@@ -155,9 +203,11 @@ public sealed class Faults
             request.Times ?? 1,
             request.Status,
             request.RetryAfter,
+            request.Drop,
+            request.DelaySeconds,
             request.Outcome,
-            request.Outcome == Stuck ? null : request.ErrorCode ?? (request.Status == 429 ? "RequestBlocked" : "SimulatedFailure"),
-            request.Outcome == Stuck ? null : request.Message ?? "This failure was simulated by textile.");
+            hasError ? request.ErrorCode ?? (request.Status == 429 ? "RequestBlocked" : "SimulatedFailure") : null,
+            hasError ? request.Message ?? "This failure was simulated by textile." : null);
         var pattern = Regex.Escape(path).Replace(@"\*\*", ".*", StringComparison.Ordinal).Replace(@"\*", "[^/]*", StringComparison.Ordinal);
         return new Fault(state, new Regex(
             $"^{pattern}/?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking | RegexOptions.Singleline));
@@ -173,21 +223,76 @@ public sealed class Faults
     }
 }
 
-/// <summary>Answers with a requested error instead of handling the request.</summary>
-public sealed class FaultMiddleware(RequestDelegate next, Faults faults)
+/// <summary>Delays, drops or replaces an answer when a fault asks for it.</summary>
+public sealed class FaultMiddleware(RequestDelegate next, Faults faults, IHostApplicationLifetime lifetime)
 {
-    public Task InvokeAsync(HttpContext context)
+    public async Task InvokeAsync(HttpContext context)
     {
-        if (faults.TakeError(context) is not { } fault)
+        if (faults.TakeAnswer(context) is not { } fault)
         {
-            return next(context);
+            await next(context);
+            return;
         }
 
-        if (fault.RetryAfter is { } seconds)
+        if (fault.DelaySeconds is { } delay && !await WaitAsync(context, delay))
         {
-            context.Response.Headers.RetryAfter = seconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            Drop(context);
+            return;
         }
 
-        throw new ApiException(fault.Status!.Value, fault.ErrorCode!, fault.Message!);
+        if (fault.Drop == Faults.DropRequest)
+        {
+            Drop(context);
+        }
+        else if (fault.Drop == Faults.DropAnswer)
+        {
+            // Without this, the start of the answer could still reach the client.
+            context.Response.Body = Stream.Null;
+            try
+            {
+                await next(context);
+            }
+            finally
+            {
+                Drop(context);
+            }
+        }
+        else if (fault.Status is { } status)
+        {
+            if (fault.RetryAfter is { } seconds)
+            {
+                context.Response.Headers.RetryAfter = seconds.ToString(CultureInfo.InvariantCulture);
+            }
+
+            throw new ApiException(status, fault.ErrorCode!, fault.Message!);
+        }
+        else
+        {
+            await next(context);
+        }
+    }
+
+    /// <summary>
+    /// Waits in real time, because clients measure their timeouts that way. Returns false if the
+    /// client gives up or textile stops first.
+    /// </summary>
+    private async Task<bool> WaitAsync(HttpContext context, double seconds)
+    {
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted, lifetime.ApplicationStopping);
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(seconds), stop.Token);
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+    }
+
+    private static void Drop(HttpContext context)
+    {
+        RequestLog.NoteDropped(context);
+        context.Abort();
     }
 }

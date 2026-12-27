@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -152,6 +153,44 @@ public sealed class FaultTests() : ApiTestBase(new TextileOptions
     }
 
     [Theory]
+    [InlineData("Request", 0)]
+    [InlineData("Answer", 1)]
+    public async Task Dropped_requests_get_no_answer_but_may_have_worked(string drop, int created)
+    {
+        var fault = (await AddFaultAsync($$"""{"method":"POST","path":"/v1/workspaces","drop":"{{drop}}"}"""))
+            .GetProperty("id").GetString();
+        await Assert.ThrowsAnyAsync<Exception>(() => CreateWorkspaceAsync());
+        var entry = Assert.Single((await GetAsync("/_textile/requests")).GetProperty("value").EnumerateArray());
+        Assert.Equal(fault, entry.GetProperty("faultId").GetString());
+        Assert.False(entry.TryGetProperty("status", out _));
+        Assert.Equal(created, Names(await GetAsync("/v1/workspaces")).Length);
+    }
+
+    [Fact]
+    public async Task Slow_answers_can_succeed_or_fail()
+    {
+        await AddFaultAsync("""{"path":"/v1/workspaces","delaySeconds":0.3}""");
+        await AddFaultAsync("""{"path":"/v1/workspaces","delaySeconds":0.3,"status":503}""");
+        var watch = Stopwatch.StartNew();
+        await GetAsync("/v1/workspaces");
+        Assert.InRange(watch.Elapsed.TotalSeconds, 0.25, 30);
+        watch.Restart();
+        await AssertErrorAsync(HttpStatusCode.ServiceUnavailable, "SimulatedFailure", "GET", "/v1/workspaces");
+        Assert.InRange(watch.Elapsed.TotalSeconds, 0.25, 30);
+    }
+
+    [Fact]
+    public async Task Requests_abandoned_during_a_delay_do_nothing()
+    {
+        await AddFaultAsync("""{"method":"POST","path":"/v1/workspaces","delaySeconds":600}""");
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(Cancellation);
+        timeout.CancelAfter(200);
+        using var content = new StringContent("""{"displayName":"Dev"}""", Encoding.UTF8, "application/json");
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Client.PostAsync("/v1/workspaces", content, timeout.Token));
+        Assert.Empty(Names(await GetAsync("/v1/workspaces")));
+    }
+
+    [Theory]
     [InlineData("""{"path":"/v1/**"}""")]
     [InlineData("""{"path":"/v1/**","status":500,"outcome":"Failed"}""")]
     [InlineData("""{"path":"/v1/**","status":200}""")]
@@ -161,7 +200,15 @@ public sealed class FaultTests() : ApiTestBase(new TextileOptions
     [InlineData("""{"path":"/v1/**","outcome":"failed"}""")]
     [InlineData("""{"path":"/v1/**","status":500,"typo":1}""")]
     [InlineData("""{"path":"/v1/a?b=c","status":500}""")]
-    [InlineData("""{"path":"/xmla/*","status":500}""")]
+    [InlineData("""{"path":"/_textile/reset","status":500}""")]
+    [InlineData("""{"path":"/xmla/*","outcome":"Stuck"}""")]
+    [InlineData("""{"path":"/v1/**","drop":"request"}""")]
+    [InlineData("""{"path":"/v1/**","drop":"Request","status":500}""")]
+    [InlineData("""{"path":"/v1/**","drop":"Request","message":"Unused"}""")]
+    [InlineData("""{"path":"/v1/**","delaySeconds":0}""")]
+    [InlineData("""{"path":"/v1/**","delaySeconds":601}""")]
+    [InlineData("""{"path":"/v1/**","delaySeconds":1,"outcome":"Failed"}""")]
+    [InlineData("""{"path":"/v1/**","delaySeconds":1,"retryAfter":1}""")]
     [InlineData("""{"status":500}""")]
     public async Task Invalid_faults_are_refused(string json)
     {

@@ -46,7 +46,7 @@ These endpoints need no token:
 | `POST /_textile/seed` | Add workspaces and items; returns their IDs. See [the demo seed](src/Textile/Seeds/demo.json) for the format |
 | `GET /_textile/clock` | Read the emulated time |
 | `POST /_textile/clock/advance` | Move time forward, for example `{"seconds": 60}` |
-| `POST /_textile/faults` | Make matching requests fail; see below |
+| `POST /_textile/faults` | Make matching requests fail or answer slowly; see below |
 | `GET /_textile/faults` | List faults, with how often each one still applies |
 | `DELETE /_textile/faults`, `DELETE /_textile/faults/{id}` | Remove all faults, or one |
 | `GET /_textile/requests` | List the latest 1000 API requests, oldest first |
@@ -66,22 +66,32 @@ Let the next job start normally and then fail:
 {"path": "/v1/**/jobs/**", "outcome": "Failed", "errorCode": "MyError", "message": "It broke"}
 ```
 
+Do the next import, but lose the connection before its answer arrives:
+
+```json
+{"path": "/v1.0/myorg/groups/*/imports", "drop": "Answer"}
+```
+
 | Field | Meaning |
 |---|---|
-| `path` | Starts with `/v1/` or `/v1.0/`. `*` matches within one segment, `**` across several |
+| `path` | Starts with `/v1/`, `/v1.0/` or `/xmla/`. `*` matches within one segment, `**` across several |
 | `method` | Optional; any method by default |
 | `times` | How many requests it applies to; 1 by default |
 | `status` | Answer with this error (400 to 599) and do nothing else. `retryAfter` adds the header, in seconds |
+| `drop` | Close the connection without an answer: `Request` does nothing else, `Answer` handles the request first |
+| `delaySeconds` | Wait this long in real time before handling the request, up to 600. The emulated clock has no effect on it |
 | `outcome` | `Failed` or `Stuck`, for the operation, job, import or refresh that the request starts |
-| `errorCode`, `message` | Optional error details |
+| `errorCode`, `message` | Optional error details, for `status` and `Failed` |
 
-Give either `status` or `outcome`. An `outcome` waits for a request that really starts such work, so it is not used up by others. Match the request that starts the work, not the one that polls it.
+Give one of `status`, `drop` or `outcome`. `delaySeconds` can stand alone or go with `status` or `drop`. If the client gives up during the delay, the request is not handled. An `outcome` waits for a request that really starts such work, so it is not used up by others. Match the request that starts the work, not the one that polls it.
 
-Failed or stuck operations and imports change nothing. Stuck work never finishes, but a stuck job can be cancelled. XMLA calls cannot be made to fail this way.
+Failed or stuck operations and imports change nothing. Stuck work never finishes, but a stuck job can be cancelled.
+
+For XMLA, `Failed` refuses the next change of role members and passes `message` to the client, while `Stuck` is not available. Microsoft's client library reports a `status` only by its number, without `errorCode` and `message`.
 
 ### Request log
 
-Each entry has the method, path, query, status, error code, and the fault that applied. Headers and bodies are never recorded, and query values that look like secrets are hidden. Look for `TextileNotEmulated` to find calls that textile does not support.
+Each entry has the method, path, query, status, error code, and the fault that applied. The status is missing if the connection was dropped. Headers and bodies are never recorded, and query values that look like secrets are hidden. Look for `TextileNotEmulated` to find calls that textile does not support.
 
 ## What is emulated
 

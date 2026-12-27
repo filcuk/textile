@@ -27,11 +27,13 @@ public static class XmlaEndpoint
 
     public static void MapXmla(this IEndpointRouteBuilder routes) =>
         routes.MapPost("/xmla/{workspaceId}", async (
-            string workspaceId, HttpRequest request, Store store, ILogger<Store> logger) =>
+            string workspaceId, HttpRequest request, Store store, Faults faults, ILogger<Store> logger) =>
         {
             try
             {
-                return Answer(store, RequestReader.ParseId(workspaceId, "workspaceId"), await ReadAsync(request));
+                return Answer(
+                    store, RequestReader.ParseId(workspaceId, "workspaceId"), await ReadAsync(request),
+                    () => faults.TakeOutcome(request.HttpContext));
             }
             catch (ApiException error)
             {
@@ -60,7 +62,7 @@ public static class XmlaEndpoint
         }
     }
 
-    private static IResult Answer(Store store, string workspaceId, XElement request)
+    private static IResult Answer(Store store, string workspaceId, XElement request, Func<FaultOutcome?> takeOutcome)
     {
         store.GetWorkspace(workspaceId);
         if (request.Name.LocalName == "Discover")
@@ -77,7 +79,7 @@ public static class XmlaEndpoint
             ("Execute", "Batch") when command!.Elements().All(entry => entry.Name.LocalName == "Discover") =>
                 XmlaResponse.Batch([.. command.Elements().Select(entry =>
                     Describe(store, FindModel(store, workspaceId, entry, request), RequestType(entry)))]),
-            ("Execute", "Batch") => Save(store, workspaceId, command!, request),
+            ("Execute", "Batch") => Save(store, workspaceId, command!, request, takeOutcome),
             _ => throw ApiException.NotEmulated($"the XMLA command {command?.Name.LocalName ?? "without an element, such as a raw query"}"),
         };
     }
@@ -192,7 +194,8 @@ public static class XmlaEndpoint
     };
 
     /// <summary>Applies a whole batch of changes, or none of it.</summary>
-    private static IResult Save(Store store, string workspaceId, XElement batch, XElement request)
+    private static IResult Save(
+        Store store, string workspaceId, XElement batch, XElement request, Func<FaultOutcome?> takeOutcome)
     {
         var results = new List<Rowset>();
         store.InTransaction(() =>
@@ -210,6 +213,12 @@ public static class XmlaEndpoint
 
                     results.Add(new Rowset(null, [("ID", "unsignedLong")], []));
                 }
+            }
+
+            // Asked for last, so that a fault is not lost on changes that are refused anyway.
+            if (results.Count > 0 && takeOutcome()?.Failure is { } failure)
+            {
+                throw ApiException.BadRequest(failure.Code, failure.Message);
             }
         });
         return results.Count > 0

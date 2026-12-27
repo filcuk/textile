@@ -187,6 +187,41 @@ public sealed class XmlaTests : IAsyncLifetime
         Assert.Contains("over plain HTTP", error.ToString(), StringComparison.Ordinal);
     }
 
+    [Fact(Skip = NeedsWindows, SkipUnless = nameof(IsWindows))]
+    public async Task Failed_outcome_refuses_one_change_with_its_message()
+    {
+        await CreateModelAsync("Sales", ("definition/roles/Readers.tmdl", "role Readers\n"));
+        await AddFaultAsync("""{"path":"/xmla/*","outcome":"Failed","errorCode":"Broken","message":"It broke"}""");
+        Assert.Empty(ReadMembers("Sales", "Readers"));
+        var error = Assert.ThrowsAny<Exception>(() => AddMember("Sales"));
+        Assert.Contains("It broke", error.Message, StringComparison.Ordinal);
+        Assert.Empty(ReadMembers("Sales", "Readers"));
+        AddMember("Sales");
+        Assert.Equal(["ann@example.com:User"], ReadMembers("Sales", "Readers"));
+    }
+
+    [Theory(Skip = NeedsWindows, SkipUnless = nameof(IsWindows))]
+    [InlineData("\"status\":429", "(429)")]
+    [InlineData("\"status\":503", "(503)")]
+    [InlineData("\"drop\":\"Request\"", "sending the request")]
+    [InlineData("\"drop\":\"Answer\"", "sending the request")]
+    public async Task Clients_report_http_errors_and_lost_connections(string effect, string reported)
+    {
+        await CreateModelAsync("Sales", ("definition/roles/Readers.tmdl", "role Readers\n"));
+        await AddFaultAsync($$"""{"path":"/xmla/*",{{effect}},"times":100}""");
+        var error = Assert.ThrowsAny<Exception>(() => Connect("Sales").Dispose());
+        Assert.Contains(reported, error.InnerException?.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("Request")]
+    [InlineData("Answer")]
+    public async Task Dropped_connections_close_without_an_answer(string drop)
+    {
+        await AddFaultAsync($$"""{"path":"/v1/workspaces","drop":"{{drop}}","times":100}""");
+        await Assert.ThrowsAsync<HttpRequestException>(() => _client.GetAsync("/v1/workspaces", Cancellation));
+    }
+
     [Theory]
     [InlineData("role A\n\nrole a\n")]
     [InlineData("role A\n\tmodelPermission: 2\n")]
@@ -227,6 +262,16 @@ public sealed class XmlaTests : IAsyncLifetime
         server.Connect($"Data Source={_client.BaseAddress}xmla/{_workspace};Initial Catalog={model};Connect Timeout=15");
         return server;
     }
+
+    private void AddMember(string model)
+    {
+        using var server = Connect(model);
+        var tabular = server.Databases.FindByName(model).Model;
+        tabular.Roles["Readers"].Members.Add(Member("ann@example.com"));
+        tabular.SaveChanges();
+    }
+
+    private Task AddFaultAsync(string json) => PostAsync(HttpStatusCode.OK, "/_textile/faults", json);
 
     private string[] ReadMembers(string model, string role)
     {

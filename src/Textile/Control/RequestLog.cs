@@ -3,10 +3,11 @@ using Textile.Core;
 namespace Textile.Control;
 
 /// <param name="Time">Emulated time.</param>
+/// <param name="Status">Missing if no answer was sent.</param>
 /// <param name="ErrorCode">The error sent, <c>TextileNotEmulated</c> for unsupported calls.</param>
 /// <param name="FaultId">The last fault that applied to the request.</param>
 public sealed record LoggedRequest(
-    long Number, DateTimeOffset Time, string Method, string Path, string? Query, int Status, string? ErrorCode, string? FaultId);
+    long Number, DateTimeOffset Time, string Method, string Path, string? Query, int? Status, string? ErrorCode, string? FaultId);
 
 public sealed record LoggedRequestList(IReadOnlyList<LoggedRequest> Value);
 
@@ -17,6 +18,7 @@ public sealed class RequestLog
     private const string Hidden = "hidden";
     private static readonly object ErrorKey = new();
     private static readonly object FaultKey = new();
+    private static readonly object DroppedKey = new();
 
     private readonly Lock _gate = new();
     private readonly Queue<LoggedRequest> _requests = new();
@@ -25,6 +27,8 @@ public sealed class RequestLog
     public static void NoteError(HttpContext context, string code) => context.Items[ErrorKey] = code;
 
     public static void NoteFault(HttpContext context, string id) => context.Items[FaultKey] = id;
+
+    public static void NoteDropped(HttpContext context) => context.Items[DroppedKey] = true;
 
     public void Add(HttpContext context, DateTimeOffset time)
     {
@@ -39,7 +43,7 @@ public sealed class RequestLog
 
             _requests.Enqueue(new LoggedRequest(
                 ++_count, time, request.Method, request.Path.Value ?? "", query.HasValue ? query.Value : null,
-                context.Response.StatusCode, context.Items[ErrorKey] as string, context.Items[FaultKey] as string));
+                context.Items.ContainsKey(DroppedKey) ? null : context.Response.StatusCode, context.Items[ErrorKey] as string, context.Items[FaultKey] as string));
         }
     }
 

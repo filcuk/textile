@@ -9,7 +9,7 @@ These are the agreed decisions. Most are not implemented yet; see [TODO.md](TODO
 - **Fake sign-in.** Any non-empty bearer token is accepted; a missing one returns `401`. XMLA over plain HTTP is the exception, because clients send no token there. Tokens are never logged or stored.
 - **Controllable time.** Long-running operations and jobs follow a test clock, and finish instantly by default.
 - **Nothing really executes.** Notebook, pipeline, dataflow and refresh runs are simulated.
-- **Failures on request.** Nothing fails by chance. Tests ask for a failure, and it applies a fixed number of times.
+- **Failures on request.** Nothing fails by chance. Tests ask for a failure, and it applies a fixed number of times. Simulated delays use real time, because clients measure their timeouts that way.
 - **Private request log.** Calls are kept in memory without headers or bodies.
 - **SQLite storage.** In memory by default, or in a file when requested.
 
