@@ -15,15 +15,13 @@ dotnet format --verify-no-changes           # check formatting
 
 ### Compatibility tests
 
-These run today's Python `fabric-tools` clients against a live textile. They need [uv](https://docs.astral.sh/uv/) and a `fabric-tools` checkout beside this one.
+These build the .NET `fabric-tools` and run that program against a live textile. They need Windows, [uv](https://docs.astral.sh/uv/) and a `fabric-tools` checkout beside this one. The build output goes to `artifacts/`, not into that checkout.
 
 ```shell
 dotnet build
 cd tests/compat
 uv run pytest
 ```
-
-After changing `fabric-tools`, run `uv sync --reinstall-package fabric-tools` first.
 
 The tests that use Microsoft's XMLA client only run on Windows.
 

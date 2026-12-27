@@ -12,24 +12,33 @@
 - [x] Simulated failures and request log
 - [x] Contract checks, CI, Windows/Linux/macOS builds, container image, public coverage table
 
-## Later
+## Milestone 2: everything that needs no tenant
 
-- [ ] Releases: publish the binaries and the container image, with the licences of bundled packages
-- [ ] Capture sanitised responses from a dev workspace and resolve `assumed` behaviours
-- [ ] XMLA over `powerbi://`, which also allows model names with punctuation, but needs HTTPS on port 443 with a trusted certificate
-- [ ] XMLA beyond role members: tables, queries, creating roles
-- [ ] TMDL and TMSL conversion
-- [ ] Notebook `ipynb` and `fabricGitSource` conversion, ideally after the tenant capture
+In this order:
+
+- [x] Compatibility tests with the .NET `fabric-tools`
 - [ ] Default definitions for items created without one
 - [ ] Notebook-specific job URLs, job parameters and job schedules
 - [ ] Power BI beyond `fabric-tools`: listing groups and datasets, My workspace addresses, enhanced refresh, `.xlsx` imports
 - [ ] Simulated failures for XMLA, dropped connections and slow answers
+- [ ] Notebook `ipynb` and `fabricGitSource` conversion
+- [ ] TMDL and TMSL conversion
+- [ ] Releases: publish the binaries and the container image, with the licences of bundled packages. Test the container image first
+
+## Milestone 3: checks against real Fabric
+
+Only a free Fabric account is available, no Premium or paid capacity.
+
+- [ ] Find out which `assumed` behaviours a free account can check
+- [ ] Capture sanitised responses with an opt-in recorder, and resolve those behaviours
+- [ ] List the ones that stay unconfirmed in [DESIGN.md](DESIGN.md)
+
+## Later, when needed
+
+- [ ] XMLA over `powerbi://`, which also allows model names with punctuation, but needs HTTPS on port 443 with a trusted certificate
+- [ ] XMLA beyond role members: tables, queries, creating roles
 - [ ] API coverage beyond `fabric-tools`
 
 ## Outside this repository
 
-- [x] `fabric-tools`: one endpoint setting for Fabric, Power BI and XMLA, with a fake token
-- [ ] `fabric-tools`: push the fixes, then set the variable `FABRIC_TOOLS_REF` of this repository to that commit, so CI runs the compatibility tests
-- [x] `fabric-tools`: `dataflow deploy --publish` never returned
-- [ ] `fabric-tools`: `paginated-report deploy` onto an existing report always fails, because the name taken from the file is rejected as `--name`. Then remove the expected failure in `tests/compat/test_powerbi.py`
-- [ ] `fabric-tools`: `dataflow-gen1 deploy` from a remote origin fails without `--name`. Then remove the expected failure in the same file
+- [ ] `fabric-tools`: push the .NET version, then set the variable `FABRIC_TOOLS_REF` of this repository to that commit, so CI runs the compatibility tests

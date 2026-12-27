@@ -4,7 +4,7 @@ Guidance for AI agents working on textile.
 
 ## Goal
 
-A local, stateful emulator of the Fabric and Power BI REST APIs. The first milestone is every call made by `fabric-tools`. That tool may be rewritten in .NET, so textile must work for any HTTP client.
+A local, stateful emulator of the Fabric and Power BI REST APIs. The first milestone is every call made by `fabric-tools`. That tool is a .NET program, but textile must work for any HTTP client.
 
 Read [DESIGN.md](DESIGN.md) before changing behaviour, [STRUCTURE.md](STRUCTURE.md) for the layout and [DEVELOPMENT.md](DEVELOPMENT.md) for commands.
 

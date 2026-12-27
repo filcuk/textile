@@ -1,4 +1,4 @@
-"""Deploy, compare, overwrite, download and delete each kind through the fabric-tools CLI."""
+"""Deploy, compare, overwrite, download and delete each kind through the fabric-tools program."""
 
 from __future__ import annotations
 
@@ -6,7 +6,8 @@ import json
 from pathlib import Path
 
 import pytest
-from fabric_tools.client import FabricClient
+
+from conftest import Api
 
 DEV = "10000000-0000-4000-8000-000000000001"
 TEST = "10000000-0000-4000-8000-000000000002"
@@ -105,9 +106,9 @@ def change(path: Path) -> None:
     path.write_text(text, encoding="utf-8")
 
 
-def cycle(cli, fabric: FabricClient, tmp_path: Path, command: str, kind: str, source: Path, edited: str) -> None:
+def cycle(cli, api: Api, tmp_path: Path, command: str, kind: str, source: Path, edited: str) -> None:
     cli(command, "deploy", "-o", str(source), "-t", TEST, "-n", "Sample", "-s")
-    (item,) = fabric.list_items(TEST, type=kind)
+    (item,) = api.items(TEST, kind)
     remote = f"{TEST}:{item['id']}"
 
     # Work from a download, because Fabric adds .platform and some kinds compare it.
@@ -122,22 +123,22 @@ def cycle(cli, fabric: FabricClient, tmp_path: Path, command: str, kind: str, so
     cli(command, "compare", "-o", str(copy), "-t", remote)
 
     cli(command, "delete", "-t", remote, "-s")
-    assert fabric.list_items(TEST, type=kind) == []
+    assert api.items(TEST, kind) == []
 
 
 @pytest.mark.parametrize("name", KINDS)
-def test_full_cycle(name: str, cli, fabric: FabricClient, tmp_path: Path) -> None:
+def test_full_cycle(name: str, cli, api: Api, tmp_path: Path) -> None:
     command, kind, suffix, files, edited = KINDS[name]
     source = write(tmp_path / f"Sample{suffix}", files)
-    cycle(cli, fabric, tmp_path, command, kind, source, edited)
+    cycle(cli, api, tmp_path, command, kind, source, edited)
 
 
 @pytest.mark.parametrize("content", ["definition/report.json", "report.json"], ids=["pbir", "legacy"])
-def test_report_cycle(content: str, cli, fabric: FabricClient, tmp_path: Path) -> None:
+def test_report_cycle(content: str, cli, api: Api, tmp_path: Path) -> None:
     _, _, suffix, files, _ = KINDS["semantic-model"]
     model = write(tmp_path / f"Model{suffix}", files)
     cli("semantic-model", "deploy", "-o", str(model), "-t", DEV, "-n", "Model", "-s")
-    (item,) = fabric.list_items(DEV, type="SemanticModel")
+    (item,) = api.items(DEV, "SemanticModel")
     report = write(
         tmp_path / "Sample.Report",
         {
@@ -148,5 +149,5 @@ def test_report_cycle(content: str, cli, fabric: FabricClient, tmp_path: Path) -
             content: {"config": "{}"},
         },
     )
-    cycle(cli, fabric, tmp_path, "report", "Report", report, content)
-    assert fabric.list_items(DEV, type="SemanticModel") == [item]
+    cycle(cli, api, tmp_path, "report", "Report", report, content)
+    assert api.items(DEV, "SemanticModel") == [item]

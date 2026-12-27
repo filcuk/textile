@@ -13,7 +13,7 @@ src/Textile/
   Seeds/           Built-in demo seed
 tests/
   Textile.Tests/   API tests, in process except for XMLA
-  compat/          The Python fabric-tools, run against textile over HTTP
+  compat/          The real fabric-tools program, run against textile (Windows only)
   smoke.py         Quick check of a published build or container
 specs/
   update.py        Downloads and trims Microsoft's API specifications

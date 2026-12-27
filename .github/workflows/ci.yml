@@ -40,7 +40,7 @@ jobs:
   # Runs once the repository variable FABRIC_TOOLS_REF names a commit of fabric-tools to test against.
   compat:
     if: vars.FABRIC_TOOLS_REF != ''
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
         with:
@@ -60,7 +60,7 @@ jobs:
           enable-cache: false
       - run: dotnet build src/Textile
         working-directory: textile
-      - run: uv run pytest -rx
+      - run: uv run pytest
         working-directory: textile/tests/compat
 
   # Native builds cannot be made for another operating system, so each has its own runner.

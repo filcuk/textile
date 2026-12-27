@@ -131,4 +131,4 @@ textile implements the `http://` form, at `/xmla/<workspaceId>`. Both forms were
 - Loading a model is one batch of `TMSCHEMA_*` requests. Every answer needs a schema with columns, including a `Version` column, even when it has no rows.
 - Saving a member sends `Create` or `Delete` of `RoleMemberships`, keyed by the numeric IDs the server returned.
 - On .NET, `Microsoft.AnalysisServices` 19.120.4 supports `http://` only on Windows with the .NET Desktop runtime. On Linux it stops with `NotSupportedException` before sending anything.
-- Not tested: the `SqlServer` PowerShell module that today's `fabric-tools` uses, .NET 10 over `powerbi://` with a trusted certificate, and models with tables.
+- Not tested: the `SqlServer` PowerShell module, .NET 10 over `powerbi://` with a trusted certificate, and models with tables.
