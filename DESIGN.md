@@ -74,6 +74,21 @@ The checks that `assumed` behaviours need against real Fabric are scripted in `t
 | Table fields, `maxResults` from 1 to 100, and entries in `data` instead of `value` | `spec` |
 | `UnsupportedOperationForSchemasEnabledLakehouse` for listing tables; `delta` as format | `docs` |
 | A table is a folder directly in `Tables` with a `_delta_log`, found at once and listed in order of creation; `InvalidParameter` for `maxResults` | `assumed` |
+| Git connection, credentials and status: fields, values, most error codes, and `202` or `200` | `spec` |
+| `GitCredentialsNotConfigured`; which side is synced first, and that two filled sides need a strategy | `docs` |
+| With `PreferRemote`, items that are only in the workspace count as deleted in Git; with `PreferWorkspace`, the other way round | Derived from `docs`, otherwise `assumed` |
+| `initializeConnection` leaves out `workspaceHead`, and the status has an empty one, until the workspace is updated from Git | Null: `spec`; empty: `assumed` |
+| Initializing again only reports what is left to do, once the workspace is synced to a commit | `assumed` |
+| Items match by `logicalId`. When connecting, items of the same type and name get the one from Git, or are refused if they have another | `docs`; code `ConflictingLogicalIds`: `assumed` |
+| Outside of connecting, new items of the same type and name on both sides are a conflict | `assumed` |
+| Item directories: `<name>.<type>`, workspace folders above them, `.platform`; a renamed directory is no change; empty folders are left out | `docs` |
+| Characters that a directory name cannot have become HTML numbers. Another page says that the logical ID is used instead | `docs`, contradictory |
+| In Git, a report names a model of the same workspace by its path; models are stored as `TMDL` and notebooks as source | `docs`; that other models keep `byConnection`: `assumed` |
+| When connecting, line breaks and the layout of JSON make no difference | `assumed` |
+| Types without Git integration are ignored | `docs` |
+| `GitProviderResourceNotFound`, `GitConnectionNotInitialized`, `CorruptedPayload` for a broken repository, and `InvalidRequest` for invalid connections | `assumed` |
+| GitHub needs configured credentials | `spec` |
+| A missing connection is reported before a missing capacity | `assumed` |
 | A role assignment has the ID of its principal | From Microsoft's examples |
 | `RoleAssignmentNotFound`, `PrincipalAlreadyHasWorkspaceRolePermissions`, and `InvalidRequest` for the last admin | `assumed` |
 | Creating a report or semantic model without a definition returns `InvalidRequest` | `assumed` |
@@ -167,6 +182,10 @@ The checks that `assumed` behaviours need against real Fabric are scripted in `t
 - Table maintenance succeeds even if the table does not exist, and accepts retention periods under seven days.
 - Soft and hard deletion look the same, because recovery is not emulated.
 - Domains do not exist as objects.
+- Git repositories are built in. Nothing outside textile is ever contacted, so credentials and connection IDs are accepted as given.
+- Every new branch starts with an empty commit, so that it always has a commit ID. Commit IDs are random, not hashes. Branches have a simple line of commits, without merges.
+- Names of organizations, owners, projects and repositories ignore case; those of branches, folders and files do not.
+- Item IDs inside definitions, such as the notebook of a pipeline, are the same in Git as in the workspace. Fabric replaces some of them.
 - An operation's effect is visible at once, even while the operation still reports `Running`. If it is going to fail or get stuck, there is no effect at all.
 - Jobs succeed unless a fault says otherwise. Of `executionData`, only the engine of a notebook, the options and parameters of a dataflow, and the settings of table maintenance are checked.
 - Scheduled jobs are recorded, with their due time, when someone next looks at the item's jobs. They therefore use the definition the item has at that moment. The service's limits on the number of jobs are not applied.

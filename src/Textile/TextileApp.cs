@@ -61,6 +61,7 @@ public static class TextileApp
         app.UseRouting();
 
         app.MapControl();
+        app.MapGitControl();
         app.MapCapacities();
         app.MapWorkspaces();
         app.MapRoleAssignments();
@@ -72,6 +73,7 @@ public static class TextileApp
         app.MapJobs();
         app.MapSchedules();
         app.MapActivityRuns();
+        app.MapGit();
         app.MapOneLake();
         app.MapXmla();
         app.MapGroups();

@@ -11,7 +11,7 @@ from typing import Any
 SAFE = {
     "activityType", "artifactType", "capacityAssignmentProgress", "code", "configuredBy", "contentProviderType",
     "createdReport", "currentRefreshType", "datasetMode", "defaultSchema", "encoding", "endpoint", "errorCode", "extendedStatus",
-    "failureType", "format", "importState", "importantNotice", "invokeType", "itemType", "jobType", "language",
+    "failureType", "format", "gitConnectionState", "importState", "importantNotice", "invokeType", "itemType", "jobType", "language",
     "message", "moreDetails", "path", "payloadType", "provisioningStatus", "refreshType", "reportType", "resourceType", "sensitivity",
     "state", "status", "targetStorageMode", "type", "weekdays", "times",
 }  # fmt: skip

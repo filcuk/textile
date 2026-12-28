@@ -37,7 +37,7 @@ Each part comes with its checks against real Fabric.
 - [x] HTTPS, opt-in
 - [x] OneLake files
 - [x] Table listing
-- [ ] Git: built-in repository, connection and status
+- [x] Git: built-in repository, connection and status
 - [ ] Git: commit and update
 - [ ] Deployment pipelines
 - [ ] Release `v0.2.0`
@@ -53,6 +53,7 @@ The checks are scripted in `tests/fabric/`, ready to run at any time; see [DEVEL
 - [x] Lakehouses
 - [x] OneLake files
 - [x] Lakehouse tables
+- [x] Git calls without a connection
 - [ ] Definitions
 - [ ] Jobs and schedules
 - [ ] Power BI
@@ -91,6 +92,18 @@ Still to script:
 
 - [ ] Names that start with a digit or underscore, which the checks cannot create because every name starts with their own
 - [ ] Files of other items in OneLake, and what listing a whole workspace shows
+
+### Git
+
+These need a real repository, and credentials for it.
+
+- [ ] Connecting: errors for a missing repository, branch or folder, and for conflicting logical IDs
+- [ ] `initializeConnection`: `workspaceHead` and `requiredAction` in each case, status before it and before the first update, and calling it again
+- [ ] With `PreferRemote`, what happens to items that are only in the workspace
+- [ ] Status: `SameChanges`, items deleted on both sides, moved items, namesakes on both sides, renamed directories, and `.platform` in the file details
+- [ ] Directory names for items with special characters, and for two items that would get the same one
+- [ ] Exact files of each kind: report connections, IDs inside pipelines and other definitions, and line breaks
+- [ ] Broken repositories: invalid `.platform`, repeated logical IDs, item directories inside others
 
 ### Jobs
 
@@ -135,6 +148,8 @@ Still to script:
 - [ ] The `sqlEndpoints` addresses
 - [ ] The Blob API of OneLake, which `deltalake` and similar tools use, and leases
 - [ ] Consider loading files into lakehouse tables
+- [ ] Git `connectionSettings`, which is in preview, and item directories with the old `item.metadata.json`
+- [ ] Consider replacing item IDs inside definitions in Git, as Fabric does
 - [ ] Consider a real local Git repository in place of the built-in one, so that `git clone` and `push` work
 
 ## Outside this repository

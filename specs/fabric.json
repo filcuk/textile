@@ -665,6 +665,184 @@
     }
    }
   },
+  "/v1/workspaces/{workspaceId}/git/connection": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.gitIntegration.GitConnection"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/git/connect": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/git/disconnect": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/git/initializeConnection": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.gitIntegration.InitializeGitConnectionResponse"
+     }
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/git/status": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.gitIntegration.GitStatusResponse"
+     }
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/git/myGitCredentials": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.gitIntegration.GitCredentialsConfigurationResponse"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "patch": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.gitIntegration.GitCredentialsConfigurationResponse"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
   "/v1/capacities": {
    "get": {
     "200": {
@@ -3159,6 +3337,26 @@
     }
    }
   },
+  "common.definitions.AzureDevOpsDetails": {
+   "type": "object",
+   "required": [
+    "organizationName",
+    "projectName"
+   ],
+   "properties": {
+    "organizationName": {
+     "type": "string"
+    },
+    "projectName": {
+     "type": "string"
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.GitProviderDetails"
+    }
+   ]
+  },
   "common.definitions.EntireTenantPrincipal": {
    "type": "object",
    "allOf": [
@@ -3265,6 +3463,64 @@
      "format": "uuid"
     }
    }
+  },
+  "common.definitions.GitHubDetails": {
+   "type": "object",
+   "required": [
+    "ownerName"
+   ],
+   "properties": {
+    "ownerName": {
+     "type": "string"
+    },
+    "customDomainName": {
+     "type": "string"
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.GitProviderDetails"
+    }
+   ]
+  },
+  "common.definitions.GitProviderDetails": {
+   "type": "object",
+   "required": [
+    "gitProviderType",
+    "repositoryName",
+    "branchName",
+    "directoryName"
+   ],
+   "properties": {
+    "gitProviderType": {
+     "$ref": "common.definitions.GitProviderType"
+    },
+    "repositoryName": {
+     "type": "string"
+    },
+    "branchName": {
+     "type": "string"
+    },
+    "directoryName": {
+     "type": "string"
+    }
+   },
+   "discriminator": "gitProviderType",
+   "variants": {
+    "AzureDevOps": {
+     "$ref": "common.definitions.AzureDevOpsDetails"
+    },
+    "GitHub": {
+     "$ref": "common.definitions.GitHubDetails"
+    }
+   }
+  },
+  "common.definitions.GitProviderType": {
+   "type": "string",
+   "enum": [
+    "AzureDevOps",
+    "GitHub"
+   ]
   },
   "common.definitions.GroupPrincipal": {
    "type": "object",
@@ -4825,6 +5081,261 @@
     {
      "$ref": "common.definitions.PaginatedResponse"
     }
+   ]
+  },
+  "platform.definitions.gitIntegration.AutomaticGitCredentialsResponse": {
+   "type": "object",
+   "allOf": [
+    {
+     "$ref": "platform.definitions.gitIntegration.GitCredentialsConfigurationResponse"
+    }
+   ]
+  },
+  "platform.definitions.gitIntegration.ChangeType": {
+   "type": "string",
+   "enum": [
+    "Added",
+    "Deleted",
+    "Modified"
+   ]
+  },
+  "platform.definitions.gitIntegration.ConfiguredConnectionGitCredentialsResponse": {
+   "type": "object",
+   "required": [
+    "connectionId"
+   ],
+   "properties": {
+    "connectionId": {
+     "$ref": "platform.definitions.gitIntegration.ConnectionId"
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "platform.definitions.gitIntegration.GitCredentialsConfigurationResponse"
+    }
+   ]
+  },
+  "platform.definitions.gitIntegration.ConflictType": {
+   "type": "string",
+   "enum": [
+    "None",
+    "Conflict",
+    "SameChanges"
+   ]
+  },
+  "platform.definitions.gitIntegration.ConnectionId": {
+   "type": "string",
+   "format": "uuid"
+  },
+  "platform.definitions.gitIntegration.GitConnection": {
+   "type": "object",
+   "properties": {
+    "gitProviderDetails": {
+     "$ref": "common.definitions.GitProviderDetails"
+    },
+    "gitSyncDetails": {
+     "$ref": "platform.definitions.gitIntegration.GitSyncDetails"
+    },
+    "gitConnectionState": {
+     "$ref": "platform.definitions.gitIntegration.GitConnectionState"
+    },
+    "gitConnectionType": {
+     "$ref": "platform.definitions.gitIntegration.GitConnectionType"
+    }
+   }
+  },
+  "platform.definitions.gitIntegration.GitConnectionState": {
+   "type": "string",
+   "enum": [
+    "NotConnected",
+    "Connected",
+    "ConnectedAndInitialized"
+   ]
+  },
+  "platform.definitions.gitIntegration.GitConnectionType": {
+   "type": "string",
+   "enum": [
+    "Full",
+    "Selective"
+   ]
+  },
+  "platform.definitions.gitIntegration.GitCredentialsConfigurationResponse": {
+   "type": "object",
+   "required": [
+    "source"
+   ],
+   "properties": {
+    "source": {
+     "$ref": "platform.definitions.gitIntegration.GitCredentialsSource"
+    }
+   },
+   "discriminator": "source",
+   "variants": {
+    "ConfiguredConnection": {
+     "$ref": "platform.definitions.gitIntegration.ConfiguredConnectionGitCredentialsResponse"
+    },
+    "Automatic": {
+     "$ref": "platform.definitions.gitIntegration.AutomaticGitCredentialsResponse"
+    },
+    "None": {
+     "$ref": "platform.definitions.gitIntegration.NoneGitCredentialsResponse"
+    }
+   }
+  },
+  "platform.definitions.gitIntegration.GitCredentialsSource": {
+   "type": "string",
+   "enum": [
+    "ConfiguredConnection",
+    "Automatic",
+    "None"
+   ]
+  },
+  "platform.definitions.gitIntegration.GitFileChange": {
+   "type": "object",
+   "required": [
+    "path",
+    "conflictType"
+   ],
+   "properties": {
+    "path": {
+     "type": "string"
+    },
+    "workspaceChange": {
+     "$ref": "platform.definitions.gitIntegration.ChangeType"
+    },
+    "remoteChange": {
+     "$ref": "platform.definitions.gitIntegration.ChangeType"
+    },
+    "conflictType": {
+     "$ref": "platform.definitions.gitIntegration.ConflictType"
+    }
+   }
+  },
+  "platform.definitions.gitIntegration.GitStatusResponse": {
+   "type": "object",
+   "required": [
+    "workspaceHead",
+    "remoteCommitHash",
+    "changes"
+   ],
+   "properties": {
+    "workspaceHead": {
+     "type": "string"
+    },
+    "remoteCommitHash": {
+     "type": "string"
+    },
+    "changes": {
+     "type": "array",
+     "items": {
+      "$ref": "platform.definitions.gitIntegration.ItemChange"
+     }
+    }
+   }
+  },
+  "platform.definitions.gitIntegration.GitSyncDetails": {
+   "type": "object",
+   "required": [
+    "head",
+    "lastSyncTime"
+   ],
+   "properties": {
+    "head": {
+     "type": "string"
+    },
+    "lastSyncTime": {
+     "type": "string",
+     "format": "date-time"
+    }
+   }
+  },
+  "platform.definitions.gitIntegration.InitializeGitConnectionResponse": {
+   "type": "object",
+   "properties": {
+    "requiredAction": {
+     "$ref": "platform.definitions.gitIntegration.RequiredAction"
+    },
+    "workspaceHead": {
+     "type": "string"
+    },
+    "remoteCommitHash": {
+     "type": "string"
+    }
+   }
+  },
+  "platform.definitions.gitIntegration.ItemChange": {
+   "type": "object",
+   "required": [
+    "itemMetadata",
+    "conflictType"
+   ],
+   "properties": {
+    "itemMetadata": {
+     "$ref": "platform.definitions.gitIntegration.ItemMetadata"
+    },
+    "remoteChange": {
+     "$ref": "platform.definitions.gitIntegration.ChangeType"
+    },
+    "workspaceChange": {
+     "$ref": "platform.definitions.gitIntegration.ChangeType"
+    },
+    "conflictType": {
+     "$ref": "platform.definitions.gitIntegration.ConflictType"
+    },
+    "fileChanges": {
+     "type": "array",
+     "items": {
+      "$ref": "platform.definitions.gitIntegration.GitFileChange"
+     }
+    }
+   }
+  },
+  "platform.definitions.gitIntegration.ItemIdentifier": {
+   "type": "object",
+   "properties": {
+    "objectId": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "logicalId": {
+     "type": "string",
+     "format": "uuid"
+    }
+   }
+  },
+  "platform.definitions.gitIntegration.ItemMetadata": {
+   "type": "object",
+   "required": [
+    "itemIdentifier",
+    "itemType",
+    "displayName"
+   ],
+   "properties": {
+    "itemIdentifier": {
+     "$ref": "platform.definitions.gitIntegration.ItemIdentifier"
+    },
+    "itemType": {
+     "$ref": "common.definitions.ItemType"
+    },
+    "displayName": {
+     "type": "string"
+    }
+   }
+  },
+  "platform.definitions.gitIntegration.NoneGitCredentialsResponse": {
+   "type": "object",
+   "allOf": [
+    {
+     "$ref": "platform.definitions.gitIntegration.GitCredentialsConfigurationResponse"
+    }
+   ]
+  },
+  "platform.definitions.gitIntegration.RequiredAction": {
+   "type": "string",
+   "enum": [
+    "None",
+    "UpdateFromGit",
+    "CommitToGit"
    ]
   },
   "platform.definitions.platform.Capacities": {

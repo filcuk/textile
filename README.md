@@ -76,12 +76,35 @@ These endpoints need no token:
 | `POST /_textile/faults` | Make matching requests fail or answer slowly; see below |
 | `GET /_textile/faults` | List faults, with how often each one still applies |
 | `DELETE /_textile/faults`, `DELETE /_textile/faults/{id}` | Remove all faults, or one |
+| `GET /_textile/git/...`, `POST /_textile/git/...` | Fill and read Git repositories; see [below](#git-repositories) |
 | `GET /_textile/requests` | List the latest 1000 API requests, oldest first |
 | `DELETE /_textile/requests` | Empty that list |
 
 ### Folders in seeds
 
 An item in a seed can name its `folder`, such as `"folder": "Sales/Raw"`. Missing folders are created.
+
+### Git repositories
+
+Workspaces connect to repositories inside textile, never to real ones. `git clone`, `git push` and pull requests do not work with them. Use these calls instead, which name a repository like Fabric's own `connect`:
+
+```json
+POST /_textile/git/branches
+{"gitProviderDetails": {"gitProviderType": "GitHub", "ownerName": "me", "repositoryName": "demo", "branchName": "main"}}
+
+POST /_textile/git/commits
+{"gitProviderDetails": {...}, "message": "Edit", "files": [{"path": "Load.Notebook/notebook-content.py", "content": "print(1)"}]}
+```
+
+| Call | Effect |
+|---|---|
+| `GET /_textile/git/branches` | List all branches with their latest commit |
+| `POST /_textile/git/branches` | Add an empty branch, and the repository if it is new. `from` starts it at another branch or commit |
+| `GET /_textile/git/commits?<names>` | List the commits of a branch, latest first |
+| `POST /_textile/git/commits` | Commit files. Each has a `path`, and one of `content`, `contentBase64` or `"deleted": true`, which also deletes folders |
+| `GET /_textile/git/files?<names>` | Read all files of a branch, or of an older `commit` |
+
+`<names>` are the fields of `gitProviderDetails`, such as `gitProviderType=GitHub&ownerName=me&repositoryName=demo&branchName=main`. With a `directoryName`, paths are relative to it.
 
 ### Capacities
 
@@ -147,6 +170,7 @@ Each entry has the method, path, query, status, error code, and the fault that a
 | Lakehouses | Create with or without schemas, read properties, list tables, table maintenance as a simulated job; each has a SQL endpoint |
 | OneLake files | List, create, write, read, rename and delete files and folders in lakehouses |
 | Folders | List, get, create, rename, move, delete |
+| Git integration | Connect to a [built-in repository](#git-repositories), credentials, initialize, status. Committing and updating are not supported yet |
 | Definitions | Get and update for the kinds below, including `updateMetadata` |
 | Long-running operations | Status and result |
 | Jobs | Run notebooks, pipelines, dataflows and table maintenance; dataflow apply changes and publish; list, get, cancel |
@@ -198,6 +222,13 @@ files = service.get_file_system_client("My workspace").get_directory_client("My_
 - The Blob API is limited to what these libraries need for reading. Its other calls return `501`, as do leases, and tools that only use it, such as `deltalake`, do not work.
 - Access rights cannot be changed, as in OneLake, and are not enforced.
 - A single request can carry up to 192 MB. Contents are kept in memory, or in the `--data` file.
+
+### Git integration
+
+- The branch must exist before a workspace can connect to it. The workspace also needs a capacity.
+- Sign-in to Azure DevOps or GitHub is not checked, and any connection ID is accepted.
+- A workspace or repository with items that Fabric supports in Git but textile does not, such as warehouses, returns `501`.
+- Reports refer to models of the same workspace by path. Other IDs inside definitions, such as the notebook of a pipeline, are not replaced as Fabric does.
 
 ### Power BI
 

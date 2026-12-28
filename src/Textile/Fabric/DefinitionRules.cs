@@ -159,7 +159,7 @@ public static partial class DefinitionRules
                 throw Corrupted("the definition exceeds 128 MB");
             }
 
-            if (JsonExtensions.Any(extension => path.EndsWith(extension, StringComparison.OrdinalIgnoreCase)))
+            if (IsJson(path))
             {
                 ParseJson(path, content).Dispose();
             }
@@ -232,6 +232,9 @@ public static partial class DefinitionRules
             ? id.ToString()
             : throw Corrupted("'definition.pbir' must reference a semantic model ID through byConnection");
     }
+
+    public static bool IsJson(string path) =>
+        JsonExtensions.Any(extension => path.EndsWith(extension, StringComparison.OrdinalIgnoreCase));
 
     public static JsonDocument ParseJson(string path, byte[] content)
     {

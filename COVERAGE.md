@@ -49,6 +49,13 @@ A listed call can still refuse some options with `501`. The [README](README.md#w
 | DELETE | `/v1/workspaces/{workspaceId}/{typed}/{itemId}` | Yes | Yes |
 | POST | `/v1/workspaces/{workspaceId}/{typed}/{itemId}/getDefinition` | Yes | Yes |
 | POST | `/v1/workspaces/{workspaceId}/{typed}/{itemId}/updateDefinition` | Yes | Yes |
+| GET | `/v1/workspaces/{workspaceId}/git/connection` | Yes | No |
+| POST | `/v1/workspaces/{workspaceId}/git/connect` | Yes | No |
+| POST | `/v1/workspaces/{workspaceId}/git/disconnect` | Yes | No |
+| GET | `/v1/workspaces/{workspaceId}/git/myGitCredentials` | Yes | No |
+| PATCH | `/v1/workspaces/{workspaceId}/git/myGitCredentials` | Yes | No |
+| POST | `/v1/workspaces/{workspaceId}/git/initializeConnection` | Yes | No |
+| GET | `/v1/workspaces/{workspaceId}/git/status` | Yes | No |
 | GET | `/v1/operations/{operationId}` | Yes | Yes |
 | GET | `/v1/operations/{operationId}/result` | Yes | Yes |
 | GET | `/v1/workspaces/{workspaceId}/items/{itemId}/jobs/instances` | Yes | No |
@@ -80,7 +87,7 @@ A listed call can still refuse some options with `501`. The [README](README.md#w
 | POST | `/v1/workspaces/{workspaceId}/dataflows/{itemId}/jobs/applyChanges/schedules` | Yes | No |
 | POST | `/v1/workspaces/{workspaceId}/datapipelines/pipelineruns/{jobInstanceId}/queryactivityruns` | No | Yes |
 
-The last one is described in Microsoft's documentation, but not in the specification. `POST .../jobs/instances?jobType=` is an older form. Of the lakehouse addresses, those for loading tables, Livy sessions, materialized views and semantic views are not emulated, and neither are the `sqlEndpoints` addresses.
+The last one is described in Microsoft's documentation, but not in the specification. `POST .../jobs/instances?jobType=` is an older form. Of the lakehouse addresses, those for loading tables, Livy sessions, materialized views and semantic views are not emulated, and neither are the `sqlEndpoints` addresses. Of the Git addresses, `commitToGit`, `updateFromGit`, `connectionSettings` and `workspaceRelations` are not emulated yet.
 
 ## Power BI
 

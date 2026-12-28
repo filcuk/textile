@@ -41,6 +41,12 @@ CORE = {
     "/workspaces/{}/items/{}/jobs/instances/{}/cancel": "post",
     "/workspaces/{}/items/{}/jobs/{}/schedules": "get post",
     "/workspaces/{}/items/{}/jobs/{}/schedules/{}": "get patch delete",
+    "/workspaces/{}/git/connection": "get",
+    "/workspaces/{}/git/connect": "post",
+    "/workspaces/{}/git/disconnect": "post",
+    "/workspaces/{}/git/myGitCredentials": "get patch",
+    "/workspaces/{}/git/initializeConnection": "post",
+    "/workspaces/{}/git/status": "get",
     "/operations/{}": "get",
     "/operations/{}/result": "get",
 }

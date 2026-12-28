@@ -18,7 +18,7 @@ public sealed record Item(
 /// </summary>
 public sealed partial class Store : IDisposable
 {
-    private const int SchemaVersion = 12;
+    private const int SchemaVersion = 13;
     private const int PrimaryKeyViolation = 1555;
     private const int UniqueViolation = 2067;
 
@@ -212,6 +212,7 @@ public sealed partial class Store : IDisposable
                 {
                     Execute(Schema);
                     Execute(FileSchema);
+                    Execute(GitSchema);
                     Execute($"PRAGMA user_version = {SchemaVersion}");
                     AddCapacity(Capacity.Default);
                 });
@@ -284,6 +285,7 @@ public sealed partial class Store : IDisposable
     public void Clear() => InTransaction(() =>
     {
         Execute("DELETE FROM workspaces; DELETE FROM operations; DELETE FROM capacities");
+        Execute(ClearGit);
         AddCapacity(Capacity.Default);
     });
 
