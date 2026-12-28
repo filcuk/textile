@@ -34,7 +34,7 @@ Each part comes with its checks against real Fabric.
 - [x] Capacities and workspace roles
 - [x] Folders
 - [x] Lakehouse items
-- [ ] HTTPS, opt-in
+- [x] HTTPS, opt-in
 - [ ] OneLake files
 - [ ] Table listing
 - [ ] Git: built-in repository, connection and status

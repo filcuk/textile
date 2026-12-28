@@ -5,8 +5,8 @@ These are the agreed decisions. Most are not implemented yet; see [TODO.md](TODO
 - **One store behind both APIs.** A report deployed through Fabric also appears in the Power BI list.
 - **HTTP is the public interface.** Everything, including the test controls under `/_textile/`, must be usable from any language.
 - **Fail loudly.** A route or method textile does not support returns `501` with `TextileNotEmulated`, in the error shape of the API being called. Known limits return explicit errors.
-- **Local only.** The server binds to loopback unless `--listen` says otherwise, which containers need. HTTPS will be opt-in with a development certificate, and is needed for XMLA.
-- **Fake sign-in.** Any non-empty bearer token is accepted; a missing one returns `401`. XMLA over plain HTTP is the exception, because clients send no token there. Tokens are never logged or stored.
+- **Local only.** The server binds to loopback unless `--listen` says otherwise, which containers need. HTTPS is opt-in, on a second port, with the .NET development certificate or a given one. textile never creates or trusts certificates itself.
+- **Fake sign-in.** Any non-empty bearer token is accepted; a missing one returns `401`. XMLA is the exception, because clients send no token over plain HTTP. Tokens are never logged or stored.
 - **Controllable time.** Long-running operations and jobs follow a test clock, and finish instantly by default.
 - **Nothing really executes.** Notebook, pipeline, dataflow and refresh runs are simulated.
 - **Failures on request.** Nothing fails by chance. Tests ask for a failure, and it applies a fixed number of times. Simulated delays use real time, because clients measure their timeouts that way.
@@ -182,7 +182,7 @@ textile implements the `http://` form, at `/xmla/<workspaceId>`. Both forms were
 | `http://localhost:<port>/xmla` | Works | Works |
 | `powerbi://localhost/v1.0/myorg/<workspace>` | Works, with the certificate accepted in the client process | Reached the last step, then refused the untrusted certificate |
 
-- `powerbi://` always uses HTTPS. One call ignores a custom port and goes to 443, so textile would have to listen there.
+- `powerbi://` always uses HTTPS. One call ignores a custom port and goes to 443, so textile would have to listen there. `--https-port 443` allows that, but the calls themselves are not emulated.
 - Over `http://`, the client sends no token, so textile cannot require one on that path. It also names only the model, not the workspace, so the workspace must be part of the URL.
 - `powerbi://` exchanges the bearer token for another one, then sends that with the scheme `MwcToken`. `clusterResolve` is sent without a token.
 - `powerbi://` responses end with a zero byte. `http://` responses must not.

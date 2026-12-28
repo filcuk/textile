@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 import queue
 import re
+import shutil
+import ssl
 import subprocess
 import sys
 import tempfile
@@ -17,12 +19,15 @@ from pathlib import Path
 RDL = '<Report xmlns="http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition" />'
 
 
+TLS = ssl.create_default_context()
+
+
 def call(url: str, method: str = "GET", body: bytes | None = None, kind: str = "application/json", token: str = "fake"):
     request = urllib.request.Request(url, body, {"Content-Type": kind}, method=method)
     if token:
         request.add_header("Authorization", f"Bearer {token}")
     try:
-        with urllib.request.urlopen(request, timeout=10) as response:
+        with urllib.request.urlopen(request, timeout=10, context=TLS) as response:
             return response.status, response.read()
     except urllib.error.HTTPError as error:
         return error.code, error.read()
@@ -81,7 +86,7 @@ def exercise(url: str) -> str:
     return workspace
 
 
-def serve(executable: str, *options: str) -> tuple[subprocess.Popen, str]:
+def serve(executable: str, *options: str, scheme: str = "http") -> tuple[subprocess.Popen, str]:
     process = subprocess.Popen(
         [executable, "serve", "--port", "0", *options], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True
     )
@@ -90,7 +95,7 @@ def serve(executable: str, *options: str) -> tuple[subprocess.Popen, str]:
     def read() -> None:
         for line in process.stdout or ():
             print(line, end="")
-            if match := re.search(r"listening on: (http://\S+)", line):
+            if match := re.search(rf"listening on: ({scheme}://\S+)", line):
                 found.put(match[1])
         found.put(None)
 
@@ -98,6 +103,17 @@ def serve(executable: str, *options: str) -> tuple[subprocess.Popen, str]:
     url = found.get(timeout=30)
     assert url, "textile did not start"
     return process, url
+
+
+def make_certificate(folder: str) -> tuple[str, str] | None:
+    """Python cannot make one itself."""
+    if not (program := shutil.which("openssl")):
+        return None
+    certificate, key = str(Path(folder) / "cert.pem"), str(Path(folder) / "key.pem")
+    command = [program, "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj", "/CN=localhost"]
+    command += ["-addext", "subjectAltName=IP:127.0.0.1", "-keyout", key, "-out", certificate]
+    subprocess.run(command, check=True, capture_output=True)
+    return certificate, key
 
 
 def stop(process: subprocess.Popen) -> None:
@@ -121,6 +137,15 @@ def main() -> None:
             process, url = serve(executable, "--data", data)
             try:
                 expect(200, f"{url}/v1/workspaces/{workspace}")
+            finally:
+                stop(process)
+            if not (files := make_certificate(folder)):
+                raise SystemExit("HTTPS was not checked, because openssl is not installed.")
+            TLS.load_verify_locations(files[0])
+            options = ("--https-port", "0", "--certificate", files[0], "--certificate-key", files[1])
+            process, url = serve(executable, *options, scheme="https")
+            try:
+                exercise(url)
             finally:
                 stop(process)
     print("Smoke test passed.")

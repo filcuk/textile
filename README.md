@@ -37,6 +37,27 @@ Options after the image name are passed to `serve`. Keep `127.0.0.1` in `--publi
 
 To keep the state, add `--volume textile:/home/app` before the image name and `--data /home/app/textile.db` after it.
 
+### HTTPS
+
+Some clients, such as Microsoft's Azure Storage libraries, refuse to send tokens over plain HTTP. Add HTTPS on a port of its own; plain HTTP stays available:
+
+```shell
+./textile serve --https-port 5443
+```
+
+This uses the development certificate of the .NET SDK. Create it once with `dotnet dev-certs https --trust`, which also makes your computer trust it.
+
+Without the SDK, or in a container, pass your own certificate, for example from [mkcert](https://github.com/FiloSottile/mkcert):
+
+```shell
+./textile serve --https-port 5443 --certificate cert.pem --certificate-key key.pem
+```
+
+- PEM and PFX files work. If the key is in the same PEM file, leave out `--certificate-key`.
+- textile reads the password of an encrypted file from the variable `TEXTILE_CERTIFICATE_PASSWORD`.
+- The client must trust the certificate, and it must contain the name or address that the client uses. Some tools ignore the trust settings of the system: Python's `requests` reads `REQUESTS_CA_BUNDLE`, and Node.js reads `NODE_EXTRA_CA_CERTS`.
+- For a container, also publish the port and mount the files, which its user must be able to read.
+
 ### Tokens
 
 Any non-empty bearer token is accepted. If your client reads claims from the token, `textile token` prints a fake one. Never send a real token to textile.

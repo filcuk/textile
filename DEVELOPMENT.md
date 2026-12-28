@@ -117,7 +117,7 @@ docker build --tag textile .
 docker run --rm --publish 127.0.0.1:5080:5080 textile
 ```
 
-Check a published build, or a running container, with Python 3.10 or later:
+Check a published build, or a running container, with Python 3.10 or later. The first also needs `openssl`, for its HTTPS check:
 
 ```shell
 python tests/smoke.py artifacts/win-x64-aot/textile.exe
