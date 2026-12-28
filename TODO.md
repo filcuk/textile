@@ -28,11 +28,23 @@ In this order:
 
 ## Next: more of the API
 
-- [ ] Choose what to add beyond `fabric-tools`, and add each part with its checks against real Fabric
+Each part comes with its checks against real Fabric.
+
+- [x] Safe checks: a barrier around everything a run did not create, existing workspaces, dry run
+- [ ] Capacities and workspace roles
+- [ ] Folders
+- [ ] Lakehouse items
+- [ ] HTTPS, opt-in
+- [ ] OneLake files
+- [ ] Table listing
+- [ ] Git: built-in repository, connection and status
+- [ ] Git: commit and update
+- [ ] Deployment pipelines
+- [ ] Release `v0.2.0`
 
 ## Milestone 3: checks against real Fabric
 
-Nobody has access to a Fabric capacity yet. The checks are therefore scripted in `tests/fabric/`, ready to run at any time; see [DEVELOPMENT.md](DEVELOPMENT.md#checks-against-real-fabric).
+The checks are scripted in `tests/fabric/`, ready to run at any time; see [DEVELOPMENT.md](DEVELOPMENT.md#checks-against-real-fabric).
 
 - [x] Script that asks real Fabric and textile the same questions, records cleaned answers and compares them
 - [x] Workspaces, items, errors, paging
@@ -41,7 +53,7 @@ Nobody has access to a Fabric capacity yet. The checks are therefore scripted in
 - [ ] Power BI
 - [ ] XMLA, with Microsoft's client library
 - [ ] `fabric-tools`: deploy, compare, download, run and delete for each kind
-- [ ] Run everything against real Fabric, once somebody has a capacity. Power BI items also need a Pro licence
+- [ ] Run everything against real Fabric, in an existing workspace on a capacity. Power BI items also need a Pro licence
 
 Still to script:
 
@@ -99,6 +111,8 @@ Still to script:
 
 - [ ] XMLA over `powerbi://`, which also allows model names with punctuation, but needs HTTPS on port 443 with a trusted certificate
 - [ ] XMLA beyond role members: tables, queries, creating roles
+- [ ] Consider loading files into lakehouse tables
+- [ ] Consider a real local Git repository in place of the built-in one, so that `git clone` and `push` work
 
 ## Outside this repository
 

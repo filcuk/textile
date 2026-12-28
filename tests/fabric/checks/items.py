@@ -35,16 +35,16 @@ def invalid_bodies(service: Service) -> None:
         "no name": {},
         "empty name": {"displayName": ""},
         "name of the wrong type": {"displayName": {}},
-        "name that is too long": {"displayName": "x" * 300},
+        "name that is too long": {"displayName": f"{service.run} {'x' * 300}"},
     }.items():
         service.call(step, "POST", "/v1/workspaces", body)
 
 
 def workspace_names(service: Service) -> None:
-    service.workspace()
+    workspace = service.own_workspace()
     service.call("same name", "POST", "/v1/workspaces", {"displayName": service.run})
     service.call("same name in capitals", "POST", "/v1/workspaces", {"displayName": service.run.upper()})
-    service.call("read a workspace", "GET", f"/v1/workspaces/{service.workspace()}")
+    service.call("read a workspace", "GET", f"/v1/workspaces/{workspace}")
 
 
 def unknown_capacity(service: Service) -> None:
@@ -58,7 +58,10 @@ def invalid_items(service: Service) -> None:
     service.call("malformed item ID", "GET", f"{items}/abc")
     service.call("unknown type", "POST", items, {"displayName": f"{service.run} x", "type": "Nothing"})
     service.call("no type", "POST", items, {"displayName": f"{service.run} x"})
-    service.call("no name", "POST", items, {"type": "Notebook"})
+
+
+def item_without_name(service: Service) -> None:
+    service.call("no name", "POST", f"/v1/workspaces/{service.workspace()}/items", {"type": "Notebook"})
 
 
 def item_names(service: Service) -> None:
@@ -97,11 +100,12 @@ CHECKS = [
     Check("items", "Errors for missing and malformed IDs", errors),
     Check("items", "Missing, invalid and expired tokens", tokens),
     Check("items", "Invalid bodies when creating a workspace", invalid_bodies),
-    Check("items", "Taken workspace names", workspace_names, "capacity"),
-    Check("items", "Unknown capacity", unknown_capacity, "capacity"),
-    Check("items", "Invalid item requests", invalid_items, "capacity"),
-    Check("items", "Taken item names", item_names, "capacity"),
-    Check("items", "Taken names of models and reports", model_and_report_names, "capacity"),
-    Check("items", "Models and reports without a definition", without_definition, "capacity"),
-    Check("items", "Page size of lists", page_size, "capacity", slow=True),
+    Check("items", "Taken workspace names", workspace_names),
+    Check("items", "Unknown capacity", unknown_capacity),
+    Check("items", "Invalid item requests", invalid_items, "items"),
+    Check("items", "Item without a name", item_without_name, "whole workspace"),
+    Check("items", "Taken item names", item_names, "items"),
+    Check("items", "Taken names of models and reports", model_and_report_names, "items"),
+    Check("items", "Models and reports without a definition", without_definition, "items"),
+    Check("items", "Page size of lists", page_size, "whole workspace", slow=True),
 ]

@@ -33,6 +33,9 @@ class Cleaner:
     def __init__(self, run: str) -> None:
         self.run = run
         self.ids: dict[str, str] = {}
+        # An existing workspace, whose other items must not be recorded, and its name.
+        self.shared: str | None = None
+        self.shared_name: str | None = None
         self.secrets: list[str] = []
 
     def name_id(self, value: str, label: str) -> None:
@@ -86,6 +89,8 @@ class Cleaner:
             return value
         if key in TOKENS:
             return "<token>"
+        if self.shared_name and key in ("message", "moreDetails"):
+            value = re.sub(re.escape(self.shared_name), "<private>", value, flags=re.IGNORECASE)
         text = self.text(value)
         harmless = key in SAFE or not re.search(r"[^\W_]", PLACEHOLDER.sub("", text)) or "<run>" in text
         return text if harmless or re.fullmatch(r"[0:.TZ +-]+", text) else "<text>"
@@ -95,7 +100,9 @@ class Cleaner:
         if not isinstance(entry, dict):
             return True
         text = json.dumps(entry).lower()
-        return self.run.lower() in text or any(known in text for known in self.ids)
+        if str(entry.get("id")).lower() == self.shared:
+            return True
+        return self.run.lower() in text or any(known in text for known in self.ids if known != self.shared)
 
     def headers(self, headers: dict[str, str]) -> dict[str, str]:
         return {name: self.text(value) for name, value in sorted(headers.items()) if name in HEADERS}

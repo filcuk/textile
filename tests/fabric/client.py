@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 from collections.abc import Callable
@@ -17,10 +18,12 @@ from pathlib import Path
 from typing import Any
 
 from clean import Cleaner
+from guard import Guard
 
 RESOURCES = {"fabric": "https://api.fabric.microsoft.com", "powerbi": "https://analysis.windows.net/powerbi/api"}
 ROOTS = {"fabric": "https://api.fabric.microsoft.com", "powerbi": "https://api.powerbi.com"}
 MAX_WAIT = 900
+JOB_ENDS = {"Completed", "Failed", "Cancelled", "Deduped"}
 
 
 class CannotContinue(Exception):
@@ -56,13 +59,18 @@ class Answer:
 
 @dataclass
 class Check:
-    """What makes up one check in a recording."""
+    """What makes up one check in a recording.
+
+    `needs` is "nothing" (it may create ordinary workspaces), "items" (a workspace on a capacity, which may hold other
+    items) or "whole workspace" (one on a capacity that is there only for the checks). `jobs` marks checks that run jobs.
+    """
 
     group: str
     title: str
     run: Callable[["Service"], None]
     needs: str = "nothing"
     slow: bool = False
+    jobs: bool = False
     steps: dict[str, Any] = field(default_factory=dict)
     known: dict[str, str] = field(default_factory=dict)
     problem: str | None = None
@@ -71,16 +79,33 @@ class Check:
 class Service:
     """Real Fabric, or a running textile."""
 
-    def __init__(self, url: str | None, capacity: str | None, created: Path) -> None:
+    def __init__(
+        self,
+        url: str | None,
+        capacity: str | None = None,
+        *,
+        shared: str | None = None,
+        reserved: bool = False,
+        jobs: bool = False,
+        created: Path | None = None,
+        show: Callable[[str], None] | None = None,
+    ) -> None:
+        """`created` is the file that lists what to delete later, and `show` is told about every change."""
         self.url = url
         self.capacity = capacity
         self.run = f"textile-check-{uuid.uuid4().hex[:8]}"
+        self.guard = Guard(self.run, shared, reserved, jobs)
         self.cleaner = Cleaner(self.run)
         self.current: Check | None = None
         self._created = created
+        self._show = show
+        self._creating: set[str] = set()
         self._tokens: dict[str, tuple[str, float]] = {}
         self._opener = urllib.request.build_opener(_NoRedirect)
         self._workspace: str | None = None
+        if shared:
+            self.cleaner.name_id(shared, "workspace")
+            self.cleaner.shared = shared.lower()
 
     # Calls
 
@@ -101,9 +126,6 @@ class Service:
         `known` explains why textile differs on purpose.
         """
         answer = self._send(method, path, body, api, token)
-        if method == "POST" and path == "/v1/workspaces" and answer.status == 201:
-            self._remember(answer.id)
-            self.cleaner.name_id(answer.id, "workspace")
         if step:
             recorded: dict[str, Any] = {"status": answer.status, "headers": self.cleaner.headers(answer.headers)}
             if answer.content:
@@ -119,7 +141,19 @@ class Service:
         if known:
             self.current.known[step] = known
 
-    def _send(self, method: str, path: str, body: Any, api: str, token: str | None) -> Answer:
+    def _send(self, method: str, path: str, body: Any = None, api: str = "fabric", token: str | None = None) -> Answer:
+        """Every request goes through here, and so through the guard."""
+        self.guard.check(method, path, body, api)
+        if self._show and method != "GET":
+            name = body.get("displayName") if isinstance(body, dict) else None
+            self._show(f"{method} {path}{f' ({name[:60]})' if isinstance(name, str) and name else ''}")
+        if method == "POST":
+            self._remember_run()
+        answer = self._request(method, path, body, api, token)
+        self._track(method, path, answer)
+        return answer
+
+    def _request(self, method: str, path: str, body: Any, api: str, token: str | None) -> Answer:
         data = body.encode() if isinstance(body, str) else None if body is None else json.dumps(body).encode()
         for attempt in range(6):
             request = urllib.request.Request((self.url or ROOTS[api]) + path, data, method=method)
@@ -159,7 +193,7 @@ class Service:
             return answer
         end = time.monotonic() + MAX_WAIT
         while True:
-            state = self._send("GET", f"/v1/operations/{operation}", None, "fabric", None)
+            state = self._send("GET", f"/v1/operations/{operation}")
             if not isinstance(state.json, dict) or state.json.get("status") in ("Succeeded", "Failed"):
                 break
             if time.monotonic() > end:
@@ -168,12 +202,57 @@ class Service:
         self.call(step and f"{step}: operation", "GET", f"/v1/operations/{operation}")
         return self.call(step and f"{step}: result", "GET", f"/v1/operations/{operation}/result")
 
+    def job(self, step: str, item: str, kind: str, body: Any = None) -> None:
+        """Runs a job on an item, waits for it, and cancels it if it takes too long or the run is interrupted."""
+        jobs = f"/v1/workspaces/{self.workspace()}/items/{item}/jobs"
+        self.guard.starting_job = True
+        try:
+            answer = self.call(step, "POST", f"{jobs}/{kind}/instances", body)
+        finally:
+            self.guard.starting_job = False
+        if answer.status != 202:
+            return
+        instance = urllib.parse.urlsplit(answer.headers.get("location", "")).path.rsplit("/", 1)[-1]
+        self.cleaner.name_id(instance, "job")
+        end = time.monotonic() + MAX_WAIT
+        finished = False
+        try:
+            while time.monotonic() < end:
+                state = self._send("GET", f"{jobs}/instances/{instance}").json
+                if isinstance(state, dict) and state.get("status") in JOB_ENDS:
+                    finished = True
+                    break
+                time.sleep(0.2 if self.url else 10)
+        finally:
+            if not finished:
+                self._send("POST", f"{jobs}/instances/{instance}/cancel")
+        if not finished:
+            raise CannotContinue("a job took too long and was cancelled")
+        self.call(f"{step}: end", "GET", f"{jobs}/instances/{instance}")
+
     def workspace(self) -> str:
-        """The workspace that all checks of a run share."""
+        """The workspace for items: the existing one that was given, or our own."""
+        return self.guard.shared or self.own_workspace()
+
+    def own_workspace(self) -> str:
+        """A new workspace that all checks of a run share. It has a capacity only if one was given."""
         if self._workspace is None:
             body = {"displayName": self.run, **({"capacityId": self.capacity} if self.capacity else {})}
             self._workspace = self.call(None, "POST", "/v1/workspaces", body).id
         return self._workspace
+
+    def read_all(self, path: str) -> list[dict[str, Any]]:
+        """Reads all pages of a list."""
+        found: list[dict[str, Any]] = []
+        token = None
+        while True:
+            page = self._send("GET", path + (f"?continuationToken={urllib.parse.quote(token, safe='')}" if token else ""))
+            if page.status != 200 or not isinstance(page.json, dict):
+                raise CannotContinue(f"got status {page.status} instead of a list")
+            found += page.json.get("value", [])
+            token = page.json.get("continuationToken")
+            if not token:
+                return found
 
     def item(self, step: str | None, kind: str, name: str, parts: dict[str, Any] | None = None, format: str | None = None) -> Answer:
         """Creates an item, waits for it, and returns the answer that has its ID, or the error."""
@@ -185,25 +264,96 @@ class Service:
             self.cleaner.name_id(answer.json["id"], f"{kind.lower()} {len(self.cleaner.ids)}")
         return answer
 
-    # Cleaning up
+    # Keeping track, and cleaning up
 
-    def _remember(self, workspace: str) -> None:
-        if not self.url:
+    def _track(self, method: str, path: str, answer: Answer) -> None:
+        """Notes what a request created, before anything else can go wrong."""
+        parts = path.split("?")[0].split("/")[2:]
+        if method == "GET":
+            # The result of creating an item that took longer.
+            if len(parts) != 3 or parts[0] != "operations" or parts[2] != "result" or parts[1] not in self._creating:
+                return
+            kind = "item"
+        elif method == "POST" and len(parts) == 1:
+            kind = "workspace"
+        elif method == "POST" and len(parts) == 3 and parts[1].lower() == self.guard.shared:
+            kind = "item"
+            if answer.status == 202 and (operation := answer.headers.get("x-ms-operation-id")):
+                self._creating.add(operation)
+        else:
+            return
+        value = answer.json.get("id") if isinstance(answer.json, dict) and 200 <= answer.status < 300 else None
+        if value:
+            self.guard.created(kind, value)
+            self._write({"run": self.run, "kind": kind, "id": value})
+            if kind == "workspace":
+                self.cleaner.name_id(value, "workspace")
+
+    def _remember_run(self) -> None:
+        # Written before the first change, so that clean-up can look for objects whose ID never arrived.
+        if self._created and not any(entry["run"] == self.run for entry in self._entries()):
+            self._write({"run": self.run, "kind": "run", "shared": self.guard.shared})
+
+    def _write(self, entry: dict[str, Any]) -> None:
+        if self._created:
             self._created.parent.mkdir(parents=True, exist_ok=True)
             with self._created.open("a", encoding="utf-8") as file:
-                file.write(workspace + "\n")
+                file.write(json.dumps(entry) + "\n")
 
-    def delete_created(self) -> int:
-        """Deletes the workspaces that this script created, also those of earlier runs. Returns how many are left."""
-        if self.url or not self._created.exists():
-            return 0
-        left = []
-        for workspace in self._created.read_text(encoding="utf-8").split():
-            answer = self._send("DELETE", f"/v1/workspaces/{workspace}", None, "fabric", None)
-            if answer.status not in (200, 404):
-                left.append(workspace)
-        self._created.write_text("".join(f"{workspace}\n" for workspace in left), encoding="utf-8")
-        return len(left)
+    def _entries(self) -> list[dict[str, Any]]:
+        if not self._created or not self._created.exists():
+            return []
+        return [json.loads(line) for line in self._created.read_text(encoding="utf-8").splitlines() if line]
+
+    def clean_up(self) -> list[str]:
+        """Deletes what this script created, also in earlier runs. Returns a description of everything that is left."""
+        entries = self._entries()
+        if not entries or not self._created:
+            return []
+        own, left, keep = self.guard, [], []
+        try:
+            for run in dict.fromkeys(entry["run"] for entry in entries):
+                mine = [entry for entry in entries if entry["run"] == run]
+                try:
+                    problems = self._clean_up_run(run, mine)
+                except (CannotContinue, OSError) as error:
+                    problems = [f"{run}: could not be cleaned up ({error})"]
+                if problems:
+                    left += problems
+                    keep += mine
+        finally:
+            self.guard = own
+        self._created.write_text("".join(json.dumps(entry) + "\n" for entry in keep), encoding="utf-8")
+        return left
+
+    def _clean_up_run(self, run: str, entries: list[dict[str, Any]]) -> list[str]:
+        shared = next((entry["shared"] for entry in entries if entry["kind"] == "run"), None)
+        self.guard = guard = Guard(run, shared)
+        objects = [entry for entry in entries if entry["kind"] != "run"]
+        for entry in objects:
+            guard.created(entry["kind"], entry["id"])
+        problems, handled = [], set()
+        # The newest first, because reports depend on models.
+        for entry in reversed(objects):
+            kind, value = entry["kind"], entry["id"]
+            path = f"/v1/workspaces/{value}" if kind == "workspace" else f"/v1/workspaces/{shared}/items/{value}"
+            handled.add(value.lower())
+            found = self._send("GET", path)
+            if found.status == 404:
+                continue
+            name = found.json.get("displayName") if found.status == 200 and isinstance(found.json, dict) else None
+            if found.status == 200 and not guard.is_our_name(name):
+                problems.append(f"{kind} {value} is now named {name!r}, so it was not deleted")
+                continue
+            status = self._send("DELETE", path).status if found.status == 200 else found.status
+            if status not in (200, 204, 404):
+                problems.append(f"{kind} {value} could not be deleted (status {status})")
+        # Without its ID nothing proves that an object is ours, so it is only reported.
+        for kind, path in (("workspace", "/v1/workspaces"), ("item", f"/v1/workspaces/{shared}/items")):
+            for entry in self.read_all(path) if kind == "workspace" or shared else []:
+                if guard.is_our_name(entry.get("displayName")) and entry["id"].lower() not in handled:
+                    problems.append(f"{kind} {entry['id']} named {entry['displayName']!r} was not deleted, because its creation was not confirmed")
+        return problems
 
 
 def definition(parts: dict[str, Any], format: str | None = None) -> dict[str, Any]:

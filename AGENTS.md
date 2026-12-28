@@ -22,4 +22,5 @@ Read [DESIGN.md](DESIGN.md) before changing behaviour, [STRUCTURE.md](STRUCTURE.
 - When adding or removing a route, update [COVERAGE.md](COVERAGE.md) and, if Microsoft describes it, `specs/update.py`.
 - When adding an `assumed` behaviour to [DESIGN.md](DESIGN.md), add a check for it to `tests/fabric/checks/` in the same step. If it cannot be scripted yet, list it in [TODO.md](TODO.md).
 - Recordings in `tests/fabric/recordings/` only come from real Fabric. Never write or edit them by hand.
+- Checks may only change what they created. Never loosen `tests/fabric/guard.py` for anything else. Never run the checks against real Fabric unless asked.
 - Update the docs in the same step as the behaviour they describe.

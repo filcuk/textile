@@ -38,19 +38,49 @@ python tests/fabric/run.py textile --url http://127.0.0.1:5080
 Record real answers, with Python 3.10 or later and the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli):
 
 ```shell
+python tests/fabric/run.py fabric --workspace <id> --dry-run
 az login --allow-no-subscriptions
-python tests/fabric/run.py fabric --capacity <id>
+python tests/fabric/run.py fabric --workspace <id>
 python tests/fabric/run.py textile --new
 python tests/fabric/run.py accept
 ```
 
-1. The second command asks before it starts, creates workspaces named `textile-check-...` and deletes them at the end. If it was interrupted, `run.py clean-up` deletes them. Without `--capacity`, it only makes the checks that need none. Use a tenant where you are allowed to do this.
-2. The third shows how a running textile differs from the new answers.
-3. Read the files in `artifacts/fabric-checks/` before accepting them. Tokens, IDs, names and times are removed, and unknown text is replaced by `<text>`, but error messages come from the service.
+1. The dry run needs a running textile, which takes the place of Fabric. It prints every change and sends nothing to Fabric.
+2. The real run says what it will do and asks before it starts. Begin with one group, using `--only <group>`.
+3. `textile --new` shows how a running textile differs from the new answers.
+4. Read the files in `artifacts/fabric-checks/` before accepting them. Tokens, IDs, names and times are removed, and unknown text is replaced by `<text>`, but error messages come from the service.
 
-`--only <group>` limits a run to some groups, and `--slow` adds checks that create many items. Instead of the Azure CLI, the variables `FABRIC_TOKEN` and `POWERBI_TOKEN` can hold tokens.
+Which checks run depends on the options. The others are listed as skipped.
 
-To add a check, write a function in `tests/fabric/checks/` and list it in `CHECKS` there. Give `known` a reason where textile differs on purpose.
+| Option | Adds |
+|---|---|
+| none | Checks that need no capacity. They create ordinary workspaces |
+| `--workspace <id>` | Checks that create items, in an existing workspace on a capacity |
+| `--workspace <id> --reserved` | Also checks that need a whole workspace. It must be empty and only there for the checks |
+| `--capacity <id>` | All of these, in new workspaces on that capacity |
+| `--slow` | Checks that create many items |
+| `--jobs` | Checks that run jobs, one at a time. Each is cancelled after 15 minutes |
+
+Instead of the Azure CLI, the variables `FABRIC_TOKEN` and `POWERBI_TOKEN` can hold tokens.
+
+#### What a run may touch
+
+`guard.py` looks at every request before it is sent:
+
+- Reading is allowed everywhere. Changes are only allowed to workspaces and items that the same run created, all named `textile-check-<random>`.
+- An existing workspace only receives new items. Its settings, roles, capacity, Git connection and other items are never changed.
+
+At the end, or with `run.py clean-up` after an interruption, an object is deleted only if the run recorded its ID and it still has its name. Objects whose creation was never confirmed are reported, not deleted. The items of an existing workspace are also listed before and after, by type and name, and differences are reported, including those made by other people.
+
+What remains:
+
+- People with access to the workspace see the test items while the checks run.
+- Jobs share the capacity with everybody else. On a small or overloaded one, other people's notebooks may be refused or slowed down for a while.
+- Your account may still be allowed to change other items, so this relies on `guard.py`. An account that has access to nothing else is safer. So is an empty workspace, which a capacity administrator can create or assign. Otherwise use a development workspace, not a production one.
+
+#### Adding a check
+
+Write a function in `tests/fabric/checks/` and list it in `CHECKS` there, with what it needs. Give `known` a reason where textile differs on purpose. If the guard refuses a request, extend its rules only for objects that the run created, and add a test to `test_harness.py`.
 
 ### API specifications
 
