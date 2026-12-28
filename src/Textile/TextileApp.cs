@@ -62,6 +62,7 @@ public static class TextileApp
         app.MapCapacities();
         app.MapWorkspaces();
         app.MapRoleAssignments();
+        app.MapFolders();
         app.MapItems();
         app.MapDefinitions();
         app.MapOperations();

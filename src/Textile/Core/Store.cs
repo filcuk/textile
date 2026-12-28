@@ -6,7 +6,7 @@ public sealed record Workspace(string Id, string DisplayName, string Description
 
 public sealed record Item(
     string Id, string WorkspaceId, string Type, string DisplayName, string Description, string? LogicalId,
-    string? SemanticModelId = null);
+    string? SemanticModelId = null, string? FolderId = null);
 
 /// <summary>
 /// The single state store behind both APIs. One connection guarded by a lock: load is a single
@@ -14,7 +14,7 @@ public sealed record Item(
 /// </summary>
 public sealed class Store : IDisposable
 {
-    private const int SchemaVersion = 9;
+    private const int SchemaVersion = 10;
     private const int PrimaryKeyViolation = 1555;
     private const int UniqueViolation = 2067;
 
@@ -48,6 +48,14 @@ public sealed class Store : IDisposable
             group_type     TEXT,
             UNIQUE (workspace_id, principal_id)
         );
+        CREATE TABLE folders (
+            seq          INTEGER PRIMARY KEY AUTOINCREMENT,
+            id           TEXT NOT NULL UNIQUE,
+            workspace_id TEXT NOT NULL REFERENCES workspaces (id) ON DELETE CASCADE,
+            parent_id    TEXT REFERENCES folders (id),
+            display_name TEXT NOT NULL COLLATE NOCASE
+        );
+        CREATE UNIQUE INDEX folders_display_name ON folders (workspace_id, ifnull(parent_id, ''), display_name);
         CREATE TABLE items (
             seq          INTEGER PRIMARY KEY AUTOINCREMENT,
             id           TEXT NOT NULL,
@@ -58,11 +66,13 @@ public sealed class Store : IDisposable
             logical_id   TEXT,
             -- Deleting a semantic model also deletes the reports bound to it.
             semantic_model_id TEXT REFERENCES items (id) ON DELETE CASCADE,
-            definition_format TEXT
+            definition_format TEXT,
+            folder_id TEXT REFERENCES folders (id)
         );
         CREATE UNIQUE INDEX items_id ON items (id);
         CREATE UNIQUE INDEX items_name ON items (workspace_id, type, display_name);
         CREATE INDEX items_model ON items (semantic_model_id);
+        CREATE INDEX items_folder ON items (folder_id);
         CREATE TABLE definition_parts (
             seq     INTEGER PRIMARY KEY AUTOINCREMENT,
             item_id TEXT NOT NULL REFERENCES items (id) ON DELETE CASCADE,
@@ -154,10 +164,22 @@ public sealed class Store : IDisposable
     private const string WorkspaceColumns = "seq, id, display_name, description, type, capacity_id";
     private const string CapacityColumns = "seq, id, display_name, sku, region, state";
     private const string WorkspaceRoleColumns = "seq, principal_id, principal_type, role, name, user_name, group_type";
-    private const string ItemColumns = "seq, id, workspace_id, type, display_name, description, logical_id, semantic_model_id";
+    private const string ItemColumns = "seq, id, workspace_id, type, display_name, description, logical_id, semantic_model_id, folder_id";
+    private const string FolderColumns = "seq, id, workspace_id, parent_id, display_name";
 
     // Gen1 dataflows are not Fabric items, so only a caller that asks for the type sees them.
     private const string TypeFilter = $"(type = $type OR ($type IS NULL AND type <> '{Kinds.Gen1Dataflow}'))";
+
+    // The folder that contains a row is parent_id for folders, and folder_id for items.
+    private const string InScope = """
+        CASE WHEN NOT $recursive THEN {0} IS $root
+             WHEN $root IS NULL THEN 1
+             ELSE {0} IN (
+                WITH RECURSIVE inside (id) AS (
+                    SELECT $root UNION ALL SELECT folders.id FROM folders JOIN inside ON folders.parent_id = inside.id)
+                SELECT id FROM inside)
+        END
+        """;
 
     private const string JobColumns = "seq, id, item_id, type, root_activity_id, outcome, started_at, ends_at, failure_code, failure_message, scheduled, compute, request";
     private const string ScheduleColumns = "seq, id, item_id, type, enabled, configuration, execution_data, created_at, checked_until";
@@ -410,14 +432,79 @@ public sealed class Store : IDisposable
         }
     }
 
-    public Page<Item> ListItems(string workspaceId, string? type, long after, int limit)
+    public Page<Folder> ListFolders(string workspaceId, FolderScope scope, long after, int limit)
+    {
+        lock (_gate)
+        {
+            CheckScope(workspaceId, scope);
+            return ReadPage(
+                $"""
+                SELECT {FolderColumns} FROM folders
+                WHERE workspace_id = $workspace AND {InScope.Replace("{0}", "parent_id", StringComparison.Ordinal)} AND seq > $after
+                ORDER BY seq LIMIT $limit
+                """,
+                limit, ReadFolder, ("$workspace", workspaceId), ("$root", scope.Root), ("$recursive", scope.Recursive),
+                ("$after", after), ("$limit", limit + 1L));
+        }
+    }
+
+    public Folder GetFolder(string workspaceId, string id)
     {
         lock (_gate)
         {
             GetWorkspace(workspaceId);
+            return ReadAll(
+                    $"SELECT {FolderColumns} FROM folders WHERE workspace_id = $workspace AND id = $id",
+                    ReadFolder, ("$workspace", workspaceId), ("$id", id))
+                    .Select(row => row.Value).SingleOrDefault()
+                ?? throw ApiException.NotFound("FolderNotFound", "Could not find the requested folder.");
+        }
+    }
+
+    public void AddFolder(Folder folder) => Write(
+        "INSERT INTO folders (id, workspace_id, parent_id, display_name) VALUES ($id, $workspace, $parent, $name)",
+        FolderNameTaken(folder.DisplayName),
+        ("$id", folder.Id), ("$workspace", folder.WorkspaceId), ("$parent", folder.ParentId), ("$name", folder.DisplayName));
+
+    public void UpdateFolder(Folder folder) => Write(
+        "UPDATE folders SET parent_id = $parent, display_name = $name WHERE id = $id",
+        FolderNameTaken(folder.DisplayName),
+        ("$id", folder.Id), ("$parent", folder.ParentId), ("$name", folder.DisplayName));
+
+    /// <summary>Deletes an empty folder.</summary>
+    public void DeleteFolder(string id)
+    {
+        lock (_gate)
+        {
+            Execute("DELETE FROM folders WHERE id = $id", ("$id", id));
+        }
+    }
+
+    public Item MoveItem(string workspaceId, string id, string? folderId)
+    {
+        lock (_gate)
+        {
+            var moved = GetItem(workspaceId, id) with { FolderId = folderId };
+            Execute("UPDATE items SET folder_id = $folder WHERE id = $id", ("$id", id), ("$folder", folderId));
+            return moved;
+        }
+    }
+
+    public Page<Item> ListItems(string workspaceId, string? type, long after, int limit, FolderScope? scope = null)
+    {
+        lock (_gate)
+        {
+            scope ??= FolderScope.Everything;
+            CheckScope(workspaceId, scope);
             return ReadPage(
-                $"SELECT {ItemColumns} FROM items WHERE workspace_id = $workspace AND {TypeFilter} AND seq > $after ORDER BY seq LIMIT $limit",
-                limit, ReadItem, ("$workspace", workspaceId), ("$type", type), ("$after", after), ("$limit", limit + 1L));
+                $"""
+                SELECT {ItemColumns} FROM items
+                WHERE workspace_id = $workspace AND {TypeFilter}
+                    AND {InScope.Replace("{0}", "folder_id", StringComparison.Ordinal)} AND seq > $after
+                ORDER BY seq LIMIT $limit
+                """,
+                limit, ReadItem, ("$workspace", workspaceId), ("$type", type), ("$root", scope.Root),
+                ("$recursive", scope.Recursive), ("$after", after), ("$limit", limit + 1L));
         }
     }
 
@@ -459,12 +546,12 @@ public sealed class Store : IDisposable
     {
         lock (_gate)
         {
-            GetWorkspace(item.WorkspaceId);
+            CheckScope(item.WorkspaceId, new FolderScope(item.FolderId, false));
             Write(
-                "INSERT INTO items (id, workspace_id, type, display_name, description, logical_id) VALUES ($id, $workspace, $type, $name, $description, $logical)",
+                "INSERT INTO items (id, workspace_id, type, display_name, description, logical_id, folder_id) VALUES ($id, $workspace, $type, $name, $description, $logical, $folder)",
                 ItemNameTaken(item.DisplayName),
                 ("$id", item.Id), ("$workspace", item.WorkspaceId), ("$type", item.Type), ("$name", item.DisplayName),
-                ("$description", item.Description), ("$logical", item.LogicalId));
+                ("$description", item.Description), ("$logical", item.LogicalId), ("$folder", item.FolderId));
         }
     }
 
@@ -807,6 +894,9 @@ public sealed class Store : IDisposable
     private static ApiException WorkspaceNameTaken(string name) =>
         ApiException.Conflict("WorkspaceNameAlreadyExists", $"A workspace named '{name}' already exists.");
 
+    private static ApiException FolderNameTaken(string name) =>
+        ApiException.Conflict("FolderDisplayNameAlreadyInUse", $"Folder display name '{name}' is already used.");
+
     private static ApiException ItemNameTaken(string name) =>
         ApiException.Conflict("ItemDisplayNameAlreadyInUse", $"Item display name '{name}' is already used.");
 
@@ -822,7 +912,24 @@ public sealed class Store : IDisposable
 
     private static Item ReadItem(SqliteDataReader row) => new(
         row.GetString(1), row.GetString(2), row.GetString(3), row.GetString(4), row.GetString(5),
-        row.IsDBNull(6) ? null : row.GetString(6), row.IsDBNull(7) ? null : row.GetString(7));
+        row.IsDBNull(6) ? null : row.GetString(6), row.IsDBNull(7) ? null : row.GetString(7),
+        row.IsDBNull(8) ? null : row.GetString(8));
+
+    private static Folder ReadFolder(SqliteDataReader row) => new(
+        row.GetString(1), row.GetString(2), row.IsDBNull(3) ? null : row.GetString(3), row.GetString(4));
+
+    /// <summary>Checks that the workspace exists, and has the folder if there is one.</summary>
+    private void CheckScope(string workspaceId, FolderScope scope)
+    {
+        if (scope.Root is null)
+        {
+            GetWorkspace(workspaceId);
+        }
+        else
+        {
+            GetFolder(workspaceId, scope.Root);
+        }
+    }
 
     /// <summary>
     /// Makes the roles match a new definition. Roles that remain keep their members, and members

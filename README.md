@@ -57,6 +57,10 @@ These endpoints need no token:
 | `GET /_textile/requests` | List the latest 1000 API requests, oldest first |
 | `DELETE /_textile/requests` | Empty that list |
 
+### Folders in seeds
+
+An item in a seed can name its `folder`, such as `"folder": "Sales/Raw"`. Missing folders are created.
+
 ### Capacities
 
 One active capacity always exists: `c0000000-0000-4000-8000-000000000001`. A seed can add more. Only `displayName` is required:
@@ -117,7 +121,8 @@ Each entry has the method, path, query, status, error code, and the fault that a
 | Workspaces | List (with paging and `roles`), get, create, update, delete |
 | Workspace roles | List, get, add, change, delete. Stored, but not enforced |
 | Capacities | List, get; assign a workspace to one, or unassign it |
-| Items | List (with paging and `type`), get, create, update, delete |
+| Items | List (with paging, `type`, `rootFolderId` and `recursive`), get, create, update, move, delete |
+| Folders | List, get, create, rename, move, delete |
 | Definitions | Get and update for the kinds below, including `updateMetadata` |
 | Long-running operations | Status and result |
 | Jobs | Run notebooks, pipelines and dataflows; dataflow apply changes and publish; list, get, cancel |

@@ -45,6 +45,13 @@ The checks that `assumed` behaviours need against real Fabric are scripted in `t
 | `CapacityNotFound` and `InvalidCapacityState`, which other calls document, also for assigning a capacity | `assumed` |
 | Only workspaces without Fabric items can leave their capacity; which types count as Power BI items, and the error | Rule: `spec`; rest: `assumed` |
 | Assigning the same capacity again, or unassigning a workspace without one, succeeds | `assumed` |
+| Folder calls, their error codes, `recursive` and `rootFolderId`; moving up to 50 items at once, all or none | `spec` |
+| Folder names: length, forbidden characters and reserved names; at most 10 levels | `docs` |
+| Folder names ignore case; statuses of folder errors | `assumed` |
+| Item names stay unique within the whole workspace, whatever their folder | `docs` for reports, otherwise `assumed` |
+| Moving something to where it already is succeeds | `assumed` |
+| Every kind can be created in a folder. Microsoft's documentation excludes Gen2 dataflows, but the specification does not | `assumed` |
+| `WorkspaceNotSupported` for folders in My workspace; Gen1 dataflows cannot be imported into a folder | `assumed` |
 | A role assignment has the ID of its principal | From Microsoft's examples |
 | `RoleAssignmentNotFound`, `PrincipalAlreadyHasWorkspaceRolePermissions`, and `InvalidRequest` for the last admin | `assumed` |
 | Creating a report or semantic model without a definition returns `InvalidRequest` | `assumed` |
@@ -129,7 +136,7 @@ The checks that `assumed` behaviours need against real Fabric are scripted in `t
 - There is no directory, so any principal ID can get a role. Only textile's own user has a name.
 - A capacity is assigned at once. Items do not need one, and an inactive capacity only refuses new workspaces.
 - Soft and hard deletion look the same, because recovery is not emulated.
-- Folders and domains do not exist as objects.
+- Domains do not exist as objects.
 - An operation's effect is visible at once, even while the operation still reports `Running`. If it is going to fail or get stuck, there is no effect at all.
 - Jobs succeed unless a fault says otherwise. Of `executionData`, only the engine of a notebook and the options and parameters of a dataflow are checked.
 - Scheduled jobs are recorded, with their due time, when someone next looks at the item's jobs. They therefore use the definition the item has at that moment. The service's limits on the number of jobs are not applied.

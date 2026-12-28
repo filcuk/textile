@@ -27,6 +27,14 @@ A listed call can still refuse some options with `501`. The [README](README.md#w
 | GET | `/v1/workspaces/{workspaceId}/roleAssignments/{workspaceRoleAssignmentId}` | Yes | No |
 | PATCH | `/v1/workspaces/{workspaceId}/roleAssignments/{workspaceRoleAssignmentId}` | Yes | No |
 | DELETE | `/v1/workspaces/{workspaceId}/roleAssignments/{workspaceRoleAssignmentId}` | Yes | No |
+| GET | `/v1/workspaces/{workspaceId}/folders` | Yes | No |
+| POST | `/v1/workspaces/{workspaceId}/folders` | Yes | No |
+| GET | `/v1/workspaces/{workspaceId}/folders/{folderId}` | Yes | No |
+| PATCH | `/v1/workspaces/{workspaceId}/folders/{folderId}` | Yes | No |
+| DELETE | `/v1/workspaces/{workspaceId}/folders/{folderId}` | Yes | No |
+| POST | `/v1/workspaces/{workspaceId}/folders/{folderId}/move` | Yes | No |
+| POST | `/v1/workspaces/{workspaceId}/items/{itemId}/move` | Yes | No |
+| POST | `/v1/workspaces/{workspaceId}/items/bulkMove` | Yes | No |
 | GET | `/v1/workspaces/{workspaceId}/items` | Yes | Yes |
 | POST | `/v1/workspaces/{workspaceId}/items` | Yes | Yes |
 | GET | `/v1/workspaces/{workspaceId}/items/{itemId}` | Yes | Yes |

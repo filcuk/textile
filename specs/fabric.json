@@ -765,6 +765,190 @@
     }
    }
   },
+  "/v1/workspaces/{workspaceId}/folders": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.platform.Folders"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "post": {
+    "201": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.Folder"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/folders/{folderId}": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.Folder"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "patch": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.Folder"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "delete": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/folders/{folderId}/move": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.Folder"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/items/bulkMove": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.platform.MovedItems"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/items/{itemId}/move": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.platform.MovedItems"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
   "/v1/workspaces/{workspaceId}/dataPipelines": {
    "get": {
     "200": {
@@ -2832,6 +3016,26 @@
     }
    }
   },
+  "common.definitions.Folder": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "displayName": {
+     "type": "string"
+    },
+    "workspaceId": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "parentFolderId": {
+     "type": "string",
+     "format": "uuid"
+    }
+   }
+  },
   "common.definitions.GroupPrincipal": {
    "type": "object",
    "properties": {
@@ -4347,6 +4551,22 @@
     "Inactive"
    ]
   },
+  "platform.definitions.platform.Folders": {
+   "type": "object",
+   "properties": {
+    "value": {
+     "type": "array",
+     "items": {
+      "$ref": "common.definitions.Folder"
+     }
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.PaginatedResponse"
+    }
+   ]
+  },
   "platform.definitions.platform.ItemDefinition": {
    "type": "object",
    "required": [
@@ -4513,6 +4733,20 @@
      "$ref": "common.definitions.PaginatedResponse"
     }
    ]
+  },
+  "platform.definitions.platform.MovedItems": {
+   "type": "object",
+   "required": [
+    "value"
+   ],
+   "properties": {
+    "value": {
+     "type": "array",
+     "items": {
+      "$ref": "common.definitions.Item"
+     }
+    }
+   }
   },
   "platform.definitions.platform.OneLakeEndpoints": {
    "type": "object",

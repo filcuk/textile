@@ -32,7 +32,7 @@ Each part comes with its checks against real Fabric.
 
 - [x] Safe checks: a barrier around everything a run did not create, existing workspaces, dry run
 - [x] Capacities and workspace roles
-- [ ] Folders
+- [x] Folders
 - [ ] Lakehouse items
 - [ ] HTTPS, opt-in
 - [ ] OneLake files
@@ -49,6 +49,7 @@ The checks are scripted in `tests/fabric/`, ready to run at any time; see [DEVEL
 - [x] Script that asks real Fabric and textile the same questions, records cleaned answers and compares them
 - [x] Workspaces, items, errors, paging
 - [x] Capacities and workspace roles
+- [x] Folders
 - [ ] Definitions
 - [ ] Jobs and schedules
 - [ ] Power BI
@@ -77,6 +78,11 @@ Still to script:
 - [ ] Role assignments of a second real account: which names the answers show, and whether a group's type is returned. Needs an account that agrees to it
 - [ ] What an inactive capacity refuses
 - [ ] Reading the workspaces with `roles` after the caller's own role changed
+
+### Folders
+
+- [ ] Importing a file into a folder through Power BI, and folders in My workspace
+- [ ] How many folders a workspace can have
 
 ### Jobs
 

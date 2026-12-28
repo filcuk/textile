@@ -13,4 +13,8 @@ public sealed record Import(
     string? SemanticModelId,
     DateTimeOffset CreatedAt,
     DateTimeOffset CompletesAt,
-    Failure? Failure = null);
+    Failure? Failure = null)
+{
+    /// <summary>Where new items go. Only needed while importing, so it is not stored.</summary>
+    public string? FolderId { get; init; }
+}

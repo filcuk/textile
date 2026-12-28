@@ -72,7 +72,7 @@ def why_not(check: Check, options: argparse.Namespace) -> str | None:
     if check.needs == "items" and not (options.workspace or options.capacity):
         return "needs --workspace or --capacity"
     if check.needs == "capacity" and not options.capacity:
-        return "assigns a capacity, so it needs --capacity"
+        return "needs a new workspace on a capacity: --capacity"
     if check.needs == "whole workspace" and not (options.capacity or options.reserved):
         return "needs a workspace of its own: --capacity, or --workspace with --reserved"
     return None

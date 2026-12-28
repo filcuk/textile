@@ -20,10 +20,11 @@ public sealed record ItemResponse(
     string DisplayName,
     string Description,
     string WorkspaceId,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? LogicalId)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? LogicalId,
+    string? FolderId)
 {
     public static ItemResponse From(Item item) =>
-        new(item.Id, item.Type, item.DisplayName, item.Description, item.WorkspaceId, item.LogicalId);
+        new(item.Id, item.Type, item.DisplayName, item.Description, item.WorkspaceId, item.LogicalId, item.FolderId);
 }
 
 public sealed record ItemList(IReadOnlyList<ItemResponse> Value, string? ContinuationToken, string? ContinuationUri);
@@ -43,7 +44,7 @@ public static class Items
 
     /// <summary>Validates and builds an item, for the API and for seeding.</summary>
     public static Item Build(
-        string workspaceId, string? id, string type, string? name, string? description, string? logicalId)
+        string workspaceId, string? id, string type, string? name, string? description, string? logicalId, string? folderId)
     {
         RequestReader.CheckLength(description, MaxDescription, "description");
         return new Item(
@@ -52,7 +53,8 @@ public static class Items
             type,
             RequestReader.RequireName(name),
             description ?? "",
-            RequestReader.ParseOptionalId(logicalId, "logicalId"));
+            RequestReader.ParseOptionalId(logicalId, "logicalId"),
+            FolderId: RequestReader.ParseOptionalId(folderId, "folderId"));
     }
 
     /// <summary>Maps the generic collection, or a typed one that only sees its own kind.</summary>
@@ -64,14 +66,10 @@ public static class Items
         routes.MapGet(list, (string workspaceId, HttpRequest request, Store store, TextileOptions options) =>
         {
             request.RefuseQuery("include");
-            if (!string.IsNullOrEmpty(request.Query["rootFolderId"]))
-            {
-                throw FolderNotFound();
-            }
-
             var type = kind?.ItemType ?? ReadTypeFilter(request);
             var page = store.ListItems(
-                RequestReader.ParseId(workspaceId, "workspaceId"), type, Paging.ReadPosition(request), options.PageSize);
+                RequestReader.ParseId(workspaceId, "workspaceId"), type, Paging.ReadPosition(request), options.PageSize,
+                Folders.ReadScope(request));
             var token = Paging.Token(page.Next);
             return Results.Ok(new ItemList(
                 [.. page.Rows.Select(ItemResponse.From)], token, Paging.Uri(request, token)));
@@ -82,7 +80,7 @@ public static class Items
             var workspace = store.GetWorkspace(RequestReader.ParseId(workspaceId, "workspaceId"));
             var body = await context.Request.ReadBodyAsync(TextileJsonContext.Default.CreateItemRequest);
             var itemKind = ResolveCreatableKind(body, kind);
-            var item = Build(workspace.Id, null, itemKind.ItemType, body.DisplayName, body.Description, null);
+            var item = Build(workspace.Id, null, itemKind.ItemType, body.DisplayName, body.Description, null, body.FolderId);
             if (body.Definition is null)
             {
                 store.AddItem(item);
@@ -136,11 +134,6 @@ public static class Items
             kind = Kinds.Find(type) ?? throw ApiException.NotEmulated($"creating items of type {type}");
         }
 
-        if (!string.IsNullOrEmpty(body.FolderId))
-        {
-            throw FolderNotFound();
-        }
-
         const string Action = "creating items";
         RefuseField(body.CreationPayload, "creationPayload", Action);
         RefuseField(body.SensitivityLabelSettings, "sensitivityLabelSettings", Action);
@@ -166,7 +159,4 @@ public static class Items
             ? null
             : Kinds.CanonicalType(type) ?? throw ApiException.BadRequest("InvalidItemType", "Invalid item type.");
     }
-
-    private static ApiException FolderNotFound() =>
-        ApiException.NotFound("FolderNotFound", "Could not find the requested folder.");
 }

@@ -49,22 +49,31 @@ public static class Imports
                 HttpRequest request, Store store, TextileClock clock, TextileOptions options, Faults faults) =>
             {
                 var group = Groups.Find(store, request);
-                request.RefuseQuery("subfolderObjectId");
+                var folderId = RequestReader.ParseOptionalId(request.Query["subfolderObjectId"], "subfolderObjectId");
                 var fileName = request.Query["datasetDisplayName"].ToString().Trim();
                 var conflict = ReadNameConflict(request);
                 var skipReport = ReadSkipReport(request);
                 var content = await ReadFileAsync(request);
                 var now = clock.GetUtcNow();
                 var import = new Import(
-                    Guid.NewGuid().ToString(), group.Id, "", null, null, null, now, now + options.OperationDuration);
+                    Guid.NewGuid().ToString(), group.Id, "", null, null, null, now, now + options.OperationDuration)
+                {
+                    FolderId = folderId,
+                };
 
                 FaultOutcome? fault = null;
                 store.InTransactionIf(() =>
                 {
+                    if (folderId is not null)
+                    {
+                        store.GetFolder(group.Id, folderId);
+                    }
+
                     import = fileName.ToUpperInvariant() switch
                     {
                         "" => throw Invalid("datasetDisplayName is required."),
                         "MODEL.JSON" when group.Type == "Personal" => throw Invalid("My workspace cannot contain dataflows."),
+                        "MODEL.JSON" when folderId is not null => throw Invalid("Dataflows cannot be imported into folders."),
                         "MODEL.JSON" => ImportDataflow(store, import, content, Allow(conflict, Abort, GenerateUniqueName), skipReport),
                         var name when name.EndsWith(".RDL", StringComparison.Ordinal) =>
                             ImportRdl(store, import with { Name = fileName[..^4] }, content, Allow(conflict, Abort, Overwrite), skipReport),
@@ -289,7 +298,8 @@ public static class Imports
         if (existing is null)
         {
             store.AddItem(new Item(
-                id, import.WorkspaceId, type, RequestReader.RequireName(import.Name), description ?? "", null));
+                id, import.WorkspaceId, type, RequestReader.RequireName(import.Name), description ?? "", null,
+                FolderId: import.FolderId));
         }
 
         // Roles inside a .pbix data model cannot be read, so the model has none.
