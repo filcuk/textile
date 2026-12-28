@@ -16,9 +16,9 @@ public sealed record Item(
 /// The single state store behind both APIs. One connection guarded by a lock: load is a single
 /// developer or test run, and an in-memory database only lives as long as its connection.
 /// </summary>
-public sealed class Store : IDisposable
+public sealed partial class Store : IDisposable
 {
-    private const int SchemaVersion = 11;
+    private const int SchemaVersion = 12;
     private const int PrimaryKeyViolation = 1555;
     private const int UniqueViolation = 2067;
 
@@ -211,6 +211,7 @@ public sealed class Store : IDisposable
                 InTransaction(() =>
                 {
                     Execute(Schema);
+                    Execute(FileSchema);
                     Execute($"PRAGMA user_version = {SchemaVersion}");
                     AddCapacity(Capacity.Default);
                 });

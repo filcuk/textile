@@ -22,6 +22,7 @@ To run from source instead, use `dotnet run --project src/Textile -- serve --see
 |---|---|
 | Fabric | `http://127.0.0.1:5080/v1` |
 | Power BI | `http://127.0.0.1:5080/v1.0/myorg` |
+| OneLake files | `http://127.0.0.1:5080/onelake` |
 | XMLA (role members only) | `http://127.0.0.1:5080/xmla/<workspaceId>` |
 | textile health | `http://127.0.0.1:5080/_textile/health` |
 
@@ -114,7 +115,7 @@ Do the next import, but lose the connection before its answer arrives:
 
 | Field | Meaning |
 |---|---|
-| `path` | Starts with `/v1/`, `/v1.0/` or `/xmla/`. `*` matches within one segment, `**` across several |
+| `path` | Starts with `/v1/`, `/v1.0/`, `/onelake/` or `/xmla/`. `*` matches within one segment, `**` across several |
 | `method` | Optional; any method by default |
 | `times` | How many requests it applies to; 1 by default |
 | `status` | Answer with this error (400 to 599) and do nothing else. `retryAfter` adds the header, in seconds |
@@ -144,6 +145,7 @@ Each entry has the method, path, query, status, error code, and the fault that a
 | Capacities | List, get; assign a workspace to one, or unassign it |
 | Items | List (with paging, `type`, `rootFolderId` and `recursive`), get, create, update, move, delete |
 | Lakehouses | Create with or without schemas, read properties, table maintenance as a simulated job; each has a SQL endpoint |
+| OneLake files | List, create, write, read, rename and delete files and folders in lakehouses |
 | Folders | List, get, create, rename, move, delete |
 | Definitions | Get and update for the kinds below, including `updateMetadata` |
 | Long-running operations | Status and result |
@@ -170,10 +172,31 @@ Known limits:
 ### Lakehouses
 
 - The SQL endpoint is an item of its own, but only changes together with its lakehouse. Its `connectionString` leads nowhere, so nothing can connect to it.
-- The OneLake paths point at textile, which does not answer there yet.
 - Shortcuts and access roles in a definition are stored but have no effect.
 - Table maintenance checks its settings, but not whether the table exists.
 - Listing and loading tables, Livy sessions and materialized views return `501`.
+
+### OneLake files
+
+`/onelake` takes the place of `https://onelake.dfs.fabric.microsoft.com`. Name the workspace and the item, or use the ID of each:
+
+```
+/onelake/My workspace/My_lakehouse.Lakehouse/Files/sales.csv
+/onelake/<workspaceId>/<lakehouseId>/Files/sales.csv
+```
+
+Microsoft's Azure Storage libraries for Data Lake work with it. They need [HTTPS](#https), for example in Python:
+
+```python
+service = DataLakeServiceClient("https://127.0.0.1:5443/onelake", credential=credential)
+files = service.get_file_system_client("My workspace").get_directory_client("My_lakehouse.Lakehouse/Files")
+```
+
+- The credential can return any token, such as the one that `textile token` prints.
+- Only lakehouses have files. Those of other items return `501`.
+- The Blob API is limited to what these libraries need for reading. Its other calls return `501`, as do leases, and tools that only use it, such as `deltalake`, do not work.
+- Access rights cannot be changed, as in OneLake, and are not enforced.
+- A single request can carry up to 192 MB. Contents are kept in memory, or in the `--data` file.
 
 ### Power BI
 

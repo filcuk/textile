@@ -160,6 +160,24 @@ class GuardTests(unittest.TestCase):
         ):
             self.guard.check(method, path, body, "fabric")
 
+    def test_files(self) -> None:
+        own, shared = f"/{self.OWN}/{OTHER}/Files/a.txt", f"/{ID}/{self.ITEM}/Files/a.txt"
+        source = {"x-ms-rename-source": shared}
+        for method, path, headers in (
+            ("HEAD", f"/{OTHER}/{OTHER}", {}), ("PUT", own + "?resource=file", {}), ("PATCH", shared, {}), ("PUT", own, source), ("DELETE", shared, {}),
+        ):  # fmt: skip
+            self.guard.check(method, path, "text", "onelake", headers)
+        for path in (f"/{OTHER}/{self.ITEM}/Files/a", f"/{ID}/{OTHER}/Files/a", f"/{ID}", f"/{ID}/", "/Finance/Lake.Lakehouse/Files/a",
+                     f"/{ID}/{self.ITEM}/../{OTHER}/Files/a", f"/{ID}/{self.ITEM}/%2e%2e/{OTHER}", f"/{ID}/{self.ITEM}//{OTHER}"):  # fmt: skip
+            for method in ("PUT", "PATCH", "DELETE", "POST"):
+                self.refused(method, path, api="onelake")
+            with self.subTest(source=path), self.assertRaises(Refused):
+                self.guard.check("PUT", own, None, "onelake", {"X-Ms-Rename-Source": path})
+        with self.assertRaises(Refused):
+            self.guard.check("PUT", own, None, "onelake", {"x-ms-copy-source": "https://example.com"})
+        with self.assertRaises(Refused):
+            self.guard.check("DELETE", f"/v1/workspaces/{self.OWN}", None, "fabric", {"X-HTTP-Method-Override": "PATCH"})
+
     def test_existing_objects_never_become_ours(self) -> None:
         with self.assertRaises(Refused):
             self.guard.created("workspace", ID.upper())
@@ -176,7 +194,7 @@ class FakeFabric(Service):
     def token(self, api: str) -> str:
         return ""
 
-    def _request(self, method: str, path: str, body: Any, api: str, token: str | None) -> Answer:
+    def _request(self, method: str, path: str, body: Any, api: str, token: str | None, headers: Any = None) -> Answer:
         self.sent.append(f"{method} {path}")
         parts = path.split("?")[0].split("/")[3:]
         if "jobs" in parts:

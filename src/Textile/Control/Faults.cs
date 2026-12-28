@@ -139,9 +139,10 @@ public sealed class Faults
         if (path.Length > MaxPath || path.Contains('?')
             || !(xmla
                 || path.StartsWith("/v1/", StringComparison.OrdinalIgnoreCase)
-                || path.StartsWith("/v1.0/", StringComparison.OrdinalIgnoreCase)))
+                || path.StartsWith("/v1.0/", StringComparison.OrdinalIgnoreCase)
+                || path.StartsWith("/onelake/", StringComparison.OrdinalIgnoreCase)))
         {
-            throw Invalid("path must start with /v1/, /v1.0/ or /xmla/ and have no query. Use * for one segment and ** for any number.");
+            throw Invalid("path must start with /v1/, /v1.0/, /onelake/ or /xmla/ and have no query. Use * for one segment and ** for any number.");
         }
 
         if (request.Times is < 1)

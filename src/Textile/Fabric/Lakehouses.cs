@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Textile.Core;
+using Textile.OneLake;
 
 namespace Textile.Fabric;
 
@@ -19,7 +20,7 @@ public static partial class Lakehouses
 
     public static LakehouseProperties GetProperties(HttpRequest request, Store store, Item item)
     {
-        var root = $"{Paging.BaseUrl(request)}/onelake/{item.WorkspaceId}/{item.Id}";
+        var root = $"{Paging.BaseUrl(request)}{OneLakeApi.Root}/{item.WorkspaceId}/{item.Id}";
         var endpoint = store.ListChildren(item.Id).FirstOrDefault(child => child.Type == EndpointType);
         return new LakehouseProperties(
             $"{root}/Tables",

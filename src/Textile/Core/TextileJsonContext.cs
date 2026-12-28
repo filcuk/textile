@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Textile.Control;
 using Textile.Fabric;
+using Textile.OneLake;
 using Textile.PowerBi;
 
 namespace Textile.Core;
@@ -63,4 +64,5 @@ namespace Textile.Core;
 [JsonSerializable(typeof(RefreshList))]
 [JsonSerializable(typeof(RefreshDetail))]
 [JsonSerializable(typeof(EnhancedRefresh))]
+[JsonSerializable(typeof(PathList))]
 public sealed partial class TextileJsonContext : JsonSerializerContext;

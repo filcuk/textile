@@ -124,6 +124,20 @@ Addresses without `groups` are for My workspace.
 | POST | `/v1.0/myorg/imports` | Yes | No |
 | GET | `/v1.0/myorg/imports/{importId}` | Yes | No |
 
+## OneLake
+
+These are calls of the Azure Data Lake Storage API. The first part of `path` is the item. The Fabric specification does not contain them, so they are tested with Microsoft's client library instead.
+
+| Method | Path | Specification | fabric-tools |
+|---|---|---|---|
+| GET | `/onelake/{workspace}` | No | No |
+| HEAD | `/onelake/{workspace}` | No | No |
+| GET | `/onelake/{workspace}/{**path}` | No | No |
+| HEAD | `/onelake/{workspace}/{**path}` | No | No |
+| PUT | `/onelake/{workspace}/{**path}` | No | No |
+| PATCH | `/onelake/{workspace}/{**path}` | No | No |
+| DELETE | `/onelake/{workspace}/{**path}` | No | No |
+
 ## XMLA
 
 | Method | Path | Specification | fabric-tools |

@@ -35,7 +35,7 @@ Each part comes with its checks against real Fabric.
 - [x] Folders
 - [x] Lakehouse items
 - [x] HTTPS, opt-in
-- [ ] OneLake files
+- [x] OneLake files
 - [ ] Table listing
 - [ ] Git: built-in repository, connection and status
 - [ ] Git: commit and update
@@ -51,6 +51,7 @@ The checks are scripted in `tests/fabric/`, ready to run at any time; see [DEVEL
 - [x] Capacities and workspace roles
 - [x] Folders
 - [x] Lakehouses
+- [x] OneLake files
 - [ ] Definitions
 - [ ] Jobs and schedules
 - [ ] Power BI
@@ -88,7 +89,8 @@ Still to script:
 ### Lakehouses
 
 - [ ] Names that start with a digit or underscore, which the checks cannot create because every name starts with their own
-- [ ] Table maintenance of a table that exists, once files can be uploaded
+- [ ] Table maintenance of a table that exists
+- [ ] Files of other items in OneLake, and what listing a whole workspace shows
 
 ### Jobs
 
@@ -131,6 +133,7 @@ Still to script:
 - [ ] XMLA over `powerbi://`, which also allows model names with punctuation, but needs HTTPS on port 443 with a trusted certificate
 - [ ] XMLA beyond role members: tables, queries, creating roles
 - [ ] The `sqlEndpoints` addresses
+- [ ] The Blob API of OneLake, which `deltalake` and similar tools use, and leases
 - [ ] Consider loading files into lakehouse tables
 - [ ] Consider a real local Git repository in place of the built-in one, so that `git clone` and `push` work
 

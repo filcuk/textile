@@ -61,13 +61,14 @@ Which checks run depends on the options. The others are listed as skipped.
 | `--slow` | Checks that create many items |
 | `--jobs` | Checks that run jobs, one at a time. Each is cancelled after 15 minutes |
 
-Instead of the Azure CLI, the variables `FABRIC_TOKEN` and `POWERBI_TOKEN` can hold tokens.
+Instead of the Azure CLI, the variables `FABRIC_TOKEN`, `POWERBI_TOKEN` and `ONELAKE_TOKEN` can hold tokens.
 
 #### What a run may touch
 
 `guard.py` looks at every request before it is sent:
 
 - Reading is allowed everywhere. Changes are only allowed to workspaces and items that the same run created, all named `textile-check-<random>`, with underscores for lakehouses.
+- Files in OneLake may only change in items that the run created, and a renamed file must also come from one.
 - An existing workspace only receives new items. Its settings, roles, capacity, Git connection and other items are never changed.
 
 At the end, or with `run.py clean-up` after an interruption, an object is deleted only if the run recorded its ID and it still has its name. Objects whose creation was never confirmed are reported, not deleted. The items of an existing workspace are also listed before and after, by type and name, and differences are reported, including those made by other people.

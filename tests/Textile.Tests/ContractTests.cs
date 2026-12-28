@@ -46,7 +46,8 @@ public sealed class ContractTests : ApiTestBase
     {
         var actual = Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
             .Select(endpoint => (Path: endpoint.RoutePattern.RawText!, endpoint.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods))
-            .Where(route => route.Path.StartsWith("/v1", StringComparison.Ordinal) || route.Path.StartsWith("/xmla", StringComparison.Ordinal))
+            .Where(route => route.Path.StartsWith("/v1", StringComparison.Ordinal) || route.Path.StartsWith("/xmla", StringComparison.Ordinal)
+                || route.Path.StartsWith("/onelake", StringComparison.Ordinal))
             .Select(route => $"{route.HttpMethods!.Single()} {route.Path}: {(Described(route.HttpMethods!.Single(), route.Path) ? "Yes" : "No")}");
         var documented = File.ReadLines(Path.Combine(AppContext.BaseDirectory, "COVERAGE.md"))
             .Where(line => line.StartsWith("| ", StringComparison.Ordinal) && line.Contains("| `/", StringComparison.Ordinal))

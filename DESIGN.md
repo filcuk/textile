@@ -62,6 +62,15 @@ The checks that `assumed` behaviours need against real Fabric are scripted in `t
 | `OperationNotSupportedForItem` for renaming or deleting only the SQL endpoint | `assumed` |
 | Address and `executionData` of table maintenance | `spec` |
 | `InvalidRequest` at once for invalid table maintenance settings | `assumed` |
+| OneLake addresses by name or ID; fixed folders of an item; ignored headers and `x-ms-rejected-headers`; `$superuser` and `---------` | `docs` |
+| Calls, headers and error codes of files | `docs` of Azure Storage; tested with Microsoft's client library |
+| `ArtifactNotFound` and `OperationNotAllowedOnThePath` | Reported by users of OneLake; when they apply is partly `assumed` |
+| `WorkspaceNotFound`, `UnsupportedQueryParameter` for access control calls, and `NoAuthenticationInformation` | `assumed` |
+| Names of workspaces and items ignore case, those of files do not | `assumed` |
+| Listings write names or IDs as the caller did, with the contents of a folder right after it | `assumed` |
+| Which error answers a rename onto something that exists, or a file where a folder is expected | `assumed` |
+| Files can be renamed into another lakehouse | `assumed` |
+| Appending below the current length of a file returns `InvalidFlushPosition` | `assumed` |
 | A role assignment has the ID of its principal | From Microsoft's examples |
 | `RoleAssignmentNotFound`, `PrincipalAlreadyHasWorkspaceRolePermissions`, and `InvalidRequest` for the last admin | `assumed` |
 | Creating a report or semantic model without a definition returns `InvalidRequest` | `assumed` |
@@ -147,6 +156,10 @@ The checks that `assumed` behaviours need against real Fabric are scripted in `t
 - A capacity is assigned at once. Items do not need one, and an inactive capacity only refuses new workspaces.
 - A SQL endpoint is ready at once. Its server name ends in `.textile.invalid`, which can never be a real one.
 - The OneLake paths of a lakehouse point at textile, like the Power BI addresses.
+- OneLake has one address for the Data Lake and Blob APIs. Reading returns the headers of both, because Microsoft's Data Lake libraries read through the Blob API. Errors use the codes of the Blob API for requests that accept XML.
+- The fixed folders of a lakehouse always have the same date. Folders on the way to a new file are created with it.
+- `x-ms-content-crc64` is not verified, and `x-ms-acl` always grants everything to the owner.
+- Listing a workspace in OneLake shows its lakehouses only.
 - Table maintenance succeeds even if the table does not exist, and accepts retention periods under seven days.
 - Soft and hard deletion look the same, because recovery is not emulated.
 - Domains do not exist as objects.

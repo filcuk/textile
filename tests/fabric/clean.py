@@ -17,7 +17,11 @@ SAFE = {
 }  # fmt: skip
 TOKENS = {"continuationToken", "continuationUri", "embedToken"}
 HOSTS = {"api.fabric.microsoft.com", "api.powerbi.com", "app.fabric.microsoft.com", "app.powerbi.com", "127.0.0.1"}
-HEADERS = {"content-type", "location", "retry-after", "x-ms-operation-id", "x-ms-public-api-error-code"}
+HEADERS = {
+    "accept-ranges", "content-range", "content-type", "location", "retry-after", "x-ms-acl", "x-ms-error-code", "x-ms-group",
+    "x-ms-operation-id", "x-ms-owner", "x-ms-permissions", "x-ms-properties", "x-ms-public-api-error-code", "x-ms-rejected-headers",
+    "x-ms-resource-type",
+}  # fmt: skip
 NO_ID = "00000000-0000-0000-0000-000000000000"
 
 GUID = re.compile(r"[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}")

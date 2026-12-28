@@ -118,7 +118,7 @@ public sealed class HttpsTests : IDisposable
 
     public void Dispose() => Directory.Delete(_folder, recursive: true);
 
-    private static X509Certificate2 Create(bool elliptic = false, string purpose = "1.3.6.1.5.5.7.3.1")
+    internal static X509Certificate2 Create(bool elliptic = false, string purpose = "1.3.6.1.5.5.7.3.1")
     {
         var subject = $"CN=localhost, O={Guid.NewGuid():N}";
         using var rsa = RSA.Create(2048);
@@ -130,7 +130,7 @@ public sealed class HttpsTests : IDisposable
         return request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
     }
 
-    private static string KeyPem(X509Certificate2 certificate) =>
+    internal static string KeyPem(X509Certificate2 certificate) =>
         ((AsymmetricAlgorithm?)certificate.GetRSAPrivateKey() ?? certificate.GetECDsaPrivateKey())!.ExportPkcs8PrivateKeyPem();
 
     private string Save(string name, string text) => Save(name, Encoding.ASCII.GetBytes(text));

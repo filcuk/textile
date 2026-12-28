@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Http.Features;
 using Textile.Control;
 using Textile.Core;
 using Textile.Fabric;
+using Textile.OneLake;
 using Textile.PowerBi;
 using Textile.Xmla;
 
@@ -53,6 +54,7 @@ public static class TextileApp
         }
 
         app.UseMiddleware<RequestLogMiddleware>();
+        app.UseOneLakeHeaders();
         app.UseMiddleware<ApiErrorMiddleware>();
         app.UseMiddleware<BearerTokenMiddleware>();
         app.UseMiddleware<FaultMiddleware>();
@@ -69,6 +71,7 @@ public static class TextileApp
         app.MapJobs();
         app.MapSchedules();
         app.MapActivityRuns();
+        app.MapOneLake();
         app.MapXmla();
         app.MapGroups();
         app.MapDatasets();

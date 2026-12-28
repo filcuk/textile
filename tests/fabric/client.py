@@ -20,8 +20,16 @@ from typing import Any
 from clean import Cleaner
 from guard import Guard
 
-RESOURCES = {"fabric": "https://api.fabric.microsoft.com", "powerbi": "https://analysis.windows.net/powerbi/api"}
-ROOTS = {"fabric": "https://api.fabric.microsoft.com", "powerbi": "https://api.powerbi.com"}
+RESOURCES = {
+    "fabric": "https://api.fabric.microsoft.com",
+    "powerbi": "https://analysis.windows.net/powerbi/api",
+    "onelake": "https://storage.azure.com",
+}
+ROOTS = {
+    "fabric": "https://api.fabric.microsoft.com",
+    "powerbi": "https://api.powerbi.com",
+    "onelake": "https://onelake.dfs.fabric.microsoft.com",
+}
 MAX_WAIT = 900
 JOB_ENDS = {"Completed", "Failed", "Cancelled", "Deduped"}
 
@@ -120,13 +128,14 @@ class Service:
         api: str = "fabric",
         token: str | None = None,
         known: str | None = None,
+        headers: dict[str, str] | None = None,
     ) -> Answer:
         """Sends a request and records the answer as a step, unless `step` is None.
 
         `body` is JSON, or text to send as it is. `token` replaces the real one; an empty one sends none.
         `known` explains why textile differs on purpose.
         """
-        answer = self._send(method, path, body, api, token)
+        answer = self._send(method, path, body, api, token, headers)
         if step:
             recorded: dict[str, Any] = {"status": answer.status, "headers": self.cleaner.headers(answer.headers)}
             if answer.content:
@@ -142,22 +151,28 @@ class Service:
         if known:
             self.current.known[step] = known
 
-    def _send(self, method: str, path: str, body: Any = None, api: str = "fabric", token: str | None = None) -> Answer:
+    def _send(
+        self, method: str, path: str, body: Any = None, api: str = "fabric", token: str | None = None, headers: dict[str, str] | None = None
+    ) -> Answer:
         """Every request goes through here, and so through the guard."""
-        self.guard.check(method, path, body, api)
-        if self._show and method != "GET":
+        self.guard.check(method, path, body, api, headers)
+        if self._show and method not in ("GET", "HEAD"):
             name = body.get("displayName") if isinstance(body, dict) else None
             self._show(f"{method} {path}{f' ({name[:60]})' if isinstance(name, str) and name else ''}")
         if method == "POST":
             self._remember_run()
-        answer = self._request(method, path, body, api, token)
-        self._track(method, path, answer)
+        answer = self._request(method, path, body, api, token, headers)
+        if api != "onelake":
+            self._track(method, path, answer)
         return answer
 
-    def _request(self, method: str, path: str, body: Any, api: str, token: str | None) -> Answer:
+    def _request(self, method: str, path: str, body: Any, api: str, token: str | None, headers: dict[str, str] | None = None) -> Answer:
         data = body.encode() if isinstance(body, str) else None if body is None else json.dumps(body).encode()
         for attempt in range(6):
-            request = urllib.request.Request((self.url or ROOTS[api]) + path, data, method=method)
+            root = ROOTS[api] if not self.url else f"{self.url}/onelake" if api == "onelake" else self.url
+            request = urllib.request.Request(root + path, data, headers or {}, method=method)
+            if api == "onelake":
+                request.add_header("x-ms-version", "2023-08-03")
             request.add_header("Accept", "application/json")
             if data is not None:
                 request.add_header("Content-Type", "application/json")
@@ -402,7 +417,7 @@ def _headers(response: Any) -> dict[str, str]:
 def _token_from_azure_cli(resource: str) -> str:
     program = shutil.which("az")
     if not program:
-        raise SystemExit("Install the Azure CLI and run 'az login', or set FABRIC_TOKEN and POWERBI_TOKEN.")
+        raise SystemExit("Install the Azure CLI and run 'az login', or set FABRIC_TOKEN, POWERBI_TOKEN and ONELAKE_TOKEN.")
     command = [program, "account", "get-access-token", "--resource", resource, "--query", "accessToken", "--output", "tsv"]
     result = subprocess.run(command, capture_output=True, text=True)
     if result.returncode:

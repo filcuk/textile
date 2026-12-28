@@ -9,6 +9,8 @@ from typing import Any
 # Addresses below a workspace that create an item. Others, such as roles, would change the workspace itself.
 ITEM_COLLECTIONS = {"items", "dataPipelines", "dataflows", "environments", "lakehouses", "notebooks", "reports", "semanticModels"}
 PLAIN_PATH = re.compile(r"/v1(/[A-Za-z0-9_-]+)+")
+# Files in OneLake: workspace and item, and what is in the item. A part must not start with a dot.
+FILE_PATH = re.compile(r"/([0-9a-fA-F-]{36})/([0-9a-fA-F-]{36})((?:/[A-Za-z0-9_-][A-Za-z0-9_.-]*)*)")
 
 
 class Refused(Exception):
@@ -40,10 +42,15 @@ class Guard:
         forms = rf"{re.escape(self.run)}( |$)|{re.escape(self.run.replace('-', '_'))}(_|$)"
         return isinstance(name, str) and re.match(forms, name, re.IGNORECASE) is not None
 
-    def check(self, method: str, path: str, body: Any, api: str) -> None:
+    def check(self, method: str, path: str, body: Any, api: str, headers: dict[str, str] | None = None) -> None:
         """Raises Refused unless the request only reads, or only concerns what this run created."""
-        if method == "GET":
+        if method in ("GET", "HEAD"):
             return
+        if api == "onelake":
+            self._check_files(method, path, headers or {})
+            return
+        if headers:
+            raise Refused(f"{method} {path}: there is no rule for its headers")
         path = path.split("?")[0]
         if api != "fabric" or method not in ("POST", "PATCH", "PUT", "DELETE") or not PLAIN_PATH.fullmatch(path):
             raise Refused(f"{method} {path}: there is no rule that allows it")
@@ -70,6 +77,20 @@ class Guard:
                 raise Refused(f"{method} {path}: jobs need --jobs")
             if not self.starting_job:
                 raise Refused(f"{method} {path}: jobs must be started with Service.job")
+
+    def _check_files(self, method: str, path: str, headers: dict[str, str]) -> None:
+        """Files may only change in items of this run. Renaming also changes the place the file comes from."""
+        if method not in ("PUT", "PATCH", "DELETE"):
+            raise Refused(f"{method} {path}: there is no rule that allows it")
+        if unknown := {name.lower() for name in headers} - {"x-ms-rename-source", "x-ms-properties", "x-ms-owner", "if-match", "if-none-match"}:
+            raise Refused(f"{method} {path}: there is no rule for the headers {unknown}")
+        for place in (path.split("?")[0], *(value for name, value in headers.items() if name.lower() == "x-ms-rename-source")):
+            found = FILE_PATH.fullmatch(place)
+            if not found:
+                raise Refused(f"{method} {place}: only plain paths with IDs are allowed")
+            workspace, item = found[1].lower(), found[2].lower()
+            if not (workspace in self.workspaces or (workspace == self.shared and item in self.items)):
+                raise Refused(f"{method} {place}: this run did not create the item")
 
     def _check_shared(self, method: str, path: str, rest: list[str], name: Any) -> None:
         if not rest or rest[0] not in ITEM_COLLECTIONS:

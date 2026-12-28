@@ -7,6 +7,7 @@ src/Textile/
   Kinds.cs         Table of emulated item kinds and their URL collections
   Core/            Store, clock, tokens, paging, errors, JSON types
   Fabric/          Fabric API: workspaces, items, definitions, operations, jobs, schedules
+  OneLake/         Files of lakehouses, through the Data Lake storage API
   Models/          Semantic model conversion between TMDL and TMSL
   PowerBi/         Power BI API: groups, datasets, reports, imports, Gen1 dataflows, refreshes
   Xmla/            Semantic model role members over XMLA
@@ -14,7 +15,7 @@ src/Textile/
   Seeds/           Built-in demo seed
   Licenses/        Licence texts that builds include
 tests/
-  Textile.Tests/   API tests, in process except for XMLA
+  Textile.Tests/   API tests, in process except for XMLA, HTTPS and the Data Lake library
   compat/          The real fabric-tools program, run against textile (Windows only)
   fabric/          Checks against real Fabric, and its recorded answers
   smoke.py         Quick check of a published build or container
