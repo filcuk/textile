@@ -32,8 +32,10 @@ public sealed class Operations(Store store, TextileClock clock, TextileOptions o
         Run(context, kind, item.WorkspaceId, effect, format, item.Id);
 
     /// <summary>The same for an operation on a whole workspace.</summary>
+    /// <param name="record">Stores more about the operation, also when it has no effect.</param>
     public IResult Run(
-        HttpContext context, OperationKind kind, string workspaceId, Action? effect = null, string? format = null, string itemId = "")
+        HttpContext context, OperationKind kind, string workspaceId, Action? effect = null, string? format = null, string itemId = "",
+        Action<Operation>? record = null)
     {
         FaultOutcome? outcome = null;
         store.InTransactionIf(() =>
@@ -47,7 +49,11 @@ public sealed class Operations(Store store, TextileClock clock, TextileOptions o
         var operation = new Operation(
             Guid.NewGuid().ToString(), kind, workspaceId, itemId, format, now,
             FaultOutcome.EndsAt(now, options.OperationDuration, outcome), outcome?.Failure);
-        store.AddOperation(operation);
+        store.InTransaction(() =>
+        {
+            store.AddOperation(operation);
+            record?.Invoke(operation);
+        });
 
         var headers = context.Response.Headers;
         headers.Location = Url(context.Request, operation);
@@ -99,6 +105,7 @@ public sealed class Operations(Store store, TextileClock clock, TextileOptions o
                 Results.Ok(Definitions.Render(store, operation.WorkspaceId, operation.ItemId, operation.Format)),
             OperationKind.InitializeGitConnection => Results.Ok(Git.GetRequiredAction(store, operation.WorkspaceId)),
             OperationKind.GetGitStatus => Results.Ok(Git.GetStatus(store, operation.WorkspaceId, operation.Format)),
+            OperationKind.Deploy => Results.Ok(DeploymentPipelines.Describe(store, operation.WorkspaceId, operation.ItemId, clock.GetUtcNow())),
             _ => Results.Ok(new EmptyResponse()),
         };
     }

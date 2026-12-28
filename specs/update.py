@@ -49,6 +49,18 @@ CORE = {
     "/workspaces/{}/git/status": "get",
     "/workspaces/{}/git/commitToGit": "post",
     "/workspaces/{}/git/updateFromGit": "post",
+    "/deploymentPipelines": "get post",
+    "/deploymentPipelines/{}": "get patch delete",
+    "/deploymentPipelines/{}/roleAssignments": "get post",
+    "/deploymentPipelines/{}/roleAssignments/{}": "delete",
+    "/deploymentPipelines/{}/stages": "get",
+    "/deploymentPipelines/{}/stages/{}": "get patch",
+    "/deploymentPipelines/{}/stages/{}/items": "get",
+    "/deploymentPipelines/{}/stages/{}/assignWorkspace": "post",
+    "/deploymentPipelines/{}/stages/{}/unassignWorkspace": "post",
+    "/deploymentPipelines/{}/operations": "get",
+    "/deploymentPipelines/{}/operations/{}": "get",
+    "/deploymentPipelines/{}/deploy": "post",
     "/operations/{}": "get",
     "/operations/{}/result": "get",
 }
@@ -124,6 +136,8 @@ class Source:
         if reference := schema.get("$ref"):
             path, pointer = reference.split("#")
             path = posixpath.normpath(posixpath.join(posixpath.dirname(base), path)) if path else base
+            # Some references spell this folder with a capital, which only works where case does not matter.
+            path = path.replace("Common/", "common/")
             name = pointer.removeprefix("/definitions/")
             # Files repeat names, so each schema is stored under its file as well.
             key = f"{path.removesuffix('.json').replace('/', '.')}.{name}"

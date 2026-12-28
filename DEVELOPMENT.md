@@ -69,9 +69,10 @@ Instead of the Azure CLI, the variables `FABRIC_TOKEN`, `POWERBI_TOKEN` and `ONE
 
 `guard.py` looks at every request before it is sent:
 
-- Reading is allowed everywhere. Changes are only allowed to workspaces and items that the same run created, all named `textile-check-<random>`, with underscores for lakehouses.
+- Reading is allowed everywhere. Changes are only allowed to workspaces, items and deployment pipelines that the same run created, all named `textile-check-<random>`, with underscores for lakehouses.
 - Files in OneLake may only change in items that the run created, and a renamed file must also come from one.
-- An existing workspace only receives new items. Its settings, roles, capacity, Git connection and other items are never changed.
+- An existing workspace only receives new items. Its settings, roles, capacity, Git connection and other items are never changed, and it is never assigned to a deployment pipeline.
+- Deployment pipelines of the run only take workspaces of the run. A workspace that a deployment creates must have a name of the run, and is deleted at the end like the others.
 
 At the end, or with `run.py clean-up` after an interruption, an object is deleted only if the run recorded its ID and it still has its name. Objects whose creation was never confirmed are reported, not deleted. The items of an existing workspace are also listed before and after, by type and name, and differences are reported, including those made by other people.
 

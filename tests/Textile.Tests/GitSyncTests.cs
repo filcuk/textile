@@ -273,46 +273,10 @@ public sealed class GitSyncTests : GitTestBase
         Assert.Equal(["Notebook N"], (await DefinitionsAsync()).Keys);
     }
 
-    private async Task CommitAllAsync(string? comment = null) =>
-        await SendAsync(HttpStatusCode.OK, "POST", $"{Git}/commitToGit", new JsonObject
-        {
-            ["mode"] = "All",
-            ["workspaceHead"] = (await GetAsync($"{Git}/status")).GetProperty("workspaceHead").GetString(),
-            ["comment"] = comment,
-        }.ToJsonString());
-
-    private async Task UpdateAsync(string? more = null) =>
-        await SendAsync(HttpStatusCode.OK, "POST", $"{Git}/updateFromGit", await UpdateBodyAsync(more));
-
     private async Task AssertUpdateFailsAsync(string code, string? more = null) =>
         await AssertErrorAsync(HttpStatusCode.BadRequest, code, "POST", $"{Git}/updateFromGit", await UpdateBodyAsync(more));
-
-    private async Task<string> UpdateBodyAsync(string? more)
-    {
-        var status = await GetAsync($"{Git}/status");
-        return $$"""{"workspaceHead":{{status.GetProperty("workspaceHead").GetRawText()}},"remoteCommitHash":{{status.GetProperty("remoteCommitHash").GetRawText()}}{{(more is null ? "" : $",{more}")}}}""";
-    }
 
     private async Task<SortedDictionary<string, string>> FilesAsync() => new(
         (await GetAsync($"/_textile/git/files?{Query}")).GetProperty("files").EnumerateArray()
             .ToDictionary(file => file.GetProperty("path").GetString()!, file => file.GetProperty("content").GetString()!), StringComparer.Ordinal);
-
-    /// <summary>All items but SQL endpoints, with the text of their parts.</summary>
-    private async Task<SortedDictionary<string, (string Id, SortedDictionary<string, string> Parts)>> DefinitionsAsync()
-    {
-        var found = new SortedDictionary<string, (string, SortedDictionary<string, string>)>(StringComparer.Ordinal);
-        foreach (var item in (await GetAsync(Items)).GetProperty("value").EnumerateArray())
-        {
-            var type = item.GetProperty("type").GetString()!;
-            if (type != "SQLEndpoint")
-            {
-                var id = item.GetProperty("id").GetString()!;
-                var parts = (await SendAsync(HttpStatusCode.OK, "POST", $"{Items}/{id}/getDefinition")).GetProperty("definition").GetProperty("parts");
-                found[$"{type} {item.GetProperty("displayName").GetString()}"] = (id, new SortedDictionary<string, string>(parts.EnumerateArray().ToDictionary(
-                    part => part.GetProperty("path").GetString()!, part => System.Text.Encoding.UTF8.GetString(part.GetProperty("payload").GetBytesFromBase64())), StringComparer.Ordinal));
-            }
-        }
-
-        return found;
-    }
 }

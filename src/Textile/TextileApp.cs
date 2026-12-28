@@ -74,6 +74,7 @@ public static class TextileApp
         app.MapSchedules();
         app.MapActivityRuns();
         app.MapGit();
+        app.MapDeploymentPipelines();
         app.MapOneLake();
         app.MapXmla();
         app.MapGroups();

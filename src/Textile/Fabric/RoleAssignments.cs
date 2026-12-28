@@ -56,7 +56,7 @@ public static class RoleAssignments
         routes.MapPost(List, async (string workspaceId, HttpRequest request, Store store) =>
         {
             var id = RequestReader.ParseId(workspaceId, "workspaceId");
-            var role = Read(await request.ReadBodyAsync(TextileJsonContext.Default.RoleAssignmentRequest));
+            var role = Read(await request.ReadBodyAsync(TextileJsonContext.Default.RoleAssignmentRequest), Roles);
             store.InTransaction(() =>
             {
                 if (store.ListWorkspaceRoles(id, 0, MaxAssignments).Rows.Count == MaxAssignments)
@@ -109,7 +109,10 @@ public static class RoleAssignments
         : [.. filter.Split(',', StringSplitOptions.TrimEntries).Select(role =>
             Find(role, Roles) ?? throw ApiException.BadRequest("InvalidParameter", "Invalid workspace role."))];
 
-    private static WorkspaceRole Read(RoleAssignmentRequest body)
+    /// <summary>Reads who gets a role in a deployment pipeline, where Admin is the only one.</summary>
+    public static WorkspaceRole ReadPipelineRole(RoleAssignmentRequest body) => Read(body, [WorkspaceRole.Admin]);
+
+    private static WorkspaceRole Read(RoleAssignmentRequest body, string[] roles)
     {
         if (string.IsNullOrEmpty(body.Principal?.Id))
         {
@@ -123,7 +126,7 @@ public static class RoleAssignments
 
         var id = RequestReader.ParseId(body.Principal.Id, "principal.id");
         var type = Match(body.Principal.Type, PrincipalTypes, "principal.type");
-        var role = Match(body.Role, Roles, "role");
+        var role = Match(body.Role, roles, "role");
         if (id == WorkspaceRole.Caller.PrincipalId && type == WorkspaceRole.Caller.PrincipalType)
         {
             return WorkspaceRole.Caller with { Role = role };

@@ -128,7 +128,7 @@ class GuardTests(unittest.TestCase):
                 self.refused("POST", f"/v1/workspaces/{ID}/{action}")
 
     def test_unknown_addresses(self) -> None:
-        self.refused("POST", "/v1/deploymentPipelines", {"displayName": "textile-check-1"})
+        self.refused("POST", "/v1/connections", {"displayName": "textile-check-1"})
         self.refused("DELETE", f"/v1.0/myorg/groups/{self.OWN}", api="powerbi")
         self.refused("DELETE", f"/v1/workspaces/{self.OWN}/../{OTHER}")
         self.refused("DELETE", f"/v1/workspaces/{self.OWN}/%2e%2e/{OTHER}")
@@ -165,6 +165,35 @@ class GuardTests(unittest.TestCase):
         ):
             self.guard.check(method, path, body, "fabric")
 
+    def test_deployment_pipelines(self) -> None:
+        pipeline, pipelines = str(uuid.uuid4()), "/v1/deploymentPipelines"
+        self.guard.created("deployment pipeline", pipeline)
+        own, stage = f"{pipelines}/{pipeline}", f"{pipelines}/{pipeline}/stages/{OTHER}"
+        for method, path, body in (
+            ("POST", pipelines, {"displayName": "textile-check-1 P"}),
+            ("PATCH", own, {"displayName": "textile-check-1 Q"}),
+            ("DELETE", own, None),
+            ("POST", f"{stage}/assignWorkspace", {"workspaceId": self.OWN.upper()}),
+            ("POST", f"{stage}/assignWorkspace", {}),
+            ("POST", f"{stage}/unassignWorkspace", None),
+            ("POST", f"{own}/deploy", {}),
+            ("POST", f"{own}/deploy", {"createdWorkspaceDetails": {"name": "textile-check-1 New"}}),
+        ):
+            self.guard.check(method, path, body, "fabric")
+        for reserved in (False, True):
+            self.guard.reserved = reserved
+            for workspace in (ID, ID.upper(), OTHER, None, [self.OWN]):
+                self.refused("POST", f"{stage}/assignWorkspace", {"workspaceId": workspace})
+        for body in (None, "{", '{"workspaceId": 1}'):
+            self.refused("POST", f"{stage}/assignWorkspace", body)
+        for body in (None, "{", {"createdWorkspaceDetails": {}}, {"createdWorkspaceDetails": "x"}, {"createdWorkspaceDetails": {"name": "Payroll"}}):
+            self.refused("POST", f"{own}/deploy", body)
+        self.refused("POST", pipelines, {"displayName": "Payroll"})
+        self.refused("DELETE", pipelines)
+        self.refused("PATCH", own, {"displayName": "Payroll"})
+        for method, path in (("DELETE", ""), ("PATCH", ""), ("POST", "/deploy"), ("POST", f"/stages/{OTHER}/unassignWorkspace"), ("POST", "/roleAssignments")):
+            self.refused(method, f"{pipelines}/{OTHER}{path}", {})
+
     def test_files(self) -> None:
         own, shared = f"/{self.OWN}/{OTHER}/Files/a.txt", f"/{ID}/{self.ITEM}/Files/a.txt"
         source = {"x-ms-rename-source": shared}
@@ -195,6 +224,30 @@ class FakeFabric(Service):
     sent: list[str]
     lose_answer = 0
     slow_jobs = False
+    pipelines: dict[str, dict[str, Any]] = {}
+
+    def _pipelines(self, method: str, parts: list[str], body: Any) -> Answer:
+        """Each pipeline has one stage, whose workspace is created by deploying."""
+        if method == "POST" and not parts:
+            value = str(uuid.uuid4())
+            self.pipelines[value] = {"displayName": body["displayName"], "workspace": None}
+            return self.answer(201, {"id": value, **body})
+        if not parts:
+            return self.answer(200, {"value": [{"id": key, **entry} for key, entry in self.pipelines.items()]})
+        if parts[0] not in self.pipelines:
+            return Answer(404, {}, b"")
+        pipeline = self.pipelines[parts[0]]
+        if parts[-1] == "deploy":
+            pipeline["workspace"], name = str(uuid.uuid4()), body["createdWorkspaceDetails"]["name"]
+            self.state[pipeline["workspace"]] = {"displayName": name, "items": {}}
+            return Answer(202, {}, b"")
+        if method == "DELETE":
+            del self.pipelines[parts[0]]
+            return Answer(200, {}, b"")
+        if len(parts) == 1:
+            return self.answer(200, {"id": parts[0], **pipeline})
+        workspace = pipeline["workspace"]
+        return self.answer(200, {"id": parts[-1], "workspaceId": workspace, "workspaceName": self.state[workspace]["displayName"]})
 
     def token(self, api: str) -> str:
         return ""
@@ -202,6 +255,10 @@ class FakeFabric(Service):
     def _request(self, method: str, path: str, body: Any, api: str, token: str | None, headers: Any = None) -> Answer:
         self.sent.append(f"{method} {path}")
         parts = path.split("?")[0].split("/")[3:]
+        if path.startswith("/v1/deploymentPipelines"):
+            return self._pipelines(method, parts, body)
+        if method == "DELETE" and len(parts) == 1 and any(parts[0] == entry["workspace"] for entry in self.pipelines.values()):
+            return Answer(400, {}, b"")
         if "jobs" in parts:
             location = {"location": f"https://api.fabric.microsoft.com{path}/{OTHER}?a=b"}
             status = {"id": OTHER, "status": "InProgress" if self.slow_jobs else "Completed"}
@@ -245,6 +302,7 @@ class RunTests(unittest.TestCase):
         }
         FakeFabric.state, FakeFabric.sent = copy.deepcopy(self.others), []
         FakeFabric.lose_answer, FakeFabric.slow_jobs = 0, False
+        FakeFabric.pipelines = {OTHER: {"displayName": "Payroll", "workspace": OTHER}}
         for name, value in (("Service", FakeFabric), ("OUTPUT", self.output), ("CREATED", self.output / "created.jsonl")):
             patch = mock.patch.object(run, name, value)
             patch.start()
@@ -313,6 +371,28 @@ class RunTests(unittest.TestCase):
         self.assertEqual(1, result)
         self.assertIn("is now named 'Now used by Ann', so it was not deleted", output)
         self.assertEqual(["Payroll", "Now used by Ann"], [item["displayName"] for item in FakeFabric.state[ID]["items"].values()])
+
+    def test_deployment_pipelines_and_the_workspaces_they_create_are_deleted(self) -> None:
+        def deploy(service: Service, look: bool) -> None:
+            pipeline = service.call(None, "POST", "/v1/deploymentPipelines", {"displayName": service.name("P")}).id
+            path = f"/v1/deploymentPipelines/{pipeline}"
+            service.call(None, "POST", f"{path}/deploy", {"createdWorkspaceDetails": {"name": service.name("New")}})
+            if look:
+                service.call(None, "GET", f"{path}/stages/{ID}")
+            # A stage of another pipeline proves nothing.
+            service.call(None, "GET", f"/v1/deploymentPipelines/{OTHER}/stages/{ID}")
+
+        others = copy.deepcopy(FakeFabric.pipelines)
+        result, output = self.fabric(Check("g", "T", lambda service: deploy(service, True)))
+        self.assertEqual(0, result, output)
+        self.assertEqual((self.others, others), (FakeFabric.state, FakeFabric.pipelines))
+
+        # Without its ID, the new workspace is only reported.
+        result, output = self.fabric(Check("g", "T", lambda service: deploy(service, False)))
+        self.assertEqual(1, result)
+        self.assertRegex(output, "workspace .* was not deleted, because its creation was not confirmed")
+        self.assertEqual(others, FakeFabric.pipelines)
+        self.assertEqual(len(self.others) + 1, len(FakeFabric.state))
 
     def test_changes_by_others_are_reported(self) -> None:
         def remove(service: Service) -> None:

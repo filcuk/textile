@@ -99,6 +99,19 @@ The checks that `assumed` behaviours need against real Fabric are scripted in `t
 | `GitProviderResourceNotFound`, `GitConnectionNotInitialized`, `CorruptedPayload` for a broken repository, and `InvalidRequest` for invalid connections | `assumed` |
 | GitHub needs configured credentials | `spec` |
 | A missing connection is reported before a missing capacity | `assumed` |
+| Deployment pipelines: fields, statuses, adjacent stages, backwards only into an empty stage, 300 items, `createdWorkspaceDetails`, and `202` with `deployment-id` | `spec` |
+| 2 to 10 stages; assigned workspaces need a capacity, are in one stage only and cannot be deleted; pairs come from deploying, or from type and name when assigning | `docs` |
+| Names ignore case when pairing; a workspace that a deployment creates is also paired with the stage after it | `assumed` |
+| Unassigning a workspace removes its pairs and deployment times. Entries in the history of the pipeline stay | First: `docs`; second: `assumed` |
+| Deploying renames and moves the paired item, and creates missing folders | `docs`; that it copies the description: `assumed` |
+| A name that an unpaired item in the target already has fails the deployment | `docs` for Power BI items; for others, one page describes two items with that name, which Fabric does not allow otherwise |
+| Reports are bound to the paired model, also across pipelines with as many stages; a missing one fails the deployment | `docs`; code `MissingDependency`: `assumed` |
+| Role members of a model are not deployed | `docs` |
+| Backwards deployment takes no list of items | `docs`; that a workspace without items counts as empty: `assumed` |
+| All other error codes of deployment pipelines, and that they are sent immediately. Users report codes such as `ALM_InvalidRequest_PipelineStageNotFound` | `assumed` |
+| Texts of deployment steps, such as `DatasetDeployment`; IDs of role assignments; only `id` and `type` for principals | From Microsoft's examples; for other item types `assumed` |
+| Deploying nothing is refused; an empty list of items means all; notes are never truncated; several pipelines can have the same name | `assumed` |
+| Types that cannot be deployed are ignored | `docs`, which only lists the supported ones |
 | A role assignment has the ID of its principal | From Microsoft's examples |
 | `RoleAssignmentNotFound`, `PrincipalAlreadyHasWorkspaceRolePermissions`, and `InvalidRequest` for the last admin | `assumed` |
 | Creating a report or semantic model without a definition returns `InvalidRequest` | `assumed` |
@@ -197,6 +210,11 @@ The checks that `assumed` behaviours need against real Fabric are scripted in `t
 - Names of organizations, owners, projects and repositories ignore case; those of branches, folders and files do not.
 - An update from Git takes effect completely or not at all. In Fabric, some items can already be updated when another one fails.
 - Item IDs inside definitions, such as the notebook of a pipeline, are the same in Git as in the workspace. Fabric replaces some of them.
+- A deployment takes effect completely or not at all. If a fault makes it fail, its first step is shown as failed and the others as not started.
+- While a deployment runs, its pipeline cannot be changed, but the items can.
+- Item IDs inside deployed definitions stay the same, except for the model of a report. Fabric also rebinds some others, such as the default lakehouse of a notebook.
+- A renamed folder only takes the deployed items with it. In Fabric, the others in it follow too.
+- Two items of the same type and name cannot exist, so folders are never needed to pair them.
 - An operation's effect is visible at once, even while the operation still reports `Running`. If it is going to fail or get stuck, there is no effect at all.
 - Jobs succeed unless a fault says otherwise. Of `executionData`, only the engine of a notebook, the options and parameters of a dataflow, and the settings of table maintenance are checked.
 - Scheduled jobs are recorded, with their due time, when someone next looks at the item's jobs. They therefore use the definition the item has at that moment. The service's limits on the number of jobs are not applied.

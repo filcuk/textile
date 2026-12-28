@@ -84,4 +84,40 @@ public abstract class GitTestBase() : ApiTestBase(new TextileOptions { Synchrono
             return $"{item.GetProperty("itemType").GetString()} {item.GetProperty("displayName").GetString()}: {Sides(change)}";
         }).Order(StringComparer.Ordinal),
     ];
+
+    protected async Task CommitAllAsync(string? comment = null) =>
+        await SendAsync(HttpStatusCode.OK, "POST", $"{Git}/commitToGit", new JsonObject
+        {
+            ["mode"] = "All",
+            ["workspaceHead"] = (await GetAsync($"{Git}/status")).GetProperty("workspaceHead").GetString(),
+            ["comment"] = comment,
+        }.ToJsonString());
+
+    protected async Task UpdateAsync(string? more = null) =>
+        await SendAsync(HttpStatusCode.OK, "POST", $"{Git}/updateFromGit", await UpdateBodyAsync(more));
+
+    protected async Task<string> UpdateBodyAsync(string? more)
+    {
+        var status = await GetAsync($"{Git}/status");
+        return $$"""{"workspaceHead":{{status.GetProperty("workspaceHead").GetRawText()}},"remoteCommitHash":{{status.GetProperty("remoteCommitHash").GetRawText()}}{{(more is null ? "" : $",{more}")}}}""";
+    }
+
+    /// <summary>All items but SQL endpoints, with the text of their parts.</summary>
+    protected async Task<SortedDictionary<string, (string Id, SortedDictionary<string, string> Parts)>> DefinitionsAsync()
+    {
+        var found = new SortedDictionary<string, (string, SortedDictionary<string, string>)>(StringComparer.Ordinal);
+        foreach (var item in (await GetAsync(Items)).GetProperty("value").EnumerateArray())
+        {
+            var type = item.GetProperty("type").GetString()!;
+            if (type != "SQLEndpoint")
+            {
+                var id = item.GetProperty("id").GetString()!;
+                var parts = (await SendAsync(HttpStatusCode.OK, "POST", $"{Items}/{id}/getDefinition")).GetProperty("definition").GetProperty("parts");
+                found[$"{type} {item.GetProperty("displayName").GetString()}"] = (id, new SortedDictionary<string, string>(parts.EnumerateArray().ToDictionary(
+                    part => part.GetProperty("path").GetString()!, part => System.Text.Encoding.UTF8.GetString(part.GetProperty("payload").GetBytesFromBase64())), StringComparer.Ordinal));
+            }
+        }
+
+        return found;
+    }
 }

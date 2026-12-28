@@ -8,6 +8,7 @@ from typing import Any
 
 # Addresses below a workspace that create an item. Others, such as roles, would change the workspace itself.
 ITEM_COLLECTIONS = {"items", "dataPipelines", "dataflows", "environments", "lakehouses", "notebooks", "reports", "semanticModels"}
+PIPELINE = "deployment pipeline"
 PLAIN_PATH = re.compile(r"/v1(/[A-Za-z0-9_-]+)+")
 # Files in OneLake: workspace and item, and what is in the item. A part must not start with a dot.
 FILE_PATH = re.compile(r"/([0-9a-fA-F-]{36})/([0-9a-fA-F-]{36})((?:/[A-Za-z0-9_-][A-Za-z0-9_.-]*)*)")
@@ -27,6 +28,9 @@ class Guard:
         self.jobs = jobs
         self.workspaces: set[str] = set()
         self.items: set[str] = set()
+        self.pipelines: set[str] = set()
+        # Names of workspaces that a deployment was asked to create.
+        self.deployed_names: set[str] = set()
         # IDs that existed before the run. They can never become "created by this run".
         self.existing: set[str] = {self.shared} if self.shared else set()
         # Set by Service.job, which waits for each job, so that only one runs at a time.
@@ -35,7 +39,7 @@ class Guard:
     def created(self, kind: str, value: str) -> None:
         if value.lower() in self.existing:
             raise Refused(f"the {kind} existed before this run")
-        (self.workspaces if kind == "workspace" else self.items).add(value.lower())
+        {"workspace": self.workspaces, "item": self.items, PIPELINE: self.pipelines}[kind].add(value.lower())
 
     def is_our_name(self, name: Any) -> bool:
         """The name of the run, alone or followed by a space. Lakehouses only allow underscores in place of both."""
@@ -60,8 +64,11 @@ class Guard:
             raise Refused(f"{method} {path}: the name does not start with {self.run}")
 
         parts = path.split("/")[2:]
+        if parts[0] == "deploymentPipelines":
+            self._check_pipeline(method, path, parts[1:], body)
+            return
         if parts[0] != "workspaces":
-            raise Refused(f"{method} {path}: only workspaces and their items may be changed")
+            raise Refused(f"{method} {path}: only workspaces, their items and deployment pipelines may be changed")
         if len(parts) == 1:
             if method != "POST":
                 raise Refused(f"{method} {path}: only creating a workspace is allowed")
@@ -77,6 +84,25 @@ class Guard:
                 raise Refused(f"{method} {path}: jobs need --jobs")
             if not self.starting_job:
                 raise Refused(f"{method} {path}: jobs must be started with Service.job")
+
+    def _check_pipeline(self, method: str, path: str, rest: list[str], body: Any) -> None:
+        """Pipelines of this run may only move items between workspaces of this run. An existing workspace never takes part."""
+        if not rest:
+            if method != "POST":
+                raise Refused(f"{method} {path}: only creating a deployment pipeline is allowed")
+            return
+        if rest[0].lower() not in self.pipelines:
+            raise Refused(f"{method} {path}: this run did not create the deployment pipeline")
+        if rest[-1] not in ("assignWorkspace", "deploy"):
+            return
+        if not isinstance(body, dict):
+            raise Refused(f"{method} {path}: the body cannot be checked")
+        if rest[-1] == "assignWorkspace" and "workspaceId" in body and str(body["workspaceId"]).lower() not in self.workspaces:
+            raise Refused(f"{method} {path}: this run did not create the workspace to assign")
+        if rest[-1] == "deploy" and (created := body.get("createdWorkspaceDetails")) is not None:
+            if not isinstance(created, dict) or not self.is_our_name(created.get("name")):
+                raise Refused(f"{method} {path}: the name of the new workspace does not start with {self.run}")
+            self.deployed_names.add(created["name"])
 
     def _check_files(self, method: str, path: str, headers: dict[str, str]) -> None:
         """Files may only change in items of this run. Renaming also changes the place the file comes from."""

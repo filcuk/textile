@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from clean import Cleaner
-from guard import Guard
+from guard import PIPELINE, Guard
 
 RESOURCES = {
     "fabric": "https://api.fabric.microsoft.com",
@@ -160,7 +160,9 @@ class Service:
             name = body.get("displayName") if isinstance(body, dict) else None
             self._show(f"{method} {path}{f' ({name[:60]})' if isinstance(name, str) and name else ''}")
         if method == "POST":
-            self._remember_run()
+            self._remember("run", shared=self.guard.shared)
+            if path == "/v1/deploymentPipelines":
+                self._remember("pipelines")
         answer = self._request(method, path, body, api, token, headers)
         if api != "onelake":
             self._track(method, path, answer)
@@ -284,12 +286,14 @@ class Service:
         """The name of a new object, which starts with the run. Lakehouses do not allow hyphens or spaces."""
         return f"{self.run} {name}".replace("-", "_").replace(" ", "_") if kind == "Lakehouse" else f"{self.run} {name}"
 
-    def item(self, step: str | None, kind: str, name: str, parts: dict[str, Any] | None = None, format: str | None = None) -> Answer:
+    def item(
+        self, step: str | None, kind: str, name: str, parts: dict[str, Any] | None = None, format: str | None = None, workspace: str | None = None
+    ) -> Answer:
         """Creates an item, waits for it, and returns the answer that has its ID, or the error."""
         body: dict[str, Any] = {"displayName": self.name(name, kind), "type": kind}
         if parts:
             body["definition"] = definition(parts, format)
-        answer = self.finish(step, self.call(step, "POST", f"/v1/workspaces/{self.workspace()}/items", body))
+        answer = self.finish(step, self.call(step, "POST", f"/v1/workspaces/{workspace or self.workspace()}/items", body))
         if isinstance(answer.json, dict) and answer.json.get("id"):
             self.cleaner.name_id(answer.json["id"], f"{kind.lower()} {len(self.cleaner.ids)}")
         return answer
@@ -300,12 +304,15 @@ class Service:
         """Notes what a request created, before anything else can go wrong."""
         parts = path.split("?")[0].split("/")[2:]
         if method == "GET":
+            if len(parts) == 4 and parts[0] == "deploymentPipelines" and parts[2] == "stages":
+                self._track_deployed(parts[1], answer)
+                return
             # The result of creating an item that took longer.
             if len(parts) != 3 or parts[0] != "operations" or parts[2] != "result" or parts[1] not in self._creating:
                 return
             kind = "item"
         elif method == "POST" and len(parts) == 1:
-            kind = "workspace"
+            kind = PIPELINE if parts[0] == "deploymentPipelines" else "workspace"
         elif method == "POST" and len(parts) == 3 and parts[1].lower() == self.guard.shared:
             kind = "item"
             if answer.status == 202 and (operation := answer.headers.get("x-ms-operation-id")):
@@ -314,15 +321,26 @@ class Service:
             return
         value = answer.json.get("id") if isinstance(answer.json, dict) and 200 <= answer.status < 300 else None
         if value:
-            self.guard.created(kind, value)
-            self._write({"run": self.run, "kind": kind, "id": value})
-            if kind == "workspace":
-                self.cleaner.name_id(value, "workspace")
+            self._keep(kind, value)
 
-    def _remember_run(self) -> None:
+    def _track_deployed(self, pipeline: str, answer: Answer) -> None:
+        """A deployment can create a workspace. Its ID only appears in the stage, together with the name we chose."""
+        stage = answer.json if isinstance(answer.json, dict) and answer.status == 200 else {}
+        value = stage.get("workspaceId")
+        if value and pipeline.lower() in self.guard.pipelines and value.lower() not in self.guard.workspaces:
+            if stage.get("workspaceName") in self.guard.deployed_names:
+                self._keep("workspace", value)
+
+    def _keep(self, kind: str, value: str) -> None:
+        self.guard.created(kind, value)
+        self._write({"run": self.run, "kind": kind, "id": value})
+        if kind != "item":
+            self.cleaner.name_id(value, kind)
+
+    def _remember(self, kind: str, **more: Any) -> None:
         # Written before the first change, so that clean-up can look for objects whose ID never arrived.
-        if self._created and not any(entry["run"] == self.run for entry in self._entries()):
-            self._write({"run": self.run, "kind": "run", "shared": self.guard.shared})
+        if self._created and not any(entry["run"] == self.run and entry["kind"] == kind for entry in self._entries()):
+            self._write({"run": self.run, "kind": kind, **more})
 
     def _write(self, entry: dict[str, Any]) -> None:
         if self._created:
@@ -359,14 +377,16 @@ class Service:
     def _clean_up_run(self, run: str, entries: list[dict[str, Any]]) -> list[str]:
         shared = next((entry["shared"] for entry in entries if entry["kind"] == "run"), None)
         self.guard = guard = Guard(run, shared)
-        objects = [entry for entry in entries if entry["kind"] != "run"]
+        objects = [entry for entry in entries if "id" in entry]
         for entry in objects:
             guard.created(entry["kind"], entry["id"])
         problems, handled = [], set()
-        # The newest first, because reports depend on models.
-        for entry in reversed(objects):
+        # The newest first, because reports depend on models. Pipelines come before all, because they hold on to workspaces.
+        for entry in sorted(reversed(objects), key=lambda entry: entry["kind"] != PIPELINE):
             kind, value = entry["kind"], entry["id"]
-            path = f"/v1/workspaces/{value}" if kind == "workspace" else f"/v1/workspaces/{shared}/items/{value}"
+            path = {"workspace": f"/v1/workspaces/{value}", PIPELINE: f"/v1/deploymentPipelines/{value}"}.get(
+                kind, f"/v1/workspaces/{shared}/items/{value}"
+            )
             handled.add(value.lower())
             found = self._send("GET", path)
             if found.status == 404:
@@ -379,8 +399,13 @@ class Service:
             if status not in (200, 204, 404):
                 problems.append(f"{kind} {value} could not be deleted (status {status})")
         # Without its ID nothing proves that an object is ours, so it is only reported.
-        for kind, path in (("workspace", "/v1/workspaces"), ("item", f"/v1/workspaces/{shared}/items")):
-            for entry in self._unhandled(path, handled) if kind == "workspace" or shared else []:
+        places = {"workspace": "/v1/workspaces"}
+        if shared:
+            places["item"] = f"/v1/workspaces/{shared}/items"
+        if any(entry["kind"] == "pipelines" for entry in entries):
+            places[PIPELINE] = "/v1/deploymentPipelines"
+        for kind, path in places.items():
+            for entry in self._unhandled(path, handled):
                 problems.append(f"{kind} {entry['id']} named {entry['displayName']!r} was not deleted, because its creation was not confirmed")
         return problems
 

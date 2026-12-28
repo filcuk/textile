@@ -14,10 +14,12 @@ public enum OperationKind
     GetGitStatus,
     CommitToGit,
     UpdateFromGit,
+    Deploy,
 }
 
 /// <summary>A long-running operation. Its status follows from the clock.</summary>
-/// <param name="ItemId">Empty for an operation on the whole workspace.</param>
+/// <param name="WorkspaceId">For a deployment, the pipeline.</param>
+/// <param name="ItemId">For a deployment, its entry in the history of the pipeline. Empty for an operation on the whole workspace.</param>
 /// <param name="Format">What the result should contain, for kinds that offer a choice.</param>
 public sealed record Operation(
     string Id,

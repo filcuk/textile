@@ -1003,6 +1003,405 @@
     }
    }
   },
+  "/v1/deploymentPipelines": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.deploymentPipelines.DeploymentPipelines"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "post": {
+    "201": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.deploymentPipelines.DeploymentPipelineExtendedInfo"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/deploymentPipelines/{deploymentPipelineId}": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.deploymentPipelines.DeploymentPipelineExtendedInfo"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "patch": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.deploymentPipelines.DeploymentPipelineExtendedInfo"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "delete": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/deploymentPipelines/{deploymentPipelineId}/roleAssignments": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.deploymentPipelines.DeploymentPipelineRoleAssignments"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.deploymentPipelines.DeploymentPipelineRoleAssignment"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/deploymentPipelines/{deploymentPipelineId}/roleAssignments/{principalId}": {
+   "delete": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/deploymentPipelines/{deploymentPipelineId}/operations": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.deploymentPipelines.DeploymentPipelineOperations"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/deploymentPipelines/{deploymentPipelineId}/operations/{operationId}": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.deploymentPipelines.DeploymentPipelineOperationExtendedInfo"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/deploymentPipelines/{deploymentPipelineId}/stages": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.deploymentPipelines.DeploymentPipelineStages"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/deploymentPipelines/{deploymentPipelineId}/stages/{stageId}": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.deploymentPipelines.DeploymentPipelineStage"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "patch": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.deploymentPipelines.DeploymentPipelineStage"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/deploymentPipelines/{deploymentPipelineId}/stages/{stageId}/items": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.deploymentPipelines.DeploymentPipelineStageItems"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/deploymentPipelines/{deploymentPipelineId}/deploy": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.deploymentPipelines.DeploymentPipelineOperationExtendedInfo"
+     }
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "deployment-id",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/deploymentPipelines/{deploymentPipelineId}/stages/{stageId}/assignWorkspace": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/deploymentPipelines/{deploymentPipelineId}/stages/{stageId}/unassignWorkspace": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
   "/v1/workspaces/{workspaceId}/folders": {
    "get": {
     "200": {
@@ -5142,6 +5541,398 @@
      "$ref": "common.definitions.PaginatedResponse"
     }
    ]
+  },
+  "platform.definitions.deploymentPipelines.DeploymentExecutionPlan": {
+   "type": "object",
+   "properties": {
+    "steps": {
+     "type": "array",
+     "items": {
+      "$ref": "platform.definitions.deploymentPipelines.DeploymentExecutionStep"
+     }
+    }
+   }
+  },
+  "platform.definitions.deploymentPipelines.DeploymentExecutionStep": {
+   "required": [
+    "index",
+    "description",
+    "status",
+    "sourceAndTarget"
+   ],
+   "properties": {
+    "index": {
+     "type": "integer"
+    },
+    "description": {
+     "type": "string"
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "NotStarted",
+      "Running",
+      "Succeeded",
+      "Failed"
+     ]
+    },
+    "preDeploymentDiffState": {
+     "$ref": "platform.definitions.deploymentPipelines.ItemPreDeploymentDiffState"
+    },
+    "sourceAndTarget": {
+     "$ref": "platform.definitions.deploymentPipelines.DeploymentSourceAndTarget"
+    },
+    "error": {
+     "$ref": "common.definitions.ErrorResponse"
+    }
+   }
+  },
+  "platform.definitions.deploymentPipelines.DeploymentPipeline": {
+   "required": [
+    "id",
+    "displayName"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "displayName": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    }
+   }
+  },
+  "platform.definitions.deploymentPipelines.DeploymentPipelineExtendedInfo": {
+   "required": [
+    "id",
+    "displayName",
+    "stages"
+   ],
+   "properties": {
+    "stages": {
+     "type": "array",
+     "items": {
+      "$ref": "platform.definitions.deploymentPipelines.DeploymentPipelineStage"
+     }
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "platform.definitions.deploymentPipelines.DeploymentPipeline"
+    }
+   ]
+  },
+  "platform.definitions.deploymentPipelines.DeploymentPipelineOperation": {
+   "required": [
+    "id",
+    "type",
+    "status",
+    "lastUpdatedTime"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "type": {
+     "type": "string",
+     "enum": [
+      "Deploy"
+     ]
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "NotStarted",
+      "Running",
+      "Succeeded",
+      "Failed"
+     ]
+    },
+    "lastUpdatedTime": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "executionStartTime": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "executionEndTime": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "sourceStageId": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "targetStageId": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "performedBy": {
+     "$ref": "common.definitions.Principal"
+    },
+    "preDeploymentDiffInformation": {
+     "$ref": "platform.definitions.deploymentPipelines.PreDeploymentDiffInformation"
+    },
+    "note": {
+     "$ref": "platform.definitions.deploymentPipelines.DeploymentPipelineOperationNote"
+    }
+   }
+  },
+  "platform.definitions.deploymentPipelines.DeploymentPipelineOperationExtendedInfo": {
+   "type": "object",
+   "required": [
+    "id",
+    "type",
+    "status",
+    "lastUpdatedTime"
+   ],
+   "properties": {
+    "executionPlan": {
+     "$ref": "platform.definitions.deploymentPipelines.DeploymentExecutionPlan"
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "platform.definitions.deploymentPipelines.DeploymentPipelineOperation"
+    }
+   ]
+  },
+  "platform.definitions.deploymentPipelines.DeploymentPipelineOperationNote": {
+   "type": "object",
+   "required": [
+    "content"
+   ],
+   "properties": {
+    "content": {
+     "type": "string"
+    },
+    "isTruncated": {
+     "type": "boolean"
+    }
+   }
+  },
+  "platform.definitions.deploymentPipelines.DeploymentPipelineOperations": {
+   "properties": {
+    "value": {
+     "type": "array",
+     "items": {
+      "$ref": "platform.definitions.deploymentPipelines.DeploymentPipelineOperation"
+     }
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.PaginatedResponse"
+    }
+   ]
+  },
+  "platform.definitions.deploymentPipelines.DeploymentPipelineRole": {
+   "type": "string",
+   "enum": [
+    "Admin"
+   ]
+  },
+  "platform.definitions.deploymentPipelines.DeploymentPipelineRoleAssignment": {
+   "required": [
+    "id",
+    "principal",
+    "role"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "principal": {
+     "$ref": "common.definitions.Principal"
+    },
+    "role": {
+     "$ref": "platform.definitions.deploymentPipelines.DeploymentPipelineRole"
+    }
+   }
+  },
+  "platform.definitions.deploymentPipelines.DeploymentPipelineRoleAssignments": {
+   "type": "object",
+   "required": [
+    "value"
+   ],
+   "properties": {
+    "value": {
+     "type": "array",
+     "items": {
+      "$ref": "platform.definitions.deploymentPipelines.DeploymentPipelineRoleAssignment"
+     }
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.PaginatedResponse"
+    }
+   ]
+  },
+  "platform.definitions.deploymentPipelines.DeploymentPipelineStage": {
+   "required": [
+    "id",
+    "order",
+    "displayName"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "order": {
+     "type": "integer"
+    },
+    "displayName": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    },
+    "workspaceId": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "workspaceName": {
+     "type": "string"
+    },
+    "isPublic": {
+     "type": "boolean"
+    }
+   }
+  },
+  "platform.definitions.deploymentPipelines.DeploymentPipelineStageItem": {
+   "required": [
+    "itemId",
+    "itemDisplayName",
+    "itemType"
+   ],
+   "properties": {
+    "itemId": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "itemType": {
+     "$ref": "common.definitions.ItemType"
+    },
+    "itemDisplayName": {
+     "type": "string"
+    },
+    "sourceItemId": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "targetItemId": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "lastDeploymentTime": {
+     "type": "string",
+     "format": "date-time"
+    }
+   }
+  },
+  "platform.definitions.deploymentPipelines.DeploymentPipelineStageItems": {
+   "properties": {
+    "value": {
+     "type": "array",
+     "items": {
+      "$ref": "platform.definitions.deploymentPipelines.DeploymentPipelineStageItem"
+     }
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.PaginatedResponse"
+    }
+   ]
+  },
+  "platform.definitions.deploymentPipelines.DeploymentPipelineStages": {
+   "properties": {
+    "value": {
+     "type": "array",
+     "items": {
+      "$ref": "platform.definitions.deploymentPipelines.DeploymentPipelineStage"
+     }
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.PaginatedResponse"
+    }
+   ]
+  },
+  "platform.definitions.deploymentPipelines.DeploymentPipelines": {
+   "properties": {
+    "value": {
+     "type": "array",
+     "items": {
+      "$ref": "platform.definitions.deploymentPipelines.DeploymentPipeline"
+     }
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.PaginatedResponse"
+    }
+   ]
+  },
+  "platform.definitions.deploymentPipelines.DeploymentSourceAndTarget": {
+   "required": [
+    "sourceItemId"
+   ],
+   "properties": {
+    "sourceItemId": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "sourceItemDisplayName": {
+     "type": "string"
+    },
+    "targetItemId": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "targetItemDisplayName": {
+     "type": "string"
+    },
+    "itemType": {
+     "$ref": "common.definitions.ItemType"
+    }
+   }
+  },
+  "platform.definitions.deploymentPipelines.ItemPreDeploymentDiffState": {
+   "type": "string",
+   "enum": [
+    "New",
+    "Different",
+    "NoDifference"
+   ]
+  },
+  "platform.definitions.deploymentPipelines.PreDeploymentDiffInformation": {
+   "type": "object",
+   "required": [
+    "newItemsCount",
+    "differentItemsCount",
+    "noDifferenceItemsCount"
+   ],
+   "properties": {
+    "newItemsCount": {
+     "type": "integer"
+    },
+    "differentItemsCount": {
+     "type": "integer"
+    },
+    "noDifferenceItemsCount": {
+     "type": "integer"
+    }
+   }
   },
   "platform.definitions.gitIntegration.AutomaticGitCredentialsResponse": {
    "type": "object",

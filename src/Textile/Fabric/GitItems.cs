@@ -37,13 +37,10 @@ public static class GitItems
     /// <summary>Reads the items of a workspace. They keep the directories they had, or have in Git.</summary>
     public static List<GitItem> FromWorkspace(Store store, string workspaceId, IReadOnlyList<GitBase> bases, IReadOnlyList<GitItem> remote)
     {
-        var folders = store.ListFolders(workspaceId, FolderScope.Everything, 0, int.MaxValue - 1).Rows.ToDictionary(folder => folder.Id);
-        string PathOf(string? folderId) => folderId is null
-            ? ""
-            : Join(PathOf(folders[folderId].ParentId), folders[folderId].DisplayName);
+        var folders = Folders.ListPaths(store, workspaceId);
 
         var items = store.ListItems(workspaceId, null, 0, int.MaxValue - 1).Rows.Where(item => IsInGit(item.Type)).ToList();
-        var places = items.ToDictionary(item => item.Id, item => (Folder: PathOf(item.FolderId), Directory: ChooseDirectory(item, bases, remote)));
+        var places = items.ToDictionary(item => item.Id, item => (Folder: item.FolderId is null ? "" : folders[item.FolderId], Directory: ChooseDirectory(item, bases, remote)));
         return [.. items.Select(item =>
         {
             var definition = Definitions.Read(store, item, null);

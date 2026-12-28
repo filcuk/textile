@@ -39,7 +39,7 @@ Each part comes with its checks against real Fabric.
 - [x] Table listing
 - [x] Git: built-in repository, connection and status
 - [x] Git: commit and update
-- [ ] Deployment pipelines
+- [x] Deployment pipelines
 - [ ] Release `v0.2.0`
 
 ## Milestone 3: checks against real Fabric
@@ -54,6 +54,7 @@ The checks are scripted in `tests/fabric/`, ready to run at any time; see [DEVEL
 - [x] OneLake files
 - [x] Lakehouse tables
 - [x] Git calls without a connection
+- [x] Deployment pipelines
 - [ ] Definitions
 - [ ] Jobs and schedules
 - [ ] Power BI
@@ -108,6 +109,14 @@ These need a real repository, and credentials for it.
 - [ ] Whether errors of commit and update come at once or as a failed operation
 - [ ] Broken repositories: invalid `.platform`, repeated logical IDs, item directories inside others
 
+### Deployment pipelines
+
+- [ ] Pairing by folder when names repeat, and after a counterpart was deleted
+- [ ] Reports bound to a model of another pipeline, and model roles with members
+- [ ] Deploying to another region, over an inactive capacity, and while another deployment runs
+- [ ] Which steps a failed deployment shows, and what of it stays in the target
+- [ ] Which types are ignored, and which item IDs inside definitions are replaced
+
 ### Jobs
 
 - [ ] Job type names reported for apply changes and the `execute` addresses, and whether they ignore case
@@ -153,7 +162,8 @@ These need a real repository, and credentials for it.
 - [ ] Consider loading files into lakehouse tables
 - [ ] Git: committing single files, item options and deployment plans for updates, and workspace relations
 - [ ] Git `connectionSettings`, which is in preview, and item directories with the old `item.metadata.json`
-- [ ] Consider replacing item IDs inside definitions in Git, as Fabric does
+- [ ] Consider replacing item IDs inside definitions in Git and when deploying, as Fabric does
+- [ ] Deployment plans and options for single items; deploying paginated reports and `.pbix` files; pipelines in seeds
 - [ ] Consider a real local Git repository in place of the built-in one, so that `git clone` and `push` work
 
 ## Outside this repository

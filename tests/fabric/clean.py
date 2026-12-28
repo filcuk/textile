@@ -12,13 +12,13 @@ SAFE = {
     "activityType", "artifactType", "capacityAssignmentProgress", "code", "configuredBy", "contentProviderType",
     "createdReport", "currentRefreshType", "datasetMode", "defaultSchema", "encoding", "endpoint", "errorCode", "extendedStatus",
     "failureType", "format", "gitConnectionState", "importState", "importantNotice", "invokeType", "itemType", "jobType", "language",
-    "message", "moreDetails", "path", "payloadType", "provisioningStatus", "refreshType", "reportType", "resourceType", "sensitivity",
+    "message", "moreDetails", "path", "payloadType", "preDeploymentDiffState", "provisioningStatus", "refreshType", "reportType", "resourceType", "role", "sensitivity",
     "state", "status", "targetStorageMode", "type", "weekdays", "times",
 }  # fmt: skip
 TOKENS = {"continuationToken", "continuationUri", "embedToken"}
 HOSTS = {"api.fabric.microsoft.com", "api.powerbi.com", "app.fabric.microsoft.com", "app.powerbi.com", "127.0.0.1"}
 HEADERS = {
-    "accept-ranges", "content-range", "content-type", "location", "retry-after", "x-ms-acl", "x-ms-error-code", "x-ms-group",
+    "accept-ranges", "content-range", "content-type", "deployment-id", "location", "retry-after", "x-ms-acl", "x-ms-error-code", "x-ms-group",
     "x-ms-operation-id", "x-ms-owner", "x-ms-permissions", "x-ms-properties", "x-ms-public-api-error-code", "x-ms-rejected-headers",
     "x-ms-resource-type",
 }  # fmt: skip

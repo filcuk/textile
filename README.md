@@ -171,6 +171,7 @@ Each entry has the method, path, query, status, error code, and the fault that a
 | OneLake files | List, create, write, read, rename and delete files and folders in lakehouses |
 | Folders | List, get, create, rename, move, delete |
 | Git integration | Connect to a [built-in repository](#git-repositories), credentials, initialize, status, commit all or selected items, update from Git |
+| Deployment pipelines | Create, update and delete pipelines, stages and admins; assign workspaces; list stage items; deploy all or selected items; history |
 | Definitions | Get and update for the kinds below, including `updateMetadata` |
 | Long-running operations | Status and result |
 | Jobs | Run notebooks, pipelines, dataflows and table maintenance; dataflow apply changes and publish; list, get, cancel |
@@ -232,6 +233,15 @@ files = service.get_file_system_client("My workspace").get_directory_client("My_
 - Updates that change or delete workspace items need `options.allowOverrideItems`, and conflicts need `conflictResolution`.
 - Committing single files, deployment plans and options for single items return `501`.
 - Reports refer to models of the same workspace by path. Other IDs inside definitions, such as the notebook of a pipeline, are not replaced as Fabric does.
+
+### Deployment pipelines
+
+- Assigned workspaces need a capacity, and cannot be deleted until they are unassigned.
+- Items are paired by deploying, or by type and name when a workspace is assigned. A deployment overwrites paired items, creates the others, and fails if the name of a new one is taken.
+- A deployed report uses the model of its new stage, which must be there or be deployed with it. Other IDs inside definitions, such as the notebook of a pipeline, are not replaced as Fabric does.
+- Only definitions, names, descriptions and folders are copied. Files of lakehouses, members of model roles and schedules stay in their stage.
+- A deployment applies completely or not at all, while Fabric can stop halfway.
+- Deployment plans, options for single items, and deploying items that were imported from a file or that textile does not support, such as warehouses, return `501`. Deployment rules do not exist, as they are only in the Fabric portal.
 
 ### Power BI
 

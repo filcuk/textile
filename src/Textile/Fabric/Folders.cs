@@ -139,6 +139,16 @@ public static class Folders
         return parent;
     }
 
+    /// <summary>The path of every folder in a workspace, such as <c>Sales/Raw</c>, by its ID.</summary>
+    public static Dictionary<string, string> ListPaths(Store store, string workspaceId)
+    {
+        var folders = store.ListFolders(workspaceId, FolderScope.Everything, 0, int.MaxValue - 1).Rows.ToDictionary(folder => folder.Id);
+        string PathOf(Folder folder) => folder.ParentId is null
+            ? folder.DisplayName
+            : $"{PathOf(folders[folder.ParentId])}/{folder.DisplayName}";
+        return folders.Values.ToDictionary(folder => folder.Id, PathOf);
+    }
+
     private static Folder Create(Store store, string workspaceId, string? parentId, string name)
     {
         var folder = new Folder(Guid.NewGuid().ToString(), workspaceId, parentId, name);
