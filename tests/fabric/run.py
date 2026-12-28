@@ -71,6 +71,8 @@ def why_not(check: Check, options: argparse.Namespace) -> str | None:
         return "creates many items, so it needs --slow"
     if check.needs == "items" and not (options.workspace or options.capacity):
         return "needs --workspace or --capacity"
+    if check.needs == "capacity" and not options.capacity:
+        return "assigns a capacity, so it needs --capacity"
     if check.needs == "whole workspace" and not (options.capacity or options.reserved):
         return "needs a workspace of its own: --capacity, or --workspace with --reserved"
     return None
@@ -109,6 +111,12 @@ def prepare(service: Service, reserved: bool) -> tuple[str, dict[str, tuple[str,
     return found.json["displayName"], before
 
 
+def local_capacity(url: str) -> str:
+    """The capacity that textile always has."""
+    found = Service(url).call(None, "GET", "/v1/capacities").json
+    return found["value"][0]["id"]
+
+
 def stand_in(options: argparse.Namespace) -> Service:
     """Prepares a running textile to take the place of Fabric, with an existing workspace that has an item."""
     url = options.url.rstrip("/")
@@ -119,7 +127,7 @@ def stand_in(options: argparse.Namespace) -> Service:
         raise SystemExit(f"--dry-run needs a running textile at {url}.") from None
     shared = None
     if options.workspace:
-        owner = Service(url)
+        owner = Service(url, local_capacity(url))
         shared = owner.own_workspace()
         if not options.reserved:
             owner.item(None, "Notebook", "of somebody else")
@@ -130,7 +138,7 @@ def stand_in(options: argparse.Namespace) -> Service:
         print(f"  {change.replace(shared, options.workspace) if shared else change}")
 
     return Service(
-        url, options.capacity, shared=shared, reserved=options.reserved, jobs=options.jobs, created=created, show=show
+        url, options.capacity and local_capacity(url), shared=shared, reserved=options.reserved, jobs=options.jobs, created=created, show=show
     )
 
 
@@ -190,7 +198,12 @@ def fabric(options: argparse.Namespace, checks: list[Check]) -> int:
 
 
 def textile(options: argparse.Namespace, checks: list[Check]) -> int:
-    run(Service(options.url.rstrip("/"), str(uuid.uuid4()), jobs=True), checks)
+    url = options.url.rstrip("/")
+    try:
+        capacity = local_capacity(url)
+    except OSError:
+        raise SystemExit(f"There is no textile at {url}.") from None
+    run(Service(url, capacity, jobs=True), checks)
     folder = OUTPUT if options.new else RECORDINGS
     lines: list[str] = []
     unexplained = compared = 0

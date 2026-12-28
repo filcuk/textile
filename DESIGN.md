@@ -41,7 +41,12 @@ The checks that `assumed` behaviours need against real Fabric are scripted in `t
 | Page size of 100 | `reference` |
 | Item names are unique per type and ignore case, including reports and semantic models | `assumed` |
 | `401` bodies, and `InvalidParameter` for malformed IDs and paging tokens | `assumed` |
-| Any `capacityId` is accepted | `assumed` |
+| Capacity and role assignment fields, `202` without a body for assigning a capacity, and that the last admin stays | `spec` |
+| `CapacityNotFound` and `InvalidCapacityState`, which other calls document, also for assigning a capacity | `assumed` |
+| Only workspaces without Fabric items can leave their capacity; which types count as Power BI items, and the error | Rule: `spec`; rest: `assumed` |
+| Assigning the same capacity again, or unassigning a workspace without one, succeeds | `assumed` |
+| A role assignment has the ID of its principal | From Microsoft's examples |
+| `RoleAssignmentNotFound`, `PrincipalAlreadyHasWorkspaceRolePermissions`, and `InvalidRequest` for the last admin | `assumed` |
 | Creating a report or semantic model without a definition returns `InvalidRequest` | `assumed` |
 | Default notebook, and which parts a simple user data function has | `docs` |
 | Default definitions of the other kinds; a default dataflow is named after the item | `assumed` |
@@ -120,9 +125,11 @@ The checks that `assumed` behaviours need against real Fabric are scripted in `t
 
 ## Simplifications
 
-- The caller is always an Admin of every workspace.
+- Every caller is the same user, whatever its token says. That user is Admin of each new workspace. Roles are stored, but no call is refused because of them.
+- There is no directory, so any principal ID can get a role. Only textile's own user has a name.
+- A capacity is assigned at once. Items do not need one, and an inactive capacity only refuses new workspaces.
 - Soft and hard deletion look the same, because recovery is not emulated.
-- Folders, domains and capacities do not exist as objects.
+- Folders and domains do not exist as objects.
 - An operation's effect is visible at once, even while the operation still reports `Running`. If it is going to fail or get stuck, there is no effect at all.
 - Jobs succeed unless a fault says otherwise. Of `executionData`, only the engine of a notebook and the options and parameters of a dataflow are checked.
 - Scheduled jobs are recorded, with their due time, when someone next looks at the item's jobs. They therefore use the definition the item has at that moment. The service's limits on the number of jobs are not applied.

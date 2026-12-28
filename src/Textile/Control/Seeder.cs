@@ -6,7 +6,10 @@ using Textile.Fabric;
 namespace Textile.Control;
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record SeedDocument(IReadOnlyList<SeedWorkspace>? Workspaces);
+public sealed record SeedDocument(IReadOnlyList<SeedWorkspace>? Workspaces, IReadOnlyList<SeedCapacity>? Capacities);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record SeedCapacity(string? Id, string? DisplayName, string? Sku, string? Region, string? State);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record SeedWorkspace(
@@ -16,7 +19,8 @@ public sealed record SeedWorkspace(
 public sealed record SeedItem(string? Id, string? Type, string? DisplayName, string? Description, string? LogicalId, DefinitionBody? Definition);
 
 /// <summary>The created objects in document order, so callers can learn generated IDs.</summary>
-public sealed record SeedResponse(IReadOnlyList<WorkspaceResponse> Workspaces, IReadOnlyList<ItemResponse> Items);
+public sealed record SeedResponse(
+    IReadOnlyList<WorkspaceResponse> Workspaces, IReadOnlyList<ItemResponse> Items, IReadOnlyList<CapacityResponse> Capacities);
 
 public static class Seeder
 {
@@ -41,8 +45,16 @@ public static class Seeder
     {
         var workspaces = new List<WorkspaceResponse>();
         var items = new List<ItemResponse>();
+        var capacities = new List<CapacityResponse>();
         store.InTransaction(() =>
         {
+            foreach (var seed in document.Capacities ?? [])
+            {
+                var capacity = Capacities.Build(seed.Id, seed.DisplayName, seed.Sku, seed.Region, seed.State);
+                store.AddCapacity(capacity);
+                capacities.Add(CapacityResponse.From(capacity));
+            }
+
             foreach (var seed in document.Workspaces ?? [])
             {
                 var type = seed.Type ?? "Workspace";
@@ -76,6 +88,6 @@ public static class Seeder
                 }
             }
         });
-        return new SeedResponse(workspaces, items);
+        return new SeedResponse(workspaces, items, capacities);
     }
 }

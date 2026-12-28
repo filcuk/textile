@@ -14,21 +14,40 @@ public sealed record Item(
 /// </summary>
 public sealed class Store : IDisposable
 {
-    private const int SchemaVersion = 8;
+    private const int SchemaVersion = 9;
     private const int PrimaryKeyViolation = 1555;
     private const int UniqueViolation = 2067;
 
     private const string Schema = """
+        CREATE TABLE capacities (
+            seq          INTEGER PRIMARY KEY AUTOINCREMENT,
+            id           TEXT NOT NULL UNIQUE,
+            display_name TEXT NOT NULL,
+            sku          TEXT NOT NULL,
+            region       TEXT NOT NULL,
+            state        TEXT NOT NULL
+        );
         CREATE TABLE workspaces (
             seq          INTEGER PRIMARY KEY AUTOINCREMENT,
             id           TEXT NOT NULL,
             display_name TEXT NOT NULL COLLATE NOCASE,
             description  TEXT NOT NULL,
             type         TEXT NOT NULL,
-            capacity_id  TEXT
+            capacity_id  TEXT REFERENCES capacities (id)
         );
         CREATE UNIQUE INDEX workspaces_id ON workspaces (id);
         CREATE UNIQUE INDEX workspaces_name ON workspaces (display_name);
+        CREATE TABLE workspace_roles (
+            seq            INTEGER PRIMARY KEY AUTOINCREMENT,
+            workspace_id   TEXT NOT NULL REFERENCES workspaces (id) ON DELETE CASCADE,
+            principal_id   TEXT NOT NULL,
+            principal_type TEXT NOT NULL,
+            role           TEXT NOT NULL,
+            name           TEXT,
+            user_name      TEXT,
+            group_type     TEXT,
+            UNIQUE (workspace_id, principal_id)
+        );
         CREATE TABLE items (
             seq          INTEGER PRIMARY KEY AUTOINCREMENT,
             id           TEXT NOT NULL,
@@ -133,6 +152,8 @@ public sealed class Store : IDisposable
         """;
 
     private const string WorkspaceColumns = "seq, id, display_name, description, type, capacity_id";
+    private const string CapacityColumns = "seq, id, display_name, sku, region, state";
+    private const string WorkspaceRoleColumns = "seq, principal_id, principal_type, role, name, user_name, group_type";
     private const string ItemColumns = "seq, id, workspace_id, type, display_name, description, logical_id, semantic_model_id";
 
     // Gen1 dataflows are not Fabric items, so only a caller that asks for the type sees them.
@@ -163,6 +184,7 @@ public sealed class Store : IDisposable
                 {
                     Execute(Schema);
                     Execute($"PRAGMA user_version = {SchemaVersion}");
+                    AddCapacity(Capacity.Default);
                 });
             }
             else if (version != SchemaVersion)
@@ -230,17 +252,43 @@ public sealed class Store : IDisposable
         }
     }
 
-    public void Clear()
+    public void Clear() => InTransaction(() =>
+    {
+        Execute("DELETE FROM workspaces; DELETE FROM operations; DELETE FROM capacities");
+        AddCapacity(Capacity.Default);
+    });
+
+    public Page<Capacity> ListCapacities(long after, int limit) => ReadPage(
+        $"SELECT {CapacityColumns} FROM capacities WHERE seq > $after ORDER BY seq LIMIT $limit",
+        limit, ReadCapacity, ("$after", after), ("$limit", limit + 1L));
+
+    public Capacity GetCapacity(string id)
     {
         lock (_gate)
         {
-            Execute("DELETE FROM workspaces; DELETE FROM operations");
+            return ReadAll($"SELECT {CapacityColumns} FROM capacities WHERE id = $id", ReadCapacity, ("$id", id))
+                    .Select(row => row.Value).SingleOrDefault()
+                ?? throw ApiException.NotFound(
+                    "CapacityNotFound", $"Capacity {id} was not found. A seed can add it; see 'capacities' in textile's README.");
         }
     }
 
-    public Page<Workspace> ListWorkspaces(long after, int limit) => ReadPage(
-        $"SELECT {WorkspaceColumns} FROM workspaces WHERE seq > $after ORDER BY seq LIMIT $limit",
-        limit, ReadWorkspace, ("$after", after), ("$limit", limit + 1L));
+    public void AddCapacity(Capacity capacity) => Write(
+        "INSERT INTO capacities (id, display_name, sku, region, state) VALUES ($id, $name, $sku, $region, $state)",
+        null,
+        ("$id", capacity.Id), ("$name", capacity.DisplayName), ("$sku", capacity.Sku), ("$region", capacity.Region),
+        ("$state", capacity.State));
+
+    /// <summary>Lists workspaces, or only those where textile's user has one of the roles.</summary>
+    public Page<Workspace> ListWorkspaces(long after, int limit, IReadOnlyList<string>? roles = null) => ReadPage(
+        $"""
+        SELECT {WorkspaceColumns} FROM workspaces WHERE seq > $after AND ($roles IS NULL OR EXISTS (
+            SELECT 1 FROM workspace_roles
+            WHERE workspace_id = workspaces.id AND principal_id = $caller AND instr($roles, ',' || role || ',') > 0))
+        ORDER BY seq LIMIT $limit
+        """,
+        limit, ReadWorkspace, ("$after", after), ("$limit", limit + 1L), ("$caller", WorkspaceRole.Caller.PrincipalId),
+        ("$roles", roles is null ? null : $",{string.Join(',', roles)},"));
 
     public Workspace GetWorkspace(string id)
     {
@@ -252,11 +300,89 @@ public sealed class Store : IDisposable
         }
     }
 
-    public void AddWorkspace(Workspace workspace) => Write(
-        "INSERT INTO workspaces (id, display_name, description, type, capacity_id) VALUES ($id, $name, $description, $type, $capacity)",
-        WorkspaceNameTaken(workspace.DisplayName),
-        ("$id", workspace.Id), ("$name", workspace.DisplayName), ("$description", workspace.Description),
-        ("$type", workspace.Type), ("$capacity", workspace.CapacityId));
+    /// <summary>Adds a workspace, with textile's user as its Admin.</summary>
+    public void AddWorkspace(Workspace workspace) => InTransaction(() =>
+    {
+        if (workspace.CapacityId is not null)
+        {
+            GetCapacity(workspace.CapacityId);
+        }
+
+        Write(
+            "INSERT INTO workspaces (id, display_name, description, type, capacity_id) VALUES ($id, $name, $description, $type, $capacity)",
+            WorkspaceNameTaken(workspace.DisplayName),
+            ("$id", workspace.Id), ("$name", workspace.DisplayName), ("$description", workspace.Description),
+            ("$type", workspace.Type), ("$capacity", workspace.CapacityId));
+        AddWorkspaceRole(workspace.Id, WorkspaceRole.Caller);
+    });
+
+    public void SetCapacity(string workspaceId, string? capacityId)
+    {
+        lock (_gate)
+        {
+            Execute("UPDATE workspaces SET capacity_id = $capacity WHERE id = $id", ("$id", workspaceId), ("$capacity", capacityId));
+        }
+    }
+
+    public Page<WorkspaceRole> ListWorkspaceRoles(string workspaceId, long after, int limit)
+    {
+        lock (_gate)
+        {
+            GetWorkspace(workspaceId);
+            return ReadPage(
+                $"SELECT {WorkspaceRoleColumns} FROM workspace_roles WHERE workspace_id = $workspace AND seq > $after ORDER BY seq LIMIT $limit",
+                limit, ReadWorkspaceRole, ("$workspace", workspaceId), ("$after", after), ("$limit", limit + 1L));
+        }
+    }
+
+    public WorkspaceRole GetWorkspaceRole(string workspaceId, string principalId)
+    {
+        lock (_gate)
+        {
+            GetWorkspace(workspaceId);
+            return ReadAll(
+                    $"SELECT {WorkspaceRoleColumns} FROM workspace_roles WHERE workspace_id = $workspace AND principal_id = $principal",
+                    ReadWorkspaceRole, ("$workspace", workspaceId), ("$principal", principalId))
+                    .Select(row => row.Value).SingleOrDefault()
+                ?? throw ApiException.NotFound("RoleAssignmentNotFound", $"Role assignment {principalId} was not found.");
+        }
+    }
+
+    public void AddWorkspaceRole(string workspaceId, WorkspaceRole role)
+    {
+        lock (_gate)
+        {
+            if (Scalar(
+                """
+                INSERT INTO workspace_roles (workspace_id, principal_id, principal_type, role, name, user_name, group_type)
+                VALUES ($workspace, $principal, $type, $role, $name, $user, $group) ON CONFLICT DO NOTHING RETURNING seq
+                """,
+                ("$workspace", workspaceId), ("$principal", role.PrincipalId), ("$type", role.PrincipalType), ("$role", role.Role),
+                ("$name", role.Name), ("$user", role.UserName), ("$group", role.GroupType)) is null)
+            {
+                throw ApiException.Conflict(
+                    "PrincipalAlreadyHasWorkspaceRolePermissions", $"Principal {role.PrincipalId} already has a role in the workspace.");
+            }
+        }
+    }
+
+    public void UpdateWorkspaceRole(string workspaceId, WorkspaceRole role)
+    {
+        lock (_gate)
+        {
+            Execute("UPDATE workspace_roles SET role = $role WHERE workspace_id = $workspace AND principal_id = $principal",
+                ("$workspace", workspaceId), ("$principal", role.PrincipalId), ("$role", role.Role));
+        }
+    }
+
+    public void DeleteWorkspaceRole(string workspaceId, string principalId)
+    {
+        lock (_gate)
+        {
+            Execute("DELETE FROM workspace_roles WHERE workspace_id = $workspace AND principal_id = $principal",
+                ("$workspace", workspaceId), ("$principal", principalId));
+        }
+    }
 
     public Workspace UpdateWorkspace(string id, string? displayName, string? description)
     {
@@ -684,6 +810,13 @@ public sealed class Store : IDisposable
     private static ApiException ItemNameTaken(string name) =>
         ApiException.Conflict("ItemDisplayNameAlreadyInUse", $"Item display name '{name}' is already used.");
 
+    private static Capacity ReadCapacity(SqliteDataReader row) => new(
+        row.GetString(1), row.GetString(2), row.GetString(3), row.GetString(4), row.GetString(5));
+
+    private static WorkspaceRole ReadWorkspaceRole(SqliteDataReader row) => new(
+        row.GetString(1), row.GetString(2), row.GetString(3), row.IsDBNull(4) ? null : row.GetString(4),
+        row.IsDBNull(5) ? null : row.GetString(5), row.IsDBNull(6) ? null : row.GetString(6));
+
     private static Workspace ReadWorkspace(SqliteDataReader row) => new(
         row.GetString(1), row.GetString(2), row.GetString(3), row.GetString(4), row.IsDBNull(5) ? null : row.GetString(5));
 
@@ -750,7 +883,7 @@ public sealed class Store : IDisposable
 
     private static DateTimeOffset ReadTime(SqliteDataReader row, int column) => new(row.GetInt64(column), TimeSpan.Zero);
 
-    private void Write(string sql, ApiException nameTaken, params ReadOnlySpan<(string Name, object? Value)> parameters)
+    private void Write(string sql, ApiException? nameTaken, params ReadOnlySpan<(string Name, object? Value)> parameters)
     {
         lock (_gate)
         {
@@ -760,7 +893,7 @@ public sealed class Store : IDisposable
             }
             catch (SqliteException error) when (error.SqliteExtendedErrorCode is UniqueViolation or PrimaryKeyViolation)
             {
-                throw error.Message.Contains("display_name", StringComparison.Ordinal)
+                throw nameTaken is not null && error.Message.Contains("display_name", StringComparison.Ordinal)
                     ? nameTaken
                     : ApiException.Conflict("IdAlreadyInUse", "The ID is already in use.");
             }

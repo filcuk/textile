@@ -31,7 +31,7 @@ In this order:
 Each part comes with its checks against real Fabric.
 
 - [x] Safe checks: a barrier around everything a run did not create, existing workspaces, dry run
-- [ ] Capacities and workspace roles
+- [x] Capacities and workspace roles
 - [ ] Folders
 - [ ] Lakehouse items
 - [ ] HTTPS, opt-in
@@ -48,6 +48,7 @@ The checks are scripted in `tests/fabric/`, ready to run at any time; see [DEVEL
 
 - [x] Script that asks real Fabric and textile the same questions, records cleaned answers and compares them
 - [x] Workspaces, items, errors, paging
+- [x] Capacities and workspace roles
 - [ ] Definitions
 - [ ] Jobs and schedules
 - [ ] Power BI
@@ -70,6 +71,12 @@ Still to script:
 - [ ] Whether `definition.pbir` accepts `byPath`, or a model that does not exist
 - [ ] Whether deleting a semantic model deletes its reports, also in other workspaces
 - [ ] Operations: `percentComplete`, result of an update, `Retry-After`, and all headers and the result address of a failed one
+
+### Capacities and roles
+
+- [ ] Role assignments of a second real account: which names the answers show, and whether a group's type is returned. Needs an account that agrees to it
+- [ ] What an inactive capacity refuses
+- [ ] Reading the workspaces with `roles` after the caller's own role changed
 
 ### Jobs
 

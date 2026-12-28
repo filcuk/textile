@@ -13,11 +13,20 @@ A listed call can still refuse some options with `501`. The [README](README.md#w
 
 | Method | Path | Specification | fabric-tools |
 |---|---|---|---|
+| GET | `/v1/capacities` | Yes | No |
+| GET | `/v1/capacities/{capacityId}` | Yes | No |
 | GET | `/v1/workspaces` | Yes | Yes |
 | POST | `/v1/workspaces` | Yes | No |
 | GET | `/v1/workspaces/{workspaceId}` | Yes | Yes |
 | PATCH | `/v1/workspaces/{workspaceId}` | Yes | No |
 | DELETE | `/v1/workspaces/{workspaceId}` | Yes | No |
+| POST | `/v1/workspaces/{workspaceId}/assignToCapacity` | Yes | No |
+| POST | `/v1/workspaces/{workspaceId}/unassignFromCapacity` | Yes | No |
+| GET | `/v1/workspaces/{workspaceId}/roleAssignments` | Yes | No |
+| POST | `/v1/workspaces/{workspaceId}/roleAssignments` | Yes | No |
+| GET | `/v1/workspaces/{workspaceId}/roleAssignments/{workspaceRoleAssignmentId}` | Yes | No |
+| PATCH | `/v1/workspaces/{workspaceId}/roleAssignments/{workspaceRoleAssignmentId}` | Yes | No |
+| DELETE | `/v1/workspaces/{workspaceId}/roleAssignments/{workspaceRoleAssignmentId}` | Yes | No |
 | GET | `/v1/workspaces/{workspaceId}/items` | Yes | Yes |
 | POST | `/v1/workspaces/{workspaceId}/items` | Yes | Yes |
 | GET | `/v1/workspaces/{workspaceId}/items/{itemId}` | Yes | Yes |

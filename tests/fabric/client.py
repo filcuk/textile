@@ -62,7 +62,8 @@ class Check:
     """What makes up one check in a recording.
 
     `needs` is "nothing" (it may create ordinary workspaces), "items" (a workspace on a capacity, which may hold other
-    items) or "whole workspace" (one on a capacity that is there only for the checks). `jobs` marks checks that run jobs.
+    items), "whole workspace" (one on a capacity that is there only for the checks) or "capacity" (one that new
+    workspaces can be assigned to). `jobs` marks checks that run jobs.
     """
 
     group: str
@@ -240,6 +241,16 @@ class Service:
             body = {"displayName": self.run, **({"capacityId": self.capacity} if self.capacity else {})}
             self._workspace = self.call(None, "POST", "/v1/workspaces", body).id
         return self._workspace
+
+    def wait_for_capacity(self, workspace: str) -> None:
+        """Waits until a workspace is assigned to its capacity, or the assignment has failed."""
+        end = time.monotonic() + 120
+        while time.monotonic() < end:
+            state = self._send("GET", f"/v1/workspaces/{workspace}").json
+            if isinstance(state, dict) and state.get("capacityAssignmentProgress") in ("Completed", "Failed"):
+                return
+            time.sleep(0.2 if self.url else 5)
+        raise CannotContinue("the workspace was not assigned in time")
 
     def read_all(self, path: str) -> list[dict[str, Any]]:
         """Reads all pages of a list."""

@@ -8,11 +8,14 @@ public sealed record CreateWorkspaceRequest(string? DisplayName, string? Descrip
 public sealed record UpdateRequest(string? DisplayName, string? Description);
 
 public sealed record WorkspaceResponse(
-    string Id, string DisplayName, string Description, string Type, string? CapacityId, string? CapacityAssignmentProgress)
+    string Id, string DisplayName, string Description, string Type, string? CapacityId, string? CapacityRegion,
+    string? CapacityAssignmentProgress)
 {
-    public static WorkspaceResponse From(Workspace workspace, bool detailed = false) => new(
+    /// <param name="workspace">The workspace.</param>
+    /// <param name="capacity">Its capacity, for the call that returns details.</param>
+    public static WorkspaceResponse From(Workspace workspace, Capacity? capacity = null) => new(
         workspace.Id, workspace.DisplayName, workspace.Description, workspace.Type, workspace.CapacityId,
-        detailed && workspace.CapacityId is not null ? "Completed" : null);
+        capacity?.Region, capacity is null ? null : "Completed");
 }
 
 public sealed record WorkspaceList(IReadOnlyList<WorkspaceResponse> Value, string? ContinuationToken, string? ContinuationUri);
@@ -20,7 +23,6 @@ public sealed record WorkspaceList(IReadOnlyList<WorkspaceResponse> Value, strin
 public static class Workspaces
 {
     private const int MaxDescription = 4000;
-    private static readonly string[] Roles = ["Admin", "Member", "Contributor", "Viewer"];
 
     public static void MapWorkspaces(this IEndpointRouteBuilder routes)
     {
@@ -28,12 +30,7 @@ public static class Workspaces
         {
             request.RefuseQuery("preferWorkspaceSpecificEndpoints");
             var after = Paging.ReadPosition(request);
-            if (!CallerMatches(request.Query["roles"].ToString()))
-            {
-                return Results.Ok(new WorkspaceList([], null, null));
-            }
-
-            var page = store.ListWorkspaces(after, options.PageSize);
+            var page = store.ListWorkspaces(after, options.PageSize, RoleAssignments.ReadFilter(request.Query["roles"].ToString()));
             var token = Paging.Token(page.Next);
             return Results.Ok(new WorkspaceList(
                 [.. page.Rows.Select(row => WorkspaceResponse.From(row))], token, Paging.Uri(request, token)));
@@ -48,7 +45,15 @@ public static class Workspaces
             }
 
             var workspace = Build(null, body.DisplayName, body.Description, "Workspace", body.CapacityId);
-            store.AddWorkspace(workspace);
+            store.InTransaction(() =>
+            {
+                if (workspace.CapacityId is not null)
+                {
+                    Capacities.RequireActive(store, workspace.CapacityId);
+                }
+
+                store.AddWorkspace(workspace);
+            });
             return Results.Created(
                 $"{Paging.BaseUrl(request)}/v1/workspaces/{workspace.Id}", WorkspaceResponse.From(workspace));
         });
@@ -56,8 +61,9 @@ public static class Workspaces
         routes.MapGet("/v1/workspaces/{workspaceId}", (string workspaceId, HttpRequest request, Store store) =>
         {
             request.RefuseQuery("preferWorkspaceSpecificEndpoints");
+            var workspace = store.GetWorkspace(RequestReader.ParseId(workspaceId, "workspaceId"));
             return Results.Ok(WorkspaceResponse.From(
-                store.GetWorkspace(RequestReader.ParseId(workspaceId, "workspaceId")), detailed: true));
+                workspace, workspace.CapacityId is null ? null : store.GetCapacity(workspace.CapacityId)));
         });
 
         routes.MapPatch("/v1/workspaces/{workspaceId}", async (string workspaceId, HttpRequest request, Store store) =>
@@ -110,22 +116,5 @@ public static class Workspaces
         {
             throw ApiException.BadRequest("InvalidRequest", "'Admin monitoring' is a reserved workspace name.");
         }
-    }
-
-    /// <summary>The caller is always Admin, so a role filter without Admin matches nothing.</summary>
-    private static bool CallerMatches(string filter)
-    {
-        if (filter.Length == 0)
-        {
-            return true;
-        }
-
-        var roles = filter.Split(',', StringSplitOptions.TrimEntries);
-        if (roles.Any(role => !Roles.Contains(role, StringComparer.OrdinalIgnoreCase)))
-        {
-            throw ApiException.BadRequest("InvalidParameter", "Invalid workspace role.");
-        }
-
-        return roles.Contains("Admin", StringComparer.OrdinalIgnoreCase);
     }
 }

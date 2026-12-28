@@ -59,7 +59,9 @@ public static class TextileApp
         app.UseRouting();
 
         app.MapControl();
+        app.MapCapacities();
         app.MapWorkspaces();
+        app.MapRoleAssignments();
         app.MapItems();
         app.MapDefinitions();
         app.MapOperations();

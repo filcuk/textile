@@ -48,7 +48,7 @@ These endpoints need no token:
 | Endpoint | Effect |
 |---|---|
 | `POST /_textile/reset` | Delete everything and reset the clock |
-| `POST /_textile/seed` | Add workspaces and items; returns their IDs. See [the demo seed](src/Textile/Seeds/demo.json) for the format |
+| `POST /_textile/seed` | Add capacities, workspaces and items; returns their IDs. See [the demo seed](src/Textile/Seeds/demo.json) for the format |
 | `GET /_textile/clock` | Read the emulated time |
 | `POST /_textile/clock/advance` | Move time forward, for example `{"seconds": 60}` |
 | `POST /_textile/faults` | Make matching requests fail or answer slowly; see below |
@@ -56,6 +56,16 @@ These endpoints need no token:
 | `DELETE /_textile/faults`, `DELETE /_textile/faults/{id}` | Remove all faults, or one |
 | `GET /_textile/requests` | List the latest 1000 API requests, oldest first |
 | `DELETE /_textile/requests` | Empty that list |
+
+### Capacities
+
+One active capacity always exists: `c0000000-0000-4000-8000-000000000001`. A seed can add more. Only `displayName` is required:
+
+```json
+{"capacities": [{"id": "c0000000-0000-4000-8000-000000000002", "displayName": "Paused", "sku": "F2", "region": "North Europe", "state": "Inactive"}]}
+```
+
+A workspace cannot use a capacity that textile does not know.
 
 ### Simulated failures
 
@@ -105,6 +115,8 @@ Each entry has the method, path, query, status, error code, and the fault that a
 | Area | Support |
 |---|---|
 | Workspaces | List (with paging and `roles`), get, create, update, delete |
+| Workspace roles | List, get, add, change, delete. Stored, but not enforced |
+| Capacities | List, get; assign a workspace to one, or unassign it |
 | Items | List (with paging and `type`), get, create, update, delete |
 | Definitions | Get and update for the kinds below, including `updateMetadata` |
 | Long-running operations | Status and result |

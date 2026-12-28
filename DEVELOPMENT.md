@@ -57,7 +57,7 @@ Which checks run depends on the options. The others are listed as skipped.
 | none | Checks that need no capacity. They create ordinary workspaces |
 | `--workspace <id>` | Checks that create items, in an existing workspace on a capacity |
 | `--workspace <id> --reserved` | Also checks that need a whole workspace. It must be empty and only there for the checks |
-| `--capacity <id>` | All of these, in new workspaces on that capacity |
+| `--capacity <id>` | All of these, in new workspaces on that capacity, and checks that assign it |
 | `--slow` | Checks that create many items |
 | `--jobs` | Checks that run jobs, one at a time. Each is cancelled after 15 minutes |
 

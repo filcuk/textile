@@ -116,6 +116,120 @@
     }
    }
   },
+  "/v1/workspaces/{workspaceId}/roleAssignments": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.platform.WorkspaceRoleAssignments"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "post": {
+    "201": {
+     "headers": [
+      "Location"
+     ],
+     "schema": {
+      "$ref": "platform.definitions.platform.WorkspaceRoleAssignment"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/roleAssignments/{workspaceRoleAssignmentId}": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.platform.WorkspaceRoleAssignment"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "patch": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.platform.WorkspaceRoleAssignment"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "delete": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
   "/v1/workspaces/{workspaceId}/items": {
    "get": {
     "200": {
@@ -490,6 +604,98 @@
       "Retry-After"
      ],
      "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/assignToCapacity": {
+   "post": {
+    "202": {
+     "headers": [],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/unassignFromCapacity": {
+   "post": {
+    "202": {
+     "headers": [],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/capacities": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.platform.Capacities"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/capacities/{capacityId}": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.platform.Capacity"
+     }
     },
     "429": {
      "headers": [
@@ -2979,6 +3185,15 @@
     }
    ]
   },
+  "common.definitions.WorkspaceRole": {
+   "type": "string",
+   "enum": [
+    "Admin",
+    "Member",
+    "Contributor",
+    "Viewer"
+   ]
+  },
   "common.definitions.WorkspaceType": {
    "type": "string",
    "enum": [
@@ -4006,6 +4221,56 @@
     }
    ]
   },
+  "platform.definitions.platform.Capacities": {
+   "type": "object",
+   "required": [
+    "value"
+   ],
+   "properties": {
+    "value": {
+     "type": "array",
+     "items": {
+      "$ref": "platform.definitions.platform.Capacity"
+     }
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.PaginatedResponse"
+    }
+   ]
+  },
+  "platform.definitions.platform.Capacity": {
+   "type": "object",
+   "required": [
+    "id",
+    "displayName",
+    "sku",
+    "region",
+    "state"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "displayName": {
+     "type": "string"
+    },
+    "sku": {
+     "type": "string"
+    },
+    "region": {
+     "type": "string"
+    },
+    "state": {
+     "$ref": "platform.definitions.platform.CapacityState"
+    },
+    "azureResourceId": {
+     "type": "string"
+    }
+   }
+  },
   "platform.definitions.platform.CapacityAssignmentProgress": {
    "type": "string",
    "enum": [
@@ -4073,6 +4338,13 @@
     "China East 3",
     "China North 2",
     "China North 3"
+   ]
+  },
+  "platform.definitions.platform.CapacityState": {
+   "type": "string",
+   "enum": [
+    "Active",
+    "Inactive"
    ]
   },
   "platform.definitions.platform.ItemDefinition": {
@@ -4375,6 +4647,45 @@
    "allOf": [
     {
      "$ref": "platform.definitions.platform.Workspace"
+    }
+   ]
+  },
+  "platform.definitions.platform.WorkspaceRoleAssignment": {
+   "type": "object",
+   "required": [
+    "id",
+    "principal",
+    "role"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "principal": {
+     "$ref": "common.definitions.Principal"
+    },
+    "role": {
+     "$ref": "common.definitions.WorkspaceRole"
+    }
+   }
+  },
+  "platform.definitions.platform.WorkspaceRoleAssignments": {
+   "type": "object",
+   "required": [
+    "value"
+   ],
+   "properties": {
+    "value": {
+     "type": "array",
+     "items": {
+      "$ref": "platform.definitions.platform.WorkspaceRoleAssignment"
+     }
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.PaginatedResponse"
     }
    ]
   },

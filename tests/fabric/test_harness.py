@@ -297,8 +297,8 @@ class RunTests(unittest.TestCase):
             Check("g", "Jobs", self.create, "items", jobs=True),
             Check("g", "Slow", self.create, "items", slow=True),
         ]
-        output = self.fabric(*checks)[1]
-        self.assertEqual(3, output.count("skipped"))
+        output = self.fabric(*checks, Check("g", "Assign", self.create, "capacity"), reserved=False)[1]
+        self.assertEqual(4, output.count("skipped"))
         self.assertIn("needs --workspace or --capacity", self.fabric(Check("g", "Items", self.create, "items"), workspace=None)[1])
         self.assertEqual(self.others, FakeFabric.state)
 

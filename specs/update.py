@@ -18,8 +18,14 @@ FABRIC = ("microsoft/fabric-rest-api-specs", "13c6764e0b2e213b8a3df5ce58b04bbff8
 POWER_BI = ("microsoft/PowerBI-CSharp", "feb3439a39a0a96fddf389c5a80aac53082fec34", "license.txt")
 
 CORE = {
+    "/capacities": "get",
+    "/capacities/{}": "get",
     "/workspaces": "get post",
     "/workspaces/{}": "get patch delete",
+    "/workspaces/{}/assignToCapacity": "post",
+    "/workspaces/{}/unassignFromCapacity": "post",
+    "/workspaces/{}/roleAssignments": "get post",
+    "/workspaces/{}/roleAssignments/{}": "get patch delete",
     "/workspaces/{}/items": "get post",
     "/workspaces/{}/items/{}": "get patch delete",
     "/workspaces/{}/items/{}/getDefinition": "post",
