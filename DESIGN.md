@@ -71,6 +71,9 @@ The checks that `assumed` behaviours need against real Fabric are scripted in `t
 | Which error answers a rename onto something that exists, or a file where a folder is expected | `assumed` |
 | Files can be renamed into another lakehouse | `assumed` |
 | Appending below the current length of a file returns `InvalidFlushPosition` | `assumed` |
+| Table fields, `maxResults` from 1 to 100, and entries in `data` instead of `value` | `spec` |
+| `UnsupportedOperationForSchemasEnabledLakehouse` for listing tables; `delta` as format | `docs` |
+| A table is a folder directly in `Tables` with a `_delta_log`, found at once and listed in order of creation; `InvalidParameter` for `maxResults` | `assumed` |
 | A role assignment has the ID of its principal | From Microsoft's examples |
 | `RoleAssignmentNotFound`, `PrincipalAlreadyHasWorkspaceRolePermissions`, and `InvalidRequest` for the last admin | `assumed` |
 | Creating a report or semantic model without a definition returns `InvalidRequest` | `assumed` |
@@ -155,7 +158,8 @@ The checks that `assumed` behaviours need against real Fabric are scripted in `t
 - There is no directory, so any principal ID can get a role. Only textile's own user has a name.
 - A capacity is assigned at once. Items do not need one, and an inactive capacity only refuses new workspaces.
 - A SQL endpoint is ready at once. Its server name ends in `.textile.invalid`, which can never be a real one.
-- The OneLake paths of a lakehouse point at textile, like the Power BI addresses.
+- The OneLake paths of a lakehouse point at textile, like the Power BI addresses. The `location` of a table is an `abfss` address, which textile cannot serve, so its server name ends in `.textile.invalid`.
+- The contents of a `_delta_log` are not read, so a table with a broken one is listed too.
 - OneLake has one address for the Data Lake and Blob APIs. Reading returns the headers of both, because Microsoft's Data Lake libraries read through the Blob API. Errors use the codes of the Blob API for requests that accept XML.
 - The fixed folders of a lakehouse always have the same date. Folders on the way to a new file are created with it.
 - `x-ms-content-crc64` is not verified, and `x-ms-acl` always grants everything to the owner.

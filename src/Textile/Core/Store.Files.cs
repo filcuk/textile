@@ -66,6 +66,16 @@ public sealed partial class Store
         }
     }
 
+    /// <summary>The folders of Delta tables, which are directly in <c>Tables</c> and hold a transaction log.</summary>
+    public Page<StoredFile> ListTables(string itemId, long after, int limit) => ReadPage(
+        $"""
+        SELECT {FileColumns} FROM files
+        WHERE {Below} AND is_directory AND instr(substr(path, length($path) + 2), '/') = 0 AND seq > $after
+            AND EXISTS (SELECT 1 FROM files AS log WHERE log.item_id = files.item_id AND log.path = files.path || '/_delta_log' AND log.is_directory)
+        ORDER BY seq LIMIT $limit
+        """,
+        limit, ReadFile, ("$item", itemId), ("$path", "Tables"), ("$after", after), ("$limit", limit + 1));
+
     /// <summary>Adds an empty file or a folder.</summary>
     public void AddFile(StoredFile file)
     {

@@ -147,5 +147,5 @@ CHECKS = [
     Check("lakehouses", "Lakehouses with schemas", schemas, "items"),
     Check("lakehouses", "Names of lakehouses", names, "items"),
     Check("lakehouses", "SQL endpoints on their own", endpoints, "capacity"),
-    Check("lakehouses", "Table maintenance", maintenance, "items", jobs=True),
+    Check("lakehouses", "Settings of table maintenance", maintenance, "items", jobs=True),
 ]

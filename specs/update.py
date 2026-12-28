@@ -56,6 +56,7 @@ TYPED = {
     "/workspaces/{}/*/{}/jobs/applyChanges/schedules": "post",
     "/workspaces/{}/*/{}/jobs/applyChanges/instances": "post",
     "/workspaces/{}/*/{}/jobs/tableMaintenance/instances": "post",
+    "/workspaces/{}/*/{}/tables": "get",
 }
 COLLECTIONS = {
     "dataPipeline": "dataPipelines",

@@ -95,6 +95,9 @@ class Cleaner:
             return value
         if key in TOKENS:
             return "<token>"
+        if key == "errorCode" and re.fullmatch(r"[A-Za-z]{1,80}", value):
+            # Some are so long that they look like a secret.
+            return value
         if self.shared_name and key in ("message", "moreDetails"):
             value = re.sub(re.escape(self.shared_name), "<private>", value, flags=re.IGNORECASE)
         text = self.text(value)

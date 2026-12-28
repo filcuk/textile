@@ -50,6 +50,8 @@ python tests/fabric/run.py accept
 3. `textile --new` shows how a running textile differs from the new answers.
 4. Read the files in `artifacts/fabric-checks/` before accepting them. Tokens, IDs, names and times are removed, and unknown text is replaced by `<text>`, but error messages come from the service.
 
+Start only one run at a time, because each cleans up everything that is still listed, also from other runs.
+
 Which checks run depends on the options. The others are listed as skipped.
 
 | Option | Adds |

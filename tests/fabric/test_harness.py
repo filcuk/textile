@@ -60,6 +60,11 @@ class CleanerTests(unittest.TestCase):
         self.assertEqual(1, len(self.cleaner.value(value)["value"]))
         self.assertEqual({"message": "<private> is full"}, self.cleaner.value({"message": "Finance is full"}))
 
+    def test_long_error_codes_are_kept(self) -> None:
+        error = {"errorCode": "UnsupportedOperationForSchemasEnabledLakehouse"}
+        self.assertEqual(error, self.cleaner.value(error))
+        self.assertEqual({"errorCode": "<long>"}, self.cleaner.value({"errorCode": "a1" * 30}))
+
     def test_names_with_underscores_are_ours(self) -> None:
         name = self.cleaner.run.replace("-", "_") + "_L"
         self.assertEqual({"value": [{"displayName": "<run>_L"}]}, self.cleaner.value({"value": [{"displayName": name}, {"displayName": "Payroll"}]}))

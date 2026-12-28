@@ -1893,6 +1893,30 @@
     }
    }
   },
+  "/v1/workspaces/{workspaceId}/lakehouses/{lakehouseId}/tables": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "lakehouse.definitions.Tables"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
   "/v1/workspaces/{workspaceId}/lakehouses/{lakehouseId}/jobs/tableMaintenance/instances": {
    "post": {
     "202": {
@@ -4350,6 +4374,56 @@
     "Success",
     "Failed"
    ]
+  },
+  "lakehouse.definitions.Table": {
+   "type": "object",
+   "required": [
+    "type",
+    "name",
+    "location",
+    "format"
+   ],
+   "properties": {
+    "type": {
+     "$ref": "lakehouse.definitions.TableType"
+    },
+    "name": {
+     "type": "string"
+    },
+    "location": {
+     "type": "string"
+    },
+    "format": {
+     "type": "string"
+    }
+   }
+  },
+  "lakehouse.definitions.TableType": {
+   "type": "string",
+   "enum": [
+    "Managed",
+    "External"
+   ]
+  },
+  "lakehouse.definitions.Tables": {
+   "type": "object",
+   "required": [
+    "data"
+   ],
+   "properties": {
+    "continuationToken": {
+     "type": "string"
+    },
+    "continuationUri": {
+     "type": "string"
+    },
+    "data": {
+     "type": "array",
+     "items": {
+      "$ref": "lakehouse.definitions.Table"
+     }
+    }
+   }
   },
   "notebook.definitions.ComputeType": {
    "type": "string",

@@ -144,7 +144,7 @@ Each entry has the method, path, query, status, error code, and the fault that a
 | Workspace roles | List, get, add, change, delete. Stored, but not enforced |
 | Capacities | List, get; assign a workspace to one, or unassign it |
 | Items | List (with paging, `type`, `rootFolderId` and `recursive`), get, create, update, move, delete |
-| Lakehouses | Create with or without schemas, read properties, table maintenance as a simulated job; each has a SQL endpoint |
+| Lakehouses | Create with or without schemas, read properties, list tables, table maintenance as a simulated job; each has a SQL endpoint |
 | OneLake files | List, create, write, read, rename and delete files and folders in lakehouses |
 | Folders | List, get, create, rename, move, delete |
 | Definitions | Get and update for the kinds below, including `updateMetadata` |
@@ -174,7 +174,8 @@ Known limits:
 - The SQL endpoint is an item of its own, but only changes together with its lakehouse. Its `connectionString` leads nowhere, so nothing can connect to it.
 - Shortcuts and access roles in a definition are stored but have no effect.
 - Table maintenance checks its settings, but not whether the table exists.
-- Listing and loading tables, Livy sessions and materialized views return `501`.
+- A folder in `Tables` that has a `_delta_log` is listed as a table. Its `location` leads nowhere. As in Fabric, tables of lakehouses with schemas cannot be listed this way.
+- Loading tables, Livy sessions and materialized views return `501`.
 
 ### OneLake files
 

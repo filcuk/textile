@@ -36,7 +36,7 @@ Each part comes with its checks against real Fabric.
 - [x] Lakehouse items
 - [x] HTTPS, opt-in
 - [x] OneLake files
-- [ ] Table listing
+- [x] Table listing
 - [ ] Git: built-in repository, connection and status
 - [ ] Git: commit and update
 - [ ] Deployment pipelines
@@ -52,6 +52,7 @@ The checks are scripted in `tests/fabric/`, ready to run at any time; see [DEVEL
 - [x] Folders
 - [x] Lakehouses
 - [x] OneLake files
+- [x] Lakehouse tables
 - [ ] Definitions
 - [ ] Jobs and schedules
 - [ ] Power BI
@@ -89,7 +90,6 @@ Still to script:
 ### Lakehouses
 
 - [ ] Names that start with a digit or underscore, which the checks cannot create because every name starts with their own
-- [ ] Table maintenance of a table that exists
 - [ ] Files of other items in OneLake, and what listing a whole workspace shows
 
 ### Jobs

@@ -160,6 +160,54 @@ public sealed class LakehouseTests() : ApiTestBase(new TextileOptions { Synchron
     }
 
     [Fact]
+    public async Task Tables_are_folders_with_a_delta_log()
+    {
+        await StartAsync();
+        var id = await CreateAsync($"{_root}/lakehouses", """{"displayName":"L"}""");
+        await CreateAsync($"{_root}/lakehouses", """{"displayName":"Other"}""");
+        var url = $"{_root}/lakehouses/{id}/tables";
+        Assert.Empty((await GetAsync(url)).GetProperty("data").EnumerateArray());
+        foreach (var path in new[]
+        {
+            "Tables/b/_delta_log/00000000000000000000.json", "Tables/a/_delta_log/00000000000000000000.json", "Tables/plain/x.parquet",
+            "Tables/deep/er/_delta_log/0.json", "Tables/file/_delta_log", "Files/c/_delta_log/0.json", "Tables/_delta_log/0.json", "Tables/d/_delta_log/0.json",
+        })
+        {
+            await SendAsync(HttpStatusCode.Created, "PUT", $"/onelake/{_root.Split('/')[^1]}/{id}/{path}?resource=file");
+        }
+
+        var tables = (await GetAsync(url)).GetProperty("data").EnumerateArray().ToList();
+        Assert.Equal(["b", "a", "d"], tables.Select(table => table.GetProperty("name").GetString()));
+        Assert.EndsWith($".invalid/{id}/Tables/b", tables[0].GetProperty("location").GetString());
+
+        var first = await GetAsync($"{url}?maxResults=2");
+        Assert.Equal(2, first.GetProperty("data").GetArrayLength());
+        var next = await GetAsync(first.GetProperty("continuationUri").GetString()!);
+        Assert.Equal("d", Assert.Single(next.GetProperty("data").EnumerateArray()).GetProperty("name").GetString());
+        Assert.False(next.TryGetProperty("continuationToken", out _));
+
+        foreach (var limit in new[] { "0", "101", "x" })
+        {
+            await AssertErrorAsync(HttpStatusCode.BadRequest, "InvalidParameter", "GET", $"{url}?maxResults={limit}");
+        }
+
+        await SendAsync(HttpStatusCode.OK, "DELETE", $"/onelake/{_root.Split('/')[^1]}/{id}/Tables/b?recursive=true");
+        Assert.Equal(2, (await GetAsync(url)).GetProperty("data").GetArrayLength());
+        await AssertErrorAsync(HttpStatusCode.NotImplemented, "TextileNotEmulated", "POST", $"{url}/a/load", "{}");
+    }
+
+    [Fact]
+    public async Task Tables_with_schemas_cannot_be_listed()
+    {
+        await StartAsync();
+        var id = await CreateAsync($"{_root}/lakehouses", """{"displayName":"L","creationPayload":{"enableSchemas":true}}""");
+        await AssertErrorAsync(
+            HttpStatusCode.BadRequest, "UnsupportedOperationForSchemasEnabledLakehouse", "GET", $"{_root}/lakehouses/{id}/tables");
+        var notebook = await CreateAsync($"{_root}/notebooks", """{"displayName":"N"}""");
+        await AssertErrorAsync(HttpStatusCode.NotFound, "ItemNotFound", "GET", $"{_root}/lakehouses/{notebook}/tables");
+    }
+
+    [Fact]
     public async Task Seeded_lakehouses_follow_the_same_rules()
     {
         await AssertErrorAsync(HttpStatusCode.BadRequest, "InvalidRequest", "POST", "/_textile/seed",

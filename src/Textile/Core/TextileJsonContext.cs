@@ -65,4 +65,5 @@ namespace Textile.Core;
 [JsonSerializable(typeof(RefreshDetail))]
 [JsonSerializable(typeof(EnhancedRefresh))]
 [JsonSerializable(typeof(PathList))]
+[JsonSerializable(typeof(TableList))]
 public sealed partial class TextileJsonContext : JsonSerializerContext;
