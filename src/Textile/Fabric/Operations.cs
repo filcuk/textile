@@ -17,6 +17,9 @@ public sealed record EmptyResponse;
 /// <summary>Starts and reports long-running operations.</summary>
 public sealed class Operations(Store store, TextileClock clock, TextileOptions options, Faults faults)
 {
+    private static readonly OperationKind[] HasNoResult =
+        [OperationKind.UpdateDefinition, OperationKind.CommitToGit, OperationKind.UpdateFromGit];
+
     /// <summary>Whether definition calls answer 202. Both forms are documented as valid.</summary>
     public bool RespondsLater => !options.Synchronous;
 
@@ -66,7 +69,7 @@ public sealed class Operations(Store store, TextileClock clock, TextileOptions o
             headers.Location = Url(context.Request, operation);
             headers.RetryAfter = "1";
         }
-        else if (operation.Failure is null && operation.Kind != OperationKind.UpdateDefinition)
+        else if (operation.Failure is null && !HasNoResult.Contains(operation.Kind))
         {
             headers.Location = $"{Url(context.Request, operation)}/result";
         }

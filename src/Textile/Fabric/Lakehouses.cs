@@ -42,6 +42,15 @@ public static partial class Lakehouses
         return DefinitionRules.Text(metadata.RootElement, "defaultSchema") is { Length: > 0 } schema ? schema : null;
     }
 
+    /// <summary>Refuses a new definition that would give a lakehouse schemas, or take them away.</summary>
+    public static void CheckSchemas(Item item, Definition? current, Definition definition)
+    {
+        if (item.Type == ItemType && (DefaultSchema(current) is null) != (DefaultSchema(definition) is null))
+        {
+            throw ApiException.BadRequest("InvalidRequest", "Schemas of a lakehouse can only be enabled when it is created.");
+        }
+    }
+
     public static void CheckName(string type, string? name)
     {
         if (type == ItemType && name is not null && !NamePattern().IsMatch(name))

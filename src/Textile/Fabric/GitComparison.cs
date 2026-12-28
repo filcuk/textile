@@ -12,6 +12,12 @@ public sealed record GitChange(GitBase? Base, GitItem? Workspace, GitItem? Remot
     public const string Conflict = "Conflict";
     public const string SameChanges = "SameChanges";
 
+    public string Type => Workspace?.Type ?? Remote?.Type ?? Base!.Type;
+
+    public string Name => Workspace?.Name ?? Remote?.Name ?? Base!.Name;
+
+    public string? LogicalId => Workspace?.LogicalId ?? Remote?.LogicalId ?? Base?.LogicalId;
+
     public string? WorkspaceChange { get; } = Compare(Base?.Workspace, Workspace);
 
     public string? RemoteChange { get; } = Compare(Base?.Remote, Remote);
@@ -79,9 +85,13 @@ public sealed record GitChange(GitBase? Base, GitItem? Workspace, GitItem? Remot
 
 /// <summary>Compares a workspace with the branch it is connected to.</summary>
 /// <param name="RemoteHead">The latest commit of the branch.</param>
-/// <param name="Changes">Items that changed on either side.</param>
-public sealed record GitComparison(GitConnection Connection, string RemoteHead, IReadOnlyList<GitChange> Changes)
+/// <param name="Items">All items of both sides.</param>
+public sealed record GitComparison(GitConnection Connection, string RemoteHead, IReadOnlyList<GitChange> Items)
 {
+    /// <summary>Items that changed on either side.</summary>
+    public IReadOnlyList<GitChange> Changes { get; } =
+        [.. Items.Where(item => item.WorkspaceChange is not null || item.RemoteChange is not null)];
+
     public static GitComparison Of(Store store, GitConnection connection)
     {
         GitComparison? result = null;
@@ -90,8 +100,7 @@ public sealed record GitComparison(GitConnection Connection, string RemoteHead, 
             var (head, remote) = ReadRemote(store, connection);
             var bases = store.ListGitBases(connection.WorkspaceId);
             var workspace = GitItems.FromWorkspace(store, connection.WorkspaceId, bases, remote);
-            result = new GitComparison(connection, head, [.. Match(bases, workspace, remote)
-                .Where(pair => pair.WorkspaceChange is not null || pair.RemoteChange is not null)]);
+            result = new GitComparison(connection, head, Match(bases, workspace, remote));
         });
         return result!;
     }

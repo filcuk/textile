@@ -12,14 +12,23 @@ namespace Textile.Fabric;
 /// directory is in, so that moving an item is a change like any other.
 /// </param>
 public sealed record GitItem(
-    string? ItemId, string? LogicalId, string Type, string Name, string Directory, IReadOnlyDictionary<string, GitFile> Files);
+    string? ItemId, string? LogicalId, string Type, string Name, string Directory, IReadOnlyDictionary<string, GitFile> Files)
+{
+    /// <summary>The folder that the directory is in.</summary>
+    public string Folder => Encoding.UTF8.GetString(Files[GitItems.FolderEntry].Content);
+
+    /// <summary>The whole path of the directory.</summary>
+    public string Path => GitItems.Join(Folder, Directory);
+
+    public Dictionary<string, string> Hashes => Files.ToDictionary(file => file.Key, file => file.Value.Hash);
+}
 
 /// <summary>Turns workspace items into the files that Git integration stores, and finds items in a repository.</summary>
 public static class GitItems
 {
     public const string FolderEntry = "";
     private const string OldMetadata = "item.metadata.json";
-    private const string ReportConnection = "definition.pbir";
+    public const string ReportConnection = "definition.pbir";
     private const string ForbiddenCharacters = "\"/:<>\\*?|";
 
     /// <summary>Types without Git integration in Fabric, which ignores such items.</summary>
@@ -41,7 +50,7 @@ public static class GitItems
             var files = definition.Parts.Append(DefinitionRules.BuildPlatform(item)).ToDictionary(
                 part => part.Path,
                 part => GitFile.Of(item.SemanticModelId is not null && part.Path == ReportConnection && places.TryGetValue(item.SemanticModelId, out var model)
-                    ? ConnectByPath(part.Content, RelativePath(places[item.Id].Folder, Join(model.Folder, model.Directory)))
+                    ? Connect(part.Content, "byPath", "path", RelativePath(places[item.Id].Folder, Join(model.Folder, model.Directory)))
                     : part.Content));
             files[FolderEntry] = GitFile.Of(places[item.Id].Folder);
             return new GitItem(item.Id, item.LogicalId, item.Type, item.DisplayName, places[item.Id].Directory, files);
@@ -51,7 +60,7 @@ public static class GitItems
     /// <summary>Finds the items below a directory of a repository. Files outside of items are ignored.</summary>
     public static List<GitItem> FromFiles(IReadOnlyDictionary<string, GitFile> files, string directory)
     {
-        var root = Join(string.Join('/', directory.Split('/', StringSplitOptions.RemoveEmptyEntries)), "");
+        var root = Root(directory);
         var inside = files.Where(file => file.Key.StartsWith(root, StringComparison.Ordinal))
             .Select(file => (Path: file.Key[root.Length..], file.Value)).ToList();
         if (inside.Exists(file => file.Path is DefinitionRules.PlatformPath or OldMetadata))
@@ -156,6 +165,46 @@ public static class GitItems
         }
     }
 
+    /// <summary>What the paths of files in a connected directory start with.</summary>
+    public static string Root(string directory) =>
+        string.Concat(directory.Split('/', StringSplitOptions.RemoveEmptyEntries).Select(part => $"{part}/"));
+
+    /// <summary>The path to the model that a report in Git names, or null if it names one by its ID.</summary>
+    public static string? ReadModelPath(byte[] content)
+    {
+        using var document = DefinitionRules.ParseJson(ReportConnection, content);
+        return DefinitionRules.Text(DefinitionRules.Property(DefinitionRules.Property(document.RootElement, "datasetReference"), "byPath"), "path");
+    }
+
+    /// <summary>Follows a relative path from a directory. Returns null if it leads out of the repository.</summary>
+    public static string? Resolve(string directory, string path)
+    {
+        var parts = directory.Split('/').ToList();
+        foreach (var part in path.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries).Where(part => part != "."))
+        {
+            if (part != "..")
+            {
+                parts.Add(part);
+            }
+            else if (parts.Count > 0)
+            {
+                parts.RemoveAt(parts.Count - 1);
+            }
+            else
+            {
+                return null;
+            }
+        }
+
+        return string.Join('/', parts);
+    }
+
+    public static string ReadDescription(GitItem item)
+    {
+        using var document = DefinitionRules.ParseJson(DefinitionRules.PlatformPath, item.Files[DefinitionRules.PlatformPath].Content);
+        return PlatformKey(document.RootElement).Description;
+    }
+
     public static string Join(string folder, string name) => folder.Length == 0 ? name : $"{folder}/{name}";
 
     private static bool IsInGit(string type) =>
@@ -185,8 +234,11 @@ public static class GitItems
         return string.Join('/', [.. Enumerable.Repeat("..", from.Length - shared + 1), .. target.Skip(shared)]);
     }
 
-    /// <summary>Git stores the model of a report as a path if it is in the same workspace.</summary>
-    private static byte[] ConnectByPath(byte[] content, string path)
+    /// <summary>
+    /// Changes how a report names its model. Git stores a path if the model is in the same workspace, and
+    /// the workspace always has an ID.
+    /// </summary>
+    public static byte[] Connect(byte[] content, string kind, string name, string value)
     {
         using var document = DefinitionRules.ParseJson(ReportConnection, content);
         using var buffer = new MemoryStream();
@@ -202,8 +254,8 @@ public static class GitItems
                 }
 
                 json.WriteStartObject(property.Name);
-                json.WriteStartObject("byPath");
-                json.WriteString("path", path);
+                json.WriteStartObject(kind);
+                json.WriteString(name, value);
                 json.WriteEndObject();
                 json.WriteEndObject();
             }

@@ -49,8 +49,8 @@ public static class Git
     private const string Automatic = "Automatic";
     private const string Configured = "ConfiguredConnection";
     private const string None = "None";
-    private const string PreferRemote = "PreferRemote";
-    private const string PreferWorkspace = "PreferWorkspace";
+    public const string PreferRemote = "PreferRemote";
+    public const string PreferWorkspace = "PreferWorkspace";
     private const string WithFiles = "files";
 
     public static void MapGit(this IEndpointRouteBuilder routes)
@@ -116,17 +116,29 @@ public static class Git
             var withFiles = value.Length > 0 && (bool.TryParse(value, out var parsed)
                 ? parsed
                 : throw ApiException.BadRequest("InvalidParameter", "includeFilesDetails must be true or false."));
-            var connection = FindUsable(store, workspaceId);
-            if (!connection.Initialized)
-            {
-                throw ApiException.BadRequest(
-                    "GitConnectionNotInitialized", "The Git connection is not initialized. Call initializeConnection first.");
-            }
-
+            var connection = FindInitialized(store, workspaceId);
             var status = GetStatus(store, connection.WorkspaceId, withFiles);
             return operations.RespondsLater
                 ? operations.Run(context, OperationKind.GetGitStatus, connection.WorkspaceId, format: withFiles ? WithFiles : null)
                 : Results.Ok(status);
+        });
+
+        routes.MapPost($"{Root}/commitToGit", async (
+            string workspaceId, HttpContext context, Store store, Operations operations, TextileClock clock) =>
+        {
+            var body = await context.Request.ReadBodyAsync(TextileJsonContext.Default.CommitToGitRequest);
+            GitSync.Check(body);
+            return Synchronize(OperationKind.CommitToGit, workspaceId, context, store, operations, clock,
+                connection => GitSync.Commit(store, connection, body, clock.GetUtcNow()));
+        });
+
+        routes.MapPost($"{Root}/updateFromGit", async (
+            string workspaceId, HttpContext context, Store store, Operations operations, TextileClock clock) =>
+        {
+            var body = await context.Request.ReadBodyAsync(TextileJsonContext.Default.UpdateFromGitRequest);
+            GitSync.Check(body);
+            return Synchronize(OperationKind.UpdateFromGit, workspaceId, context, store, operations, clock,
+                connection => GitSync.Update(store, connection, body, clock.GetUtcNow()));
         });
     }
 
@@ -185,6 +197,31 @@ public static class Git
             && !directory.Any(char.IsControl)
             ? directory
             : throw ApiException.BadRequest("InvalidRequest", $"'{directory}' is not a valid directoryName.");
+    }
+
+    private static IResult Synchronize(
+        OperationKind kind, string workspaceId, HttpContext context, Store store, Operations operations, TextileClock clock,
+        Action<GitConnection> synchronize)
+    {
+        var id = RequestReader.ParseId(workspaceId, "workspaceId");
+        void Effect()
+        {
+            var connection = FindInitialized(store, id);
+            if (store.IsGitBusy(id, clock.GetUtcNow()))
+            {
+                throw ApiException.Conflict("WorkspacePreviousOperationInProgress", "The previous Git operation of the workspace is still in progress.");
+            }
+
+            synchronize(connection);
+        }
+
+        if (operations.RespondsLater)
+        {
+            return operations.Run(context, kind, id, Effect);
+        }
+
+        store.InTransaction(Effect);
+        return Results.Ok();
     }
 
     private static void Connect(Store store, string workspaceId, GitConnectRequest body)
@@ -288,15 +325,9 @@ public static class Git
     {
         var comparison = GitComparison.Of(store, Find(store, workspaceId));
         return new GitStatusResponse(comparison.Connection.Head ?? "", comparison.RemoteHead, [.. comparison.Changes.Select(change =>
-        {
-            var type = change.Workspace?.Type ?? change.Remote?.Type ?? change.Base!.Type;
-            var name = change.Workspace?.Name ?? change.Remote?.Name ?? change.Base!.Name;
-            return new GitItemChange(
-                new GitItemMetadata(
-                    new GitItemIdentifier(change.Workspace?.ItemId, change.Workspace?.LogicalId ?? change.Remote?.LogicalId ?? change.Base?.LogicalId),
-                    type, name),
-                change.WorkspaceChange, change.RemoteChange, change.ConflictType, withFiles ? change.ListFiles() : null);
-        })]);
+            new GitItemChange(
+                new GitItemMetadata(new GitItemIdentifier(change.Workspace?.ItemId, change.LogicalId), change.Type, change.Name),
+                change.WorkspaceChange, change.RemoteChange, change.ConflictType, withFiles ? change.ListFiles() : null))]);
     }
 
     private static GitConnectionResponse Describe(GitConnection? connection) => connection is null
@@ -329,6 +360,12 @@ public static class Git
             ? connection
             : throw ApiException.BadRequest("GitCredentialsNotConfigured", "Git credentials are not configured. Set them with myGitCredentials.");
     }
+
+    private static GitConnection FindInitialized(Store store, string workspaceId) =>
+        FindUsable(store, workspaceId) is { Initialized: true } connection
+            ? connection
+            : throw ApiException.BadRequest(
+                "GitConnectionNotInitialized", "The Git connection is not initialized. Call initializeConnection first.");
 
     private static void RequireCapacity(Workspace workspace)
     {

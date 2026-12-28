@@ -239,6 +239,28 @@ public sealed partial class Store
         }
     });
 
+    /// <summary>Whether an operation that changes the workspace or its Git state has not finished.</summary>
+    public bool IsGitBusy(string workspaceId, DateTimeOffset now)
+    {
+        lock (_gate)
+        {
+            return Scalar(
+                "SELECT 1 FROM operations WHERE workspace_id = $workspace AND kind IN ($init, $commit, $update) AND completes_at > $now LIMIT 1",
+                ("$workspace", workspaceId), ("$now", now.UtcTicks), ("$init", nameof(OperationKind.InitializeGitConnection)),
+                ("$commit", nameof(OperationKind.CommitToGit)), ("$update", nameof(OperationKind.UpdateFromGit))) is not null;
+        }
+    }
+
+    /// <summary>The reports of a semantic model, in every workspace.</summary>
+    public IReadOnlyList<Item> ListBoundReports(string modelId)
+    {
+        lock (_gate)
+        {
+            return [.. ReadAll($"SELECT {ItemColumns} FROM items WHERE semantic_model_id = $id ORDER BY seq", ReadItem, ("$id", modelId))
+                .Select(row => row.Value)];
+        }
+    }
+
     public void SetLogicalId(string itemId, string logicalId)
     {
         lock (_gate)

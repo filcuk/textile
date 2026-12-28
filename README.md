@@ -170,7 +170,7 @@ Each entry has the method, path, query, status, error code, and the fault that a
 | Lakehouses | Create with or without schemas, read properties, list tables, table maintenance as a simulated job; each has a SQL endpoint |
 | OneLake files | List, create, write, read, rename and delete files and folders in lakehouses |
 | Folders | List, get, create, rename, move, delete |
-| Git integration | Connect to a [built-in repository](#git-repositories), credentials, initialize, status. Committing and updating are not supported yet |
+| Git integration | Connect to a [built-in repository](#git-repositories), credentials, initialize, status, commit all or selected items, update from Git |
 | Definitions | Get and update for the kinds below, including `updateMetadata` |
 | Long-running operations | Status and result |
 | Jobs | Run notebooks, pipelines, dataflows and table maintenance; dataflow apply changes and publish; list, get, cancel |
@@ -228,6 +228,9 @@ files = service.get_file_system_client("My workspace").get_directory_client("My_
 - The branch must exist before a workspace can connect to it. The workspace also needs a capacity.
 - Sign-in to Azure DevOps or GitHub is not checked, and any connection ID is accepted.
 - A workspace or repository with items that Fabric supports in Git but textile does not, such as warehouses, returns `501`.
+- An update applies completely or not at all, while Fabric can stop halfway. Updated items keep their IDs; new ones get new IDs.
+- Updates that change or delete workspace items need `options.allowOverrideItems`, and conflicts need `conflictResolution`.
+- Committing single files, deployment plans and options for single items return `501`.
 - Reports refer to models of the same workspace by path. Other IDs inside definitions, such as the notebook of a pipeline, are not replaced as Fabric does.
 
 ### Power BI

@@ -85,6 +85,16 @@ The checks that `assumed` behaviours need against real Fabric are scripted in `t
 | Characters that a directory name cannot have become HTML numbers. Another page says that the logical ID is used instead | `docs`, contradictory |
 | In Git, a report names a model of the same workspace by its path; models are stored as `TMDL` and notebooks as source | `docs`; that other models keep `byConnection`: `assumed` |
 | When connecting, line breaks and the layout of JSON make no difference | `assumed` |
+| Requests for committing and updating, `WorkspaceHeadMismatch`, `WorkspacePreviousOperationInProgress`, `MissingDependency`, `PotentialDuplicateDisplayNameAndType`, `DependencyDeletionFailed` | `spec` |
+| `NoChangesToCommit`, `CommitFailedDueToIncomingChanges`, `DuplicateDisplayNameAndType`; a commit replaces everything in an item directory and nothing outside | `docs` |
+| Items get a `logicalId` when they are first committed | `docs` |
+| Codes `UnresolvedConflicts` and `OverrideItemsNotAllowed`; only updates that change or delete an existing item need `allowOverrideItems` | `assumed`, from a comment in Microsoft's sample |
+| With `PreferWorkspace`, items in conflict stay as they are and become uncommitted changes | `docs` |
+| `remoteCommitHash` must be the latest commit; every missing `workspaceHead` is refused once there is one | First: `assumed`; second: `spec` |
+| Errors of commit and update are sent immediately; the finished operations have no result | `assumed` |
+| Default commit message, and `ItemNotFound` for an unknown item | `assumed` |
+| A directory name that is in use is replaced by the logical ID | `docs` |
+| A model cannot be deleted by an update while a report in any workspace still uses it | `assumed` |
 | Types without Git integration are ignored | `docs` |
 | `GitProviderResourceNotFound`, `GitConnectionNotInitialized`, `CorruptedPayload` for a broken repository, and `InvalidRequest` for invalid connections | `assumed` |
 | GitHub needs configured credentials | `spec` |
@@ -185,6 +195,7 @@ The checks that `assumed` behaviours need against real Fabric are scripted in `t
 - Git repositories are built in. Nothing outside textile is ever contacted, so credentials and connection IDs are accepted as given.
 - Every new branch starts with an empty commit, so that it always has a commit ID. Commit IDs are random, not hashes. Branches have a simple line of commits, without merges.
 - Names of organizations, owners, projects and repositories ignore case; those of branches, folders and files do not.
+- An update from Git takes effect completely or not at all. In Fabric, some items can already be updated when another one fails.
 - Item IDs inside definitions, such as the notebook of a pipeline, are the same in Git as in the workspace. Fabric replaces some of them.
 - An operation's effect is visible at once, even while the operation still reports `Running`. If it is going to fail or get stuck, there is no effect at all.
 - Jobs succeed unless a fault says otherwise. Of `executionData`, only the engine of a notebook, the options and parameters of a dataflow, and the settings of table maintenance are checked.

@@ -38,7 +38,7 @@ Each part comes with its checks against real Fabric.
 - [x] OneLake files
 - [x] Table listing
 - [x] Git: built-in repository, connection and status
-- [ ] Git: commit and update
+- [x] Git: commit and update
 - [ ] Deployment pipelines
 - [ ] Release `v0.2.0`
 
@@ -103,6 +103,9 @@ These need a real repository, and credentials for it.
 - [ ] Status: `SameChanges`, items deleted on both sides, moved items, namesakes on both sides, renamed directories, and `.platform` in the file details
 - [ ] Directory names for items with special characters, and for two items that would get the same one
 - [ ] Exact files of each kind: report connections, IDs inside pipelines and other definitions, and line breaks
+- [ ] Commit: default message, unknown item IDs, a report without its model, and what the operation returns as result
+- [ ] Update: errors for conflicts, missing `allowOverrideItems` and a wrong `remoteCommitHash`; whether additions need `allowOverrideItems`; which items stay changed when one fails
+- [ ] Whether errors of commit and update come at once or as a failed operation
 - [ ] Broken repositories: invalid `.platform`, repeated logical IDs, item directories inside others
 
 ### Jobs
@@ -148,6 +151,7 @@ These need a real repository, and credentials for it.
 - [ ] The `sqlEndpoints` addresses
 - [ ] The Blob API of OneLake, which `deltalake` and similar tools use, and leases
 - [ ] Consider loading files into lakehouse tables
+- [ ] Git: committing single files, item options and deployment plans for updates, and workspace relations
 - [ ] Git `connectionSettings`, which is in preview, and item directories with the old `item.metadata.json`
 - [ ] Consider replacing item IDs inside definitions in Git, as Fabric does
 - [ ] Consider a real local Git repository in place of the built-in one, so that `git clone` and `push` work

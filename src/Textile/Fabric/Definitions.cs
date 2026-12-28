@@ -106,11 +106,7 @@ public static class Definitions
             }
 
             Lakehouses.CheckName(item.Type, platform?.DisplayName);
-            if (item.Type == Lakehouses.ItemType
-                && (Lakehouses.DefaultSchema(store.GetDefinition(item.Id)) is null) != (Lakehouses.DefaultSchema(definition.Definition) is null))
-            {
-                throw ApiException.BadRequest("InvalidRequest", "Schemas of a lakehouse can only be enabled when it is created.");
-            }
+            Lakehouses.CheckSchemas(item, store.GetDefinition(item.Id), definition.Definition);
 
             void Update()
             {

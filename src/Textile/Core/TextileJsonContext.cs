@@ -42,6 +42,8 @@ namespace Textile.Core;
 [JsonSerializable(typeof(InitializeGitConnectionRequest))]
 [JsonSerializable(typeof(InitializeGitConnectionResponse))]
 [JsonSerializable(typeof(GitStatusResponse))]
+[JsonSerializable(typeof(CommitToGitRequest))]
+[JsonSerializable(typeof(UpdateFromGitRequest))]
 [JsonSerializable(typeof(AddBranchRequest))]
 [JsonSerializable(typeof(BranchResponse))]
 [JsonSerializable(typeof(BranchList))]

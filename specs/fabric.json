@@ -765,6 +765,36 @@
     }
    }
   },
+  "/v1/workspaces/{workspaceId}/git/updateFromGit": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
   "/v1/workspaces/{workspaceId}/git/status": {
    "get": {
     "200": {
@@ -772,6 +802,36 @@
      "schema": {
       "$ref": "platform.definitions.gitIntegration.GitStatusResponse"
      }
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/git/commitToGit": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": null
     },
     "202": {
      "headers": [

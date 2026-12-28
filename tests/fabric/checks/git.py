@@ -12,6 +12,8 @@ def errors(service: Service, workspace: str) -> None:
     service.call("status", "GET", f"{git}/status")
     service.call("change credentials", "PATCH", f"{git}/myGitCredentials", {"source": "None"})
     service.call("initialize", "POST", f"{git}/initializeConnection", {})
+    service.call("commit", "POST", f"{git}/commitToGit", {"mode": "All"})
+    service.call("update", "POST", f"{git}/updateFromGit", {"remoteCommitHash": "0" * 40})
     service.call("disconnect", "POST", f"{git}/disconnect")
     service.call("connect without details", "POST", f"{git}/connect", {})
     # Without credentials, GitHub cannot be asked for the repository.

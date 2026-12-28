@@ -12,6 +12,8 @@ public enum OperationKind
     UpdateDefinition,
     InitializeGitConnection,
     GetGitStatus,
+    CommitToGit,
+    UpdateFromGit,
 }
 
 /// <summary>A long-running operation. Its status follows from the clock.</summary>

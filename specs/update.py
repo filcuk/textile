@@ -47,6 +47,8 @@ CORE = {
     "/workspaces/{}/git/myGitCredentials": "get patch",
     "/workspaces/{}/git/initializeConnection": "post",
     "/workspaces/{}/git/status": "get",
+    "/workspaces/{}/git/commitToGit": "post",
+    "/workspaces/{}/git/updateFromGit": "post",
     "/operations/{}": "get",
     "/operations/{}/result": "get",
 }

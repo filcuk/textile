@@ -5,24 +5,8 @@ using Xunit;
 
 namespace Textile.Tests;
 
-public sealed class GitTests() : ApiTestBase(new TextileOptions { Synchronous = true })
+public sealed class GitTests : GitTestBase
 {
-    private const string Capacity = "c0000000-0000-4000-8000-000000000001";
-    private const string Repository = """
-        "gitProviderType":"AzureDevOps","organizationName":"Org","projectName":"Project","repositoryName":"Repo","branchName":"main"
-        """;
-
-    private const string Query = "gitProviderType=AzureDevOps&organizationName=org&projectName=project&repositoryName=repo&branchName=main";
-    private const string Branches = "/_textile/git/branches";
-    private const string Commits = "/_textile/git/commits";
-    private const string LogicalA = "a0000000-0000-4000-8000-00000000000a";
-    private const string LogicalB = "b0000000-0000-4000-8000-00000000000b";
-    private string _workspace = "";
-
-    private string Git => $"/v1/workspaces/{_workspace}/git";
-
-    private string Items => $"/v1/workspaces/{_workspace}/items";
-
     [Fact]
     public async Task Repositories_can_be_filled_and_read()
     {
@@ -100,7 +84,7 @@ public sealed class GitTests() : ApiTestBase(new TextileOptions { Synchronous = 
         await SendAsync(HttpStatusCode.OK, "POST", $"{Git}/disconnect");
         Assert.Equal("NotConnected", (await GetAsync($"{Git}/connection")).GetProperty("gitConnectionState").GetString());
         await ConnectAsync("");
-        await SendAsync(HttpStatusCode.OK, "DELETE", $"/v1/workspaces/{_workspace}");
+        await SendAsync(HttpStatusCode.OK, "DELETE", $"/v1/workspaces/{Workspace}");
     }
 
     [Theory]
@@ -127,7 +111,7 @@ public sealed class GitTests() : ApiTestBase(new TextileOptions { Synchronous = 
             Connection().Replace("\"main\"", "\"Main\"", StringComparison.Ordinal));
         await SendAsync(HttpStatusCode.NotImplemented, "POST", $"{Git}/connect", Connection()[..^1] + ""","connectionSettings":{}}""");
         await SendAsync(HttpStatusCode.NotImplemented, "GET", $"{Git}/connectionSettings");
-        _workspace = await CreateWorkspaceAsync("No capacity");
+        Workspace = await CreateWorkspaceAsync("No capacity");
         await AssertErrorAsync(HttpStatusCode.BadRequest, "WorkspaceHasNoCapacityAssigned", "POST", $"{Git}/connect", Connection());
     }
 
@@ -259,7 +243,7 @@ public sealed class GitTests() : ApiTestBase(new TextileOptions { Synchronous = 
     public async Task Moving_and_renaming_are_changes()
     {
         var (a, b) = await SyncedAsync();
-        var folder = await CreateAsync($"/v1/workspaces/{_workspace}/folders", """{"displayName":"Sales"}""");
+        var folder = await CreateAsync($"/v1/workspaces/{Workspace}/folders", """{"displayName":"Sales"}""");
         Assert.Empty(await ChangesAsync());
         await SendAsync(HttpStatusCode.OK, "POST", $"{Items}/{a}/move", $$"""{"targetFolderId":"{{folder}}"}""");
         await SendAsync(HttpStatusCode.OK, "PATCH", $"{Items}/{b}", """{"displayName":"B2"}""");
@@ -280,7 +264,7 @@ public sealed class GitTests() : ApiTestBase(new TextileOptions { Synchronous = 
     public async Task Reports_refer_to_the_model_by_its_path()
     {
         await StartAsync();
-        var folder = await CreateAsync($"/v1/workspaces/{_workspace}/folders", """{"displayName":"Reports"}""");
+        var folder = await CreateAsync($"/v1/workspaces/{Workspace}/folders", """{"displayName":"Reports"}""");
         var model = await CreateAsync(Items, Payloads.Create("SemanticModel", "Sales: all.", Payloads.Definition(null, Payloads.Parts("SemanticModel"))));
         var body = JsonNode.Parse(Payloads.Create("Report", "R", Payloads.Definition(null, Payloads.Parts("Report", model))))!;
         body["folderId"] = folder;
@@ -338,67 +322,6 @@ public sealed class GitTests() : ApiTestBase(new TextileOptions { Synchronous = 
         await CommitAsync([.. Notebook("First.Notebook", "First", LogicalA, "1"), (path, content)]);
         await AssertErrorAsync(HttpStatusCode.BadRequest, "CorruptedPayload", "GET", $"{Git}/status");
     }
-
-    private static string Sides(JsonElement change)
-    {
-        string Side(string name) => change.TryGetProperty(name, out var value) ? value.GetString()! : "-";
-        return $"{Side("workspaceChange")}/{Side("remoteChange")}/{change.GetProperty("conflictType").GetString()}";
-    }
-
-    private static string Details() => $$$"""{"gitProviderDetails":{{{{Repository}}}}}""";
-
-    private static string Connection(string directory = "") =>
-        $$$"""{"gitProviderDetails":{{{{Repository}}},"directoryName":"{{{directory}}}"}}""";
-
-    private static string Files(string files) => $$$"""{"gitProviderDetails":{{{{Repository}}}},"message":"m","files":[{{{files}}}]}""";
-
-    private static (string, string)[] Notebook(string directory, string name, string logicalId, string source) =>
-        [($"{directory}/.platform", Payloads.Platform("Notebook", name, null, logicalId)), ($"{directory}/notebook-content.py", source)];
-
-    private async Task StartAsync(bool connect = true)
-    {
-        _workspace = await CreateAsync("/v1/workspaces", $$"""{"displayName":"Dev","capacityId":"{{Capacity}}"}""");
-        await SendAsync(HttpStatusCode.OK, "POST", Branches, Details());
-        if (connect)
-        {
-            await ConnectAsync("");
-        }
-    }
-
-    /// <summary>Two notebooks that are the same on both sides.</summary>
-    private async Task<(string A, string B)> SyncedAsync()
-    {
-        await StartAsync();
-        var a = await NotebookAsync("A", "1");
-        var b = await NotebookAsync("B", "1");
-        await CommitAsync([.. Notebook("A.Notebook", "A", LogicalA, "1"), .. Notebook("B.Notebook", "B", LogicalB, "1")]);
-        Assert.Equal("None", (await InitializeAsync("PreferWorkspace")).GetProperty("requiredAction").GetString());
-        return (a, b);
-    }
-
-    private Task ConnectAsync(string directory) => SendAsync(HttpStatusCode.OK, "POST", $"{Git}/connect", Connection(directory));
-
-    private Task<JsonElement> InitializeAsync(string? strategy = null) => SendAsync(
-        HttpStatusCode.OK, "POST", $"{Git}/initializeConnection", strategy is null ? null : $$"""{"initializationStrategy":"{{strategy}}"}""");
-
-    private Task<string> NotebookAsync(string name, string source, string? logicalId = null) => CreateAsync(Items, Payloads.Create(
-        "Notebook", name, Payloads.Definition(null, ("notebook-content.py", source), (".platform", Payloads.Platform("Notebook", name, null, logicalId)))));
-
-    private Task WriteAsync(string notebook, string source) => SendAsync(
-        HttpStatusCode.OK, "POST", $"{Items}/{notebook}/updateDefinition", Payloads.Update(Payloads.Definition(null, ("notebook-content.py", source))));
-
-    private async Task<string> CommitAsync(params (string Path, string Content)[] files) => (await SendAsync(HttpStatusCode.OK, "POST", Commits, Files(
-        string.Join(',', files.Select(file => new JsonObject { ["path"] = file.Path, ["content"] = file.Content }.ToJsonString())))))
-        .GetProperty("id").GetString()!;
-
-    private async Task<string[]> ChangesAsync() =>
-    [
-        .. (await GetAsync($"{Git}/status")).GetProperty("changes").EnumerateArray().Select(change =>
-        {
-            var item = change.GetProperty("itemMetadata");
-            return $"{item.GetProperty("itemType").GetString()} {item.GetProperty("displayName").GetString()}: {Sides(change)}";
-        }).Order(StringComparer.Ordinal),
-    ];
 }
 
 public sealed class GitOperationTests : ApiTestBase
@@ -428,11 +351,24 @@ public sealed class GitOperationTests : ApiTestBase
 
         var status = await GetAsync($"{await StartAsync("GET", $"{git}/status?includeFilesDetails=true")}/result");
         Assert.Equal(2, status.GetProperty("changes")[0].GetProperty("fileChanges").GetArrayLength());
+
+        // An operation that never ends blocks the next one, and changes nothing.
+        const string Commit = """{"mode":"All"}""";
+        await SendAsync(HttpStatusCode.OK, "POST", "/_textile/faults", """{"path":"/v1/**/git/commitToGit","outcome":"Failed"}""");
+        Assert.Equal("Failed", (await GetAsync(await StartAsync("POST", $"{git}/commitToGit", Commit))).GetProperty("status").GetString());
+        operation = await StartAsync("POST", $"{git}/commitToGit", Commit);
+        Assert.Equal("Succeeded", (await GetAsync(operation)).GetProperty("status").GetString());
+        await SendAsync(HttpStatusCode.OK, "GET", $"{operation}/result");
+        await SendAsync(HttpStatusCode.OK, "POST", "/_textile/faults", """{"path":"/v1/**/git/updateFromGit","outcome":"Stuck"}""");
+        var head = (await GetAsync($"{git}/connection")).GetProperty("gitSyncDetails").GetProperty("head").GetString();
+        await StartAsync("POST", $"{git}/updateFromGit", $$"""{"workspaceHead":"{{head}}","remoteCommitHash":"{{head}}"}""");
+        await AssertErrorAsync(HttpStatusCode.Conflict, "WorkspacePreviousOperationInProgress", "POST", $"{git}/commitToGit", Commit);
     }
 
-    private async Task<string> StartAsync(string method, string path)
+    private async Task<string> StartAsync(string method, string path, string? json = null)
     {
         using var request = new HttpRequestMessage(new HttpMethod(method), path);
+        request.Content = json is null ? null : new StringContent(json, System.Text.Encoding.UTF8, "application/json");
         using var response = await Client.SendAsync(request, Cancellation);
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
         return response.Headers.Location!.AbsolutePath;
