@@ -45,6 +45,10 @@ public static class Jobs
         MapTyped(routes, "dataPipelines", "DataPipeline", "execute");
         MapTyped(routes, "dataflows", "Dataflow", "execute");
         MapTyped(routes, "dataflows", "Dataflow", "applyChanges");
+        MapTyped(routes, "lakehouses", Lakehouses.ItemType, "tableMaintenance");
+        routes.MapPost("/v1/workspaces/{workspaceId}/lakehouses/{itemId}/jobs/instances", (
+            string workspaceId, string itemId, HttpContext context) =>
+            StartAsync(context, workspaceId, itemId, Lakehouses.ItemType, context.Request.Query["jobType"].ToString()));
         MapNotebook(routes);
 
         MapReading(routes, Root, null);

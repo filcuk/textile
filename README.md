@@ -122,10 +122,11 @@ Each entry has the method, path, query, status, error code, and the fault that a
 | Workspace roles | List, get, add, change, delete. Stored, but not enforced |
 | Capacities | List, get; assign a workspace to one, or unassign it |
 | Items | List (with paging, `type`, `rootFolderId` and `recursive`), get, create, update, move, delete |
+| Lakehouses | Create with or without schemas, read properties, table maintenance as a simulated job; each has a SQL endpoint |
 | Folders | List, get, create, rename, move, delete |
 | Definitions | Get and update for the kinds below, including `updateMetadata` |
 | Long-running operations | Status and result |
-| Jobs | Run notebooks, pipelines and dataflows; dataflow apply changes and publish; list, get, cancel |
+| Jobs | Run notebooks, pipelines, dataflows and table maintenance; dataflow apply changes and publish; list, get, cancel |
 | Job schedules | Create, list, get, update, delete; scheduled jobs start as the clock advances |
 | Pipeline activity runs | Query by time, ordered by start |
 | Power BI workspaces | List (with common filters), get, create, rename, delete |
@@ -135,7 +136,7 @@ Each entry has the method, path, query, status, error code, and the fault that a
 | Gen1 dataflows | List, get `model.json`, delete |
 | Semantic model refresh | Standard and enhanced; start, history, details, cancel |
 | XMLA | List the roles of a semantic model; list, add and remove their members |
-| Typed item URLs | Notebooks, data pipelines, dataflows, environments, org apps, reports, semantic models, user data functions, variable libraries |
+| Typed item URLs | Notebooks, data pipelines, dataflows, environments, lakehouses, org apps, reports, semantic models, user data functions, variable libraries |
 
 Known limits:
 
@@ -144,6 +145,14 @@ Known limits:
 - Reports must reference a semantic model that exists in textile.
 - Job parameters and `executionData` are checked but have no effect, because nothing really runs. Notebook runs report no exit value or monitoring links.
 - If a clock jump makes many scheduled jobs due at once, only the last 100 of each schedule appear. Simulated failures do not apply to scheduled jobs.
+
+### Lakehouses
+
+- The SQL endpoint is an item of its own, but only changes together with its lakehouse. Its `connectionString` leads nowhere, so nothing can connect to it.
+- The OneLake paths point at textile, which does not answer there yet.
+- Shortcuts and access roles in a definition are stored but have no effect.
+- Table maintenance checks its settings, but not whether the table exists.
+- Listing and loading tables, Livy sessions and materialized views return `501`.
 
 ### Power BI
 

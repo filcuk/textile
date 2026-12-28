@@ -36,7 +36,9 @@ class Guard:
         (self.workspaces if kind == "workspace" else self.items).add(value.lower())
 
     def is_our_name(self, name: Any) -> bool:
-        return isinstance(name, str) and re.match(rf"{re.escape(self.run)}( |$)", name, re.IGNORECASE) is not None
+        """The name of the run, alone or followed by a space. Lakehouses only allow underscores in place of both."""
+        forms = rf"{re.escape(self.run)}( |$)|{re.escape(self.run.replace('-', '_'))}(_|$)"
+        return isinstance(name, str) and re.match(forms, name, re.IGNORECASE) is not None
 
     def check(self, method: str, path: str, body: Any, api: str) -> None:
         """Raises Refused unless the request only reads, or only concerns what this run created."""

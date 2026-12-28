@@ -98,6 +98,13 @@ public static class Definitions
                 Workspaces.ValidateUpdate(new UpdateRequest(platform.DisplayName, platform.Description), Items.MaxDescription);
             }
 
+            Lakehouses.CheckName(item.Type, platform?.DisplayName);
+            if (item.Type == Lakehouses.ItemType
+                && (Lakehouses.DefaultSchema(store.GetDefinition(item.Id)) is null) != (Lakehouses.DefaultSchema(definition.Definition) is null))
+            {
+                throw ApiException.BadRequest("InvalidRequest", "Schemas of a lakehouse can only be enabled when it is created.");
+            }
+
             void Update()
             {
                 store.SetDefinition(item.Id, definition.Definition, definition.SemanticModelId, definition.Roles);
@@ -110,7 +117,9 @@ public static class Definitions
             }
 
             store.InTransaction(Update);
-            return Results.Ok();
+            return itemType == Lakehouses.ItemType
+                ? Results.Ok(ItemResponse.From(store.GetItem(item.WorkspaceId, item.Id)))
+                : Results.Ok();
         });
     }
 

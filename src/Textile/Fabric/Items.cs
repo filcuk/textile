@@ -21,10 +21,11 @@ public sealed record ItemResponse(
     string Description,
     string WorkspaceId,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? LogicalId,
-    string? FolderId)
+    string? FolderId,
+    LakehouseProperties? Properties)
 {
-    public static ItemResponse From(Item item) =>
-        new(item.Id, item.Type, item.DisplayName, item.Description, item.WorkspaceId, item.LogicalId, item.FolderId);
+    public static ItemResponse From(Item item, LakehouseProperties? properties = null) =>
+        new(item.Id, item.Type, item.DisplayName, item.Description, item.WorkspaceId, item.LogicalId, item.FolderId, properties);
 }
 
 public sealed record ItemList(IReadOnlyList<ItemResponse> Value, string? ContinuationToken, string? ContinuationUri);
@@ -47,6 +48,7 @@ public static class Items
         string workspaceId, string? id, string type, string? name, string? description, string? logicalId, string? folderId)
     {
         RequestReader.CheckLength(description, MaxDescription, "description");
+        Lakehouses.CheckName(type, name);
         return new Item(
             RequestReader.ParseOptionalId(id, "id") ?? Guid.NewGuid().ToString(),
             workspaceId,
@@ -72,7 +74,7 @@ public static class Items
                 Folders.ReadScope(request));
             var token = Paging.Token(page.Next);
             return Results.Ok(new ItemList(
-                [.. page.Rows.Select(ItemResponse.From)], token, Paging.Uri(request, token)));
+                [.. page.Rows.Select(item => Render(request, store, item, kind))], token, Paging.Uri(request, token)));
         });
 
         routes.MapPost(list, async (string workspaceId, HttpContext context, Store store, Operations operations) =>
@@ -81,7 +83,12 @@ public static class Items
             var body = await context.Request.ReadBodyAsync(TextileJsonContext.Default.CreateItemRequest);
             var itemKind = ResolveCreatableKind(body, kind);
             var item = Build(workspace.Id, null, itemKind.ItemType, body.DisplayName, body.Description, null, body.FolderId);
-            if (body.Definition is null)
+            if (itemKind.ItemType == Lakehouses.ItemType
+                && Lakehouses.ReadCreationPayload(body.CreationPayload, body.Definition) is { } withSchemas)
+            {
+                item = Definitions.AddItem(store, item, withSchemas);
+            }
+            else if (body.Definition is null)
             {
                 store.AddItem(item);
             }
@@ -103,26 +110,43 @@ public static class Items
         routes.MapGet(single, (string workspaceId, string itemId, HttpRequest request, Store store) =>
         {
             request.RefuseQuery("include");
-            return Results.Ok(ItemResponse.From(store.GetItem(
-                RequestReader.ParseId(workspaceId, "workspaceId"), RequestReader.ParseId(itemId, "itemId"), kind?.ItemType)));
+            return Results.Ok(Render(request, store, Find(store, workspaceId, itemId, kind), kind));
         });
 
         routes.MapPatch(single, async (string workspaceId, string itemId, HttpRequest request, Store store) =>
         {
             var body = await request.ReadBodyAsync(TextileJsonContext.Default.UpdateRequest);
             Workspaces.ValidateUpdate(body, MaxDescription);
+            var item = FindIndependent(store, workspaceId, itemId, kind);
+            Lakehouses.CheckName(item.Type, body.DisplayName);
             return Results.Ok(ItemResponse.From(store.UpdateItem(
-                RequestReader.ParseId(workspaceId, "workspaceId"), RequestReader.ParseId(itemId, "itemId"), kind?.ItemType,
-                body.DisplayName, body.Description)));
+                item.WorkspaceId, item.Id, item.Type, body.DisplayName, body.Description)));
         });
 
         // Soft and hard deletion look the same to clients, because recovery is not emulated.
         routes.MapDelete(single, (string workspaceId, string itemId, Store store) =>
         {
-            store.DeleteItem(
-                RequestReader.ParseId(workspaceId, "workspaceId"), RequestReader.ParseId(itemId, "itemId"), kind?.ItemType);
+            var item = FindIndependent(store, workspaceId, itemId, kind);
+            store.DeleteItem(item.WorkspaceId, item.Id, item.Type);
             return Results.Ok();
         });
+    }
+
+    /// <summary>Only the typed addresses return properties.</summary>
+    private static ItemResponse Render(HttpRequest request, Store store, Item item, Kind? kind) => ItemResponse.From(
+        item, kind?.ItemType == Lakehouses.ItemType ? Lakehouses.GetProperties(request, store, item) : null);
+
+    private static Item Find(Store store, string workspaceId, string itemId, Kind? kind) => store.GetItem(
+        RequestReader.ParseId(workspaceId, "workspaceId"), RequestReader.ParseId(itemId, "itemId"), kind?.ItemType);
+
+    /// <summary>Finds an item to change. One that belongs to another only changes together with that.</summary>
+    private static Item FindIndependent(Store store, string workspaceId, string itemId, Kind? kind)
+    {
+        var item = Find(store, workspaceId, itemId, kind);
+        return item.ParentId is null
+            ? item
+            : throw ApiException.BadRequest(
+                "OperationNotSupportedForItem", $"The {item.Type} belongs to item {item.ParentId}. Change that one instead.");
     }
 
     private static Kind ResolveCreatableKind(CreateItemRequest body, Kind? kind)
@@ -135,7 +159,11 @@ public static class Items
         }
 
         const string Action = "creating items";
-        RefuseField(body.CreationPayload, "creationPayload", Action);
+        if (kind.ItemType != Lakehouses.ItemType)
+        {
+            RefuseField(body.CreationPayload, "creationPayload", Action);
+        }
+
         RefuseField(body.SensitivityLabelSettings, "sensitivityLabelSettings", Action);
         RefuseField(body.Options, "options", Action);
         return kind.RequiresDefinition && body.Definition is null

@@ -10,9 +10,9 @@ from typing import Any
 # Text of these properties is chosen by the service or by our own checks. All other text becomes "<text>".
 SAFE = {
     "activityType", "artifactType", "capacityAssignmentProgress", "code", "configuredBy", "contentProviderType",
-    "createdReport", "currentRefreshType", "datasetMode", "encoding", "endpoint", "errorCode", "extendedStatus",
+    "createdReport", "currentRefreshType", "datasetMode", "defaultSchema", "encoding", "endpoint", "errorCode", "extendedStatus",
     "failureType", "format", "importState", "importantNotice", "invokeType", "itemType", "jobType", "language",
-    "message", "moreDetails", "path", "payloadType", "refreshType", "reportType", "resourceType", "sensitivity",
+    "message", "moreDetails", "path", "payloadType", "provisioningStatus", "refreshType", "reportType", "resourceType", "sensitivity",
     "state", "status", "targetStorageMode", "type", "weekdays", "times",
 }  # fmt: skip
 TOKENS = {"continuationToken", "continuationUri", "embedToken"}
@@ -32,6 +32,8 @@ PLACEHOLDER = re.compile(r"<[a-z][a-z .0-9-]*>")
 class Cleaner:
     def __init__(self, run: str) -> None:
         self.run = run
+        # Names of lakehouses have underscores instead.
+        self._run = re.compile("[-_]".join(map(re.escape, run.split("-"))), re.IGNORECASE)
         self.ids: dict[str, str] = {}
         # An existing workspace, whose other items must not be recorded, and its name.
         self.shared: str | None = None
@@ -64,7 +66,7 @@ class Cleaner:
         value = JWT.sub("<token>", value)
         value = EMAIL.sub("<email>", value)
         value = GUID.sub(lambda found: self._id(found[0]), value)
-        value = re.sub(re.escape(self.run), "<run>", value, flags=re.IGNORECASE)
+        value = self._run.sub("<run>", value)
         # Keeps the notation of a time, which matters, but not the time.
         value = TIME.sub(lambda found: re.sub(r"\d", "0", found[0]), value)
         value = URL.sub(self._url, value)
@@ -102,7 +104,7 @@ class Cleaner:
         text = json.dumps(entry).lower()
         if str(entry.get("id")).lower() == self.shared:
             return True
-        return self.run.lower() in text or any(known in text for known in self.ids if known != self.shared)
+        return self._run.search(text) is not None or any(known in text for known in self.ids if known != self.shared)
 
     def headers(self, headers: dict[str, str]) -> dict[str, str]:
         return {name: self.text(value) for name, value in sorted(headers.items()) if name in HEADERS}

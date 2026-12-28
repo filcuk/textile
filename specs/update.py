@@ -55,11 +55,13 @@ TYPED = {
     "/workspaces/{}/*/{}/jobs/execute/schedules/{}": "get patch delete",
     "/workspaces/{}/*/{}/jobs/applyChanges/schedules": "post",
     "/workspaces/{}/*/{}/jobs/applyChanges/instances": "post",
+    "/workspaces/{}/*/{}/jobs/tableMaintenance/instances": "post",
 }
 COLLECTIONS = {
     "dataPipeline": "dataPipelines",
     "dataflow": "dataflows",
     "environment": "environments",
+    "lakehouse": "lakehouses",
     "notebook": "notebooks",
     "orgApp": "orgApps",
     "report": "reports",

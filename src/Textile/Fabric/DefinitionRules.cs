@@ -49,6 +49,7 @@ public static partial class DefinitionRules
         var format = kind.ItemType switch
         {
             "Notebook" => NotebookFormat(parts),
+            Lakehouses.ItemType => LakehouseFormat(parts),
             "SemanticModel" => ExclusiveFormat(parts, "TMDL", "TMSL", "model.bim"),
             "Report" => ExclusiveFormat(parts, "PBIR", "PBIR-Legacy", "report.json"),
             _ => null,
@@ -171,6 +172,15 @@ public static partial class DefinitionRules
 
     private static DefinitionPart Require(List<DefinitionPart> parts, string path) =>
         parts.Find(part => part.Path == path) ?? throw Corrupted($"required part '{path}' is missing");
+
+    private static string LakehouseFormat(List<DefinitionPart> parts)
+    {
+        using var metadata = ParseJson(Lakehouses.MetadataPath, Require(parts, Lakehouses.MetadataPath).Content);
+        return metadata.RootElement.ValueKind == JsonValueKind.Object
+            && Property(metadata.RootElement, "defaultSchema").ValueKind is JsonValueKind.Undefined or JsonValueKind.Null or JsonValueKind.String
+            ? Lakehouses.Format
+            : throw Corrupted($"{Lakehouses.MetadataPath} must be an object, and defaultSchema a text");
+    }
 
     private static string NotebookFormat(List<DefinitionPart> parts)
     {

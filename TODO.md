@@ -33,7 +33,7 @@ Each part comes with its checks against real Fabric.
 - [x] Safe checks: a barrier around everything a run did not create, existing workspaces, dry run
 - [x] Capacities and workspace roles
 - [x] Folders
-- [ ] Lakehouse items
+- [x] Lakehouse items
 - [ ] HTTPS, opt-in
 - [ ] OneLake files
 - [ ] Table listing
@@ -50,6 +50,7 @@ The checks are scripted in `tests/fabric/`, ready to run at any time; see [DEVEL
 - [x] Workspaces, items, errors, paging
 - [x] Capacities and workspace roles
 - [x] Folders
+- [x] Lakehouses
 - [ ] Definitions
 - [ ] Jobs and schedules
 - [ ] Power BI
@@ -83,6 +84,11 @@ Still to script:
 
 - [ ] Importing a file into a folder through Power BI, and folders in My workspace
 - [ ] How many folders a workspace can have
+
+### Lakehouses
+
+- [ ] Names that start with a digit or underscore, which the checks cannot create because every name starts with their own
+- [ ] Table maintenance of a table that exists, once files can be uploaded
 
 ### Jobs
 
@@ -124,6 +130,7 @@ Still to script:
 
 - [ ] XMLA over `powerbi://`, which also allows model names with punctuation, but needs HTTPS on port 443 with a trusted certificate
 - [ ] XMLA beyond role members: tables, queries, creating roles
+- [ ] The `sqlEndpoints` addresses
 - [ ] Consider loading files into lakehouse tables
 - [ ] Consider a real local Git repository in place of the built-in one, so that `git clone` and `push` work
 

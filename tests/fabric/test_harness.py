@@ -60,6 +60,10 @@ class CleanerTests(unittest.TestCase):
         self.assertEqual(1, len(self.cleaner.value(value)["value"]))
         self.assertEqual({"message": "<private> is full"}, self.cleaner.value({"message": "Finance is full"}))
 
+    def test_names_with_underscores_are_ours(self) -> None:
+        name = self.cleaner.run.replace("-", "_") + "_L"
+        self.assertEqual({"value": [{"displayName": "<run>_L"}]}, self.cleaner.value({"value": [{"displayName": name}, {"displayName": "Payroll"}]}))
+
     def test_only_known_headers(self) -> None:
         self.assertEqual({"retry-after": "5"}, self.cleaner.headers({"set-cookie": "a", "retry-after": "5", "requestid": ID}))
 
@@ -128,7 +132,8 @@ class GuardTests(unittest.TestCase):
 
     def test_names(self) -> None:
         items = f"/v1/workspaces/{ID}/items"
-        for body in (None, {}, "{", {"displayName": ""}, {"displayName": "Payroll"}, {"displayName": "textile-check-12"}, '{"displayName": "Payroll"}'):
+        for body in (None, {}, "{", {"displayName": ""}, {"displayName": "Payroll"}, {"displayName": "textile-check-12"}, {"displayName": "textile_check_12"},
+                     {"displayName": "textile_check_1 A"}, {"displayName": "textile-check-1_A"}, '{"displayName": "Payroll"}'):
             self.refused("POST", items, body)
         self.refused("PATCH", f"{items}/{self.ITEM}", {"displayName": "Payroll"})
         self.refused("POST", "/v1/workspaces", {"displayName": "Payroll"})
@@ -148,6 +153,7 @@ class GuardTests(unittest.TestCase):
             ("POST", "/v1/workspaces", {"displayName": "TEXTILE-CHECK-1"}),
             ("POST", "/v1/workspaces", "{"),
             ("POST", f"/v1/workspaces/{ID}/items", {"displayName": "textile-check-1 A"}),
+            ("POST", f"/v1/workspaces/{ID}/lakehouses", {"displayName": "textile_check_1_A"}),
             ("DELETE", f"/v1/workspaces/{ID}/items/{self.ITEM}", None),
             ("POST", f"/v1/workspaces/{self.OWN}/roleAssignments", {}),
             ("DELETE", f"/v1/workspaces/{self.OWN}", None),

@@ -50,6 +50,12 @@ public static class Kinds
             ],
         },
         new("Environment", "environments"),
+        new("Lakehouse", "lakehouses", "lakehouse.metadata.json")
+        {
+            Formats = ["LakehouseDefinitionV1"],
+            DefaultFormat = "LakehouseDefinitionV1",
+            JobTypes = [new("TableMaintenance")],
+        },
         new("Notebook", "notebooks")
         {
             Formats = ["ipynb", "fabricGitSource"],

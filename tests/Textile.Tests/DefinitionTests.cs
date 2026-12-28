@@ -156,12 +156,12 @@ public sealed class DefinitionTests() : ApiTestBase(new TextileOptions { Synchro
     public async Task Unsupported_definitions_are_explicit()
     {
         var seeded = await SendAsync(HttpStatusCode.OK, "POST", "/_textile/seed",
-            """{"workspaces":[{"displayName":"W","items":[{"type":"Lakehouse","displayName":"L"},{"type":"SemanticModel","displayName":"M"}]}]}""");
+            """{"workspaces":[{"displayName":"W","items":[{"type":"Warehouse","displayName":"L"},{"type":"SemanticModel","displayName":"M"}]}]}""");
         var root = $"/v1/workspaces/{seeded.GetProperty("workspaces")[0].GetProperty("id").GetString()}";
-        var lakehouse = seeded.GetProperty("items")[0].GetProperty("id").GetString();
+        var warehouse = seeded.GetProperty("items")[0].GetProperty("id").GetString();
         var empty = seeded.GetProperty("items")[1].GetProperty("id").GetString();
 
-        await AssertErrorAsync(HttpStatusCode.BadRequest, "OperationNotSupportedForItem", "POST", $"{root}/items/{lakehouse}/getDefinition");
+        await AssertErrorAsync(HttpStatusCode.BadRequest, "OperationNotSupportedForItem", "POST", $"{root}/items/{warehouse}/getDefinition");
         await AssertErrorAsync(HttpStatusCode.NotImplemented, "TextileNotEmulated", "POST", $"{root}/items/{empty}/getDefinition");
         await AssertErrorAsync(HttpStatusCode.NotFound, "ItemNotFound", "POST", $"{root}/dataflows/{empty}/getDefinition");
         await AssertErrorAsync(HttpStatusCode.BadRequest, "InvalidRequest", "POST", $"{root}/items/{empty}/updateDefinition", "{}");

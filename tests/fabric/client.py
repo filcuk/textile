@@ -265,9 +265,13 @@ class Service:
             if not token:
                 return found
 
+    def name(self, name: str, kind: str = "") -> str:
+        """The name of a new object, which starts with the run. Lakehouses do not allow hyphens or spaces."""
+        return f"{self.run} {name}".replace("-", "_").replace(" ", "_") if kind == "Lakehouse" else f"{self.run} {name}"
+
     def item(self, step: str | None, kind: str, name: str, parts: dict[str, Any] | None = None, format: str | None = None) -> Answer:
         """Creates an item, waits for it, and returns the answer that has its ID, or the error."""
-        body: dict[str, Any] = {"displayName": f"{self.run} {name}", "type": kind}
+        body: dict[str, Any] = {"displayName": self.name(name, kind), "type": kind}
         if parts:
             body["definition"] = definition(parts, format)
         answer = self.finish(step, self.call(step, "POST", f"/v1/workspaces/{self.workspace()}/items", body))
@@ -361,10 +365,21 @@ class Service:
                 problems.append(f"{kind} {value} could not be deleted (status {status})")
         # Without its ID nothing proves that an object is ours, so it is only reported.
         for kind, path in (("workspace", "/v1/workspaces"), ("item", f"/v1/workspaces/{shared}/items")):
-            for entry in self.read_all(path) if kind == "workspace" or shared else []:
-                if guard.is_our_name(entry.get("displayName")) and entry["id"].lower() not in handled:
-                    problems.append(f"{kind} {entry['id']} named {entry['displayName']!r} was not deleted, because its creation was not confirmed")
+            for entry in self._unhandled(path, handled) if kind == "workspace" or shared else []:
+                problems.append(f"{kind} {entry['id']} named {entry['displayName']!r} was not deleted, because its creation was not confirmed")
         return problems
+
+    def _unhandled(self, path: str, handled: set[str]) -> list[dict[str, Any]]:
+        """Finds objects with a name of the run that were not deleted. SQL endpoints get a minute to follow their lakehouse."""
+        end = time.monotonic() + 60
+        while True:
+            found = [
+                entry for entry in self.read_all(path)
+                if self.guard.is_our_name(entry.get("displayName")) and entry["id"].lower() not in handled
+            ]  # fmt: skip
+            if time.monotonic() > end or not any(entry.get("type") == "SQLEndpoint" for entry in found):
+                return found
+            time.sleep(0.2 if self.url else 5)
 
 
 def definition(parts: dict[str, Any], format: str | None = None) -> dict[str, Any]:

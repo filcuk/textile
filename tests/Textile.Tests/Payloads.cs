@@ -13,6 +13,7 @@ internal static class Payloads
         "DataPipeline" => [("pipeline-content.json", """{"properties":{}}""")],
         "Dataflow" => [("queryMetadata.json", "{}"), ("mashup.pq", "section Section1;")],
         "Environment" => [("Setting/Sparkcompute.yml", "runtime_version: 1.3")],
+        "Lakehouse" => [("lakehouse.metadata.json", "{}")],
         "Notebook" => [("notebook-content.py", "# Fabric notebook source")],
         "OrgApp" => [("definition.json", """{"elements":[]}""")],
         "Report" => [("definition.pbir", Pbir(modelId!)), ("definition/report.json", "{}")],

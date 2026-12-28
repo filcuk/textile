@@ -6,7 +6,11 @@ public sealed record Workspace(string Id, string DisplayName, string Description
 
 public sealed record Item(
     string Id, string WorkspaceId, string Type, string DisplayName, string Description, string? LogicalId,
-    string? SemanticModelId = null, string? FolderId = null);
+    string? SemanticModelId = null, string? FolderId = null)
+{
+    /// <summary>The item this one belongs to, such as the lakehouse of a SQL endpoint.</summary>
+    public string? ParentId { get; init; }
+}
 
 /// <summary>
 /// The single state store behind both APIs. One connection guarded by a lock: load is a single
@@ -14,7 +18,7 @@ public sealed record Item(
 /// </summary>
 public sealed class Store : IDisposable
 {
-    private const int SchemaVersion = 10;
+    private const int SchemaVersion = 11;
     private const int PrimaryKeyViolation = 1555;
     private const int UniqueViolation = 2067;
 
@@ -67,12 +71,14 @@ public sealed class Store : IDisposable
             -- Deleting a semantic model also deletes the reports bound to it.
             semantic_model_id TEXT REFERENCES items (id) ON DELETE CASCADE,
             definition_format TEXT,
-            folder_id TEXT REFERENCES folders (id)
+            folder_id TEXT REFERENCES folders (id),
+            parent_id TEXT REFERENCES items (id) ON DELETE CASCADE
         );
         CREATE UNIQUE INDEX items_id ON items (id);
         CREATE UNIQUE INDEX items_name ON items (workspace_id, type, display_name);
         CREATE INDEX items_model ON items (semantic_model_id);
         CREATE INDEX items_folder ON items (folder_id);
+        CREATE INDEX items_parent ON items (parent_id);
         CREATE TABLE definition_parts (
             seq     INTEGER PRIMARY KEY AUTOINCREMENT,
             item_id TEXT NOT NULL REFERENCES items (id) ON DELETE CASCADE,
@@ -164,7 +170,7 @@ public sealed class Store : IDisposable
     private const string WorkspaceColumns = "seq, id, display_name, description, type, capacity_id";
     private const string CapacityColumns = "seq, id, display_name, sku, region, state";
     private const string WorkspaceRoleColumns = "seq, principal_id, principal_type, role, name, user_name, group_type";
-    private const string ItemColumns = "seq, id, workspace_id, type, display_name, description, logical_id, semantic_model_id, folder_id";
+    private const string ItemColumns = "seq, id, workspace_id, type, display_name, description, logical_id, semantic_model_id, folder_id, parent_id";
     private const string FolderColumns = "seq, id, workspace_id, parent_id, display_name";
 
     // Gen1 dataflows are not Fabric items, so only a caller that asks for the type sees them.
@@ -480,13 +486,23 @@ public sealed class Store : IDisposable
         }
     }
 
-    public Item MoveItem(string workspaceId, string id, string? folderId)
+    /// <summary>Moves an item and everything that belongs to it, and returns them all.</summary>
+    public IReadOnlyList<Item> MoveItem(string workspaceId, string id, string? folderId)
     {
         lock (_gate)
         {
-            var moved = GetItem(workspaceId, id) with { FolderId = folderId };
-            Execute("UPDATE items SET folder_id = $folder WHERE id = $id", ("$id", id), ("$folder", folderId));
-            return moved;
+            var item = GetItem(workspaceId, id);
+            Execute("UPDATE items SET folder_id = $folder WHERE id = $id OR parent_id = $id", ("$id", id), ("$folder", folderId));
+            return [item with { FolderId = folderId }, .. ListChildren(id)];
+        }
+    }
+
+    public IReadOnlyList<Item> ListChildren(string itemId)
+    {
+        lock (_gate)
+        {
+            return [.. ReadAll($"SELECT {ItemColumns} FROM items WHERE parent_id = $id ORDER BY seq", ReadItem, ("$id", itemId))
+                .Select(row => row.Value)];
         }
     }
 
@@ -542,18 +558,24 @@ public sealed class Store : IDisposable
         }
     }
 
-    public void AddItem(Item item)
+    /// <summary>Adds an item, and the SQL endpoint that every lakehouse has.</summary>
+    public void AddItem(Item item) => InTransaction(() =>
     {
-        lock (_gate)
+        CheckScope(item.WorkspaceId, new FolderScope(item.FolderId, false));
+        Write(
+            "INSERT INTO items (id, workspace_id, type, display_name, description, logical_id, folder_id, parent_id) VALUES ($id, $workspace, $type, $name, $description, $logical, $folder, $parent)",
+            ItemNameTaken(item.DisplayName),
+            ("$id", item.Id), ("$workspace", item.WorkspaceId), ("$type", item.Type), ("$name", item.DisplayName),
+            ("$description", item.Description), ("$logical", item.LogicalId), ("$folder", item.FolderId),
+            ("$parent", item.ParentId));
+        if (item.Type == "Lakehouse")
         {
-            CheckScope(item.WorkspaceId, new FolderScope(item.FolderId, false));
-            Write(
-                "INSERT INTO items (id, workspace_id, type, display_name, description, logical_id, folder_id) VALUES ($id, $workspace, $type, $name, $description, $logical, $folder)",
-                ItemNameTaken(item.DisplayName),
-                ("$id", item.Id), ("$workspace", item.WorkspaceId), ("$type", item.Type), ("$name", item.DisplayName),
-                ("$description", item.Description), ("$logical", item.LogicalId), ("$folder", item.FolderId));
+            AddItem(new Item(Guid.NewGuid().ToString(), item.WorkspaceId, "SQLEndpoint", item.DisplayName, "", null, FolderId: item.FolderId)
+            {
+                ParentId = item.Id,
+            });
         }
-    }
+    });
 
     public Item UpdateItem(string workspaceId, string id, string? type, string? displayName, string? description)
     {
@@ -565,9 +587,15 @@ public sealed class Store : IDisposable
                 DisplayName = displayName ?? current.DisplayName,
                 Description = description ?? current.Description,
             };
-            Write("UPDATE items SET display_name = $name, description = $description WHERE id = $id",
-                ItemNameTaken(updated.DisplayName),
-                ("$id", id), ("$name", updated.DisplayName), ("$description", updated.Description));
+            InTransaction(() =>
+            {
+                // Items that belong to this one share its name.
+                Write("UPDATE items SET display_name = $name WHERE parent_id = $id",
+                    ItemNameTaken(updated.DisplayName), ("$id", id), ("$name", updated.DisplayName));
+                Write("UPDATE items SET display_name = $name, description = $description WHERE id = $id",
+                    ItemNameTaken(updated.DisplayName),
+                    ("$id", id), ("$name", updated.DisplayName), ("$description", updated.Description));
+            });
             return updated;
         }
     }
@@ -913,7 +941,10 @@ public sealed class Store : IDisposable
     private static Item ReadItem(SqliteDataReader row) => new(
         row.GetString(1), row.GetString(2), row.GetString(3), row.GetString(4), row.GetString(5),
         row.IsDBNull(6) ? null : row.GetString(6), row.IsDBNull(7) ? null : row.GetString(7),
-        row.IsDBNull(8) ? null : row.GetString(8));
+        row.IsDBNull(8) ? null : row.GetString(8))
+    {
+        ParentId = row.IsDBNull(9) ? null : row.GetString(9),
+    };
 
     private static Folder ReadFolder(SqliteDataReader row) => new(
         row.GetString(1), row.GetString(2), row.IsDBNull(3) ? null : row.GetString(3), row.GetString(4));

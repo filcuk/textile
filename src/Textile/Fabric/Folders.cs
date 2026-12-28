@@ -166,9 +166,18 @@ public static class Folders
                 store.GetFolder(id, target);
             }
 
-            foreach (var itemId in itemIds.Select(itemId => RequestReader.ParseId(itemId ?? "", "itemId")).Distinct())
+            var ids = itemIds.Select(itemId => RequestReader.ParseId(itemId ?? "", "itemId")).Distinct().ToList();
+            foreach (var itemId in ids)
             {
-                moved.Add(ItemResponse.From(store.MoveItem(id, itemId, target)));
+                var item = store.GetItem(id, itemId);
+                if (item.ParentId is null)
+                {
+                    moved.AddRange(store.MoveItem(id, itemId, target).Select(entry => ItemResponse.From(entry)));
+                }
+                else if (!ids.Contains(item.ParentId))
+                {
+                    throw ApiException.BadRequest("CannotMoveChildOnly", "Child item can't be moved without its parent item.");
+                }
             }
         });
         return Results.Ok(new MovedItems(moved));

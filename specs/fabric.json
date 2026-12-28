@@ -1773,6 +1773,212 @@
     }
    }
   },
+  "/v1/workspaces/{workspaceId}/lakehouses": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "lakehouse.definitions.Lakehouses"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "post": {
+    "201": {
+     "headers": [],
+     "schema": {
+      "$ref": "lakehouse.definitions.Lakehouse"
+     }
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/lakehouses/{lakehouseId}": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "lakehouse.definitions.Lakehouse"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "patch": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "lakehouse.definitions.Lakehouse"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "delete": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/lakehouses/{lakehouseId}/jobs/tableMaintenance/instances": {
+   "post": {
+    "202": {
+     "headers": [],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/lakehouses/{lakehouseId}/getDefinition": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "lakehouse.definitions.LakehouseDefinitionResponse"
+     }
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/lakehouses/{lakehouseId}/updateDefinition": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "lakehouse.definitions.Lakehouse"
+     }
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
   "/v1/workspaces/{workspaceId}/notebooks": {
    "get": {
     "200": {
@@ -4022,6 +4228,128 @@
      ]
     }
    }
+  },
+  "lakehouse.definitions.Lakehouse": {
+   "type": "object",
+   "required": [
+    "type"
+   ],
+   "properties": {
+    "properties": {
+     "$ref": "lakehouse.definitions.LakehouseProperties"
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.Item"
+    }
+   ]
+  },
+  "lakehouse.definitions.LakehouseDefinition": {
+   "type": "object",
+   "required": [
+    "parts"
+   ],
+   "properties": {
+    "format": {
+     "type": "string"
+    },
+    "parts": {
+     "type": "array",
+     "items": {
+      "$ref": "lakehouse.definitions.LakehouseDefinitionPart"
+     }
+    }
+   }
+  },
+  "lakehouse.definitions.LakehouseDefinitionPart": {
+   "type": "object",
+   "properties": {
+    "path": {
+     "type": "string"
+    },
+    "payload": {
+     "type": "string"
+    },
+    "payloadType": {
+     "$ref": "common.definitions.PayloadType"
+    }
+   }
+  },
+  "lakehouse.definitions.LakehouseDefinitionResponse": {
+   "required": [
+    "definition"
+   ],
+   "properties": {
+    "definition": {
+     "$ref": "lakehouse.definitions.LakehouseDefinition"
+    }
+   }
+  },
+  "lakehouse.definitions.LakehouseProperties": {
+   "type": "object",
+   "required": [
+    "oneLakeTablesPath",
+    "oneLakeFilesPath"
+   ],
+   "properties": {
+    "oneLakeTablesPath": {
+     "type": "string"
+    },
+    "oneLakeFilesPath": {
+     "type": "string"
+    },
+    "sqlEndpointProperties": {
+     "$ref": "lakehouse.definitions.SqlEndpointProperties"
+    },
+    "defaultSchema": {
+     "type": "string"
+    }
+   }
+  },
+  "lakehouse.definitions.Lakehouses": {
+   "type": "object",
+   "required": [
+    "value"
+   ],
+   "properties": {
+    "value": {
+     "type": "array",
+     "items": {
+      "$ref": "lakehouse.definitions.Lakehouse"
+     }
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.PaginatedResponse"
+    }
+   ]
+  },
+  "lakehouse.definitions.SqlEndpointProperties": {
+   "type": "object",
+   "required": [
+    "provisioningStatus"
+   ],
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "connectionString": {
+     "type": "string"
+    },
+    "provisioningStatus": {
+     "$ref": "lakehouse.definitions.SqlEndpointProvisioningStatus"
+    }
+   }
+  },
+  "lakehouse.definitions.SqlEndpointProvisioningStatus": {
+   "type": "string",
+   "enum": [
+    "InProgress",
+    "Success",
+    "Failed"
+   ]
   },
   "notebook.definitions.ComputeType": {
    "type": "string",

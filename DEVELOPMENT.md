@@ -67,7 +67,7 @@ Instead of the Azure CLI, the variables `FABRIC_TOKEN` and `POWERBI_TOKEN` can h
 
 `guard.py` looks at every request before it is sent:
 
-- Reading is allowed everywhere. Changes are only allowed to workspaces and items that the same run created, all named `textile-check-<random>`.
+- Reading is allowed everywhere. Changes are only allowed to workspaces and items that the same run created, all named `textile-check-<random>`, with underscores for lakehouses.
 - An existing workspace only receives new items. Its settings, roles, capacity, Git connection and other items are never changed.
 
 At the end, or with `run.py clean-up` after an interruption, an object is deleted only if the run recorded its ID and it still has its name. Objects whose creation was never confirmed are reported, not deleted. The items of an existing workspace are also listed before and after, by type and name, and differences are reported, including those made by other people.

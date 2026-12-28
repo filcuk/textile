@@ -32,12 +32,22 @@ public static class JobRequests
     {
         if (executionData is not { ValueKind: not JsonValueKind.Null } data)
         {
+            if (item.Type == Lakehouses.ItemType)
+            {
+                throw Invalid("executionData is required");
+            }
+
             return;
         }
 
         if (data.ValueKind != JsonValueKind.Object)
         {
             throw Invalid("executionData must be an object");
+        }
+
+        if (item.Type == Lakehouses.ItemType)
+        {
+            Lakehouses.CheckMaintenance(data);
         }
 
         if (item.Type != "Dataflow" || type.Name != "Refresh")
