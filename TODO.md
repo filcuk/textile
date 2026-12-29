@@ -24,27 +24,45 @@ In this order:
 - [x] Notebook `ipynb` and `fabricGitSource` conversion
 - [x] TMDL and TMSL conversion
 - [x] Releases: publish the binaries and the container image, with the licences of bundled packages
-- [ ] First release: merge to `main`, check that CI passes on all systems, tag `v0.1.0`, then make the image public. Steps in [DEVELOPMENT.md](DEVELOPMENT.md#releasing)
+- [x] First release: `v0.1.0`
+
+## Next: more of the API
+
+Each part comes with its checks against real Fabric.
+
+- [x] Safe checks: a barrier around everything a run did not create, existing workspaces, dry run
+- [x] Capacities and workspace roles
+- [x] Folders
+- [x] Lakehouse items
+- [x] HTTPS, opt-in
+- [x] OneLake files
+- [x] Table listing
+- [x] Git: built-in repository, connection and status
+- [x] Git: commit and update
+- [x] Deployment pipelines
+- [ ] Release `v0.2.0`
 
 ## Milestone 3: checks against real Fabric
 
-Only a free Fabric account is available, no Premium or paid capacity. Use throwaway workspaces and items, and never commit tenant data or real IDs.
+The checks are scripted in `tests/fabric/`, ready to run at any time; see [DEVELOPMENT.md](DEVELOPMENT.md#checks-against-real-fabric).
 
-Preparation:
+- [x] Script that asks real Fabric and textile the same questions, records cleaned answers and compares them
+- [x] Workspaces, items, errors, paging
+- [x] Capacities and workspace roles
+- [x] Folders
+- [x] Lakehouses
+- [x] OneLake files
+- [x] Lakehouse tables
+- [x] Git calls without a connection
+- [x] Deployment pipelines
+- [ ] Definitions
+- [ ] Jobs and schedules
+- [ ] Power BI
+- [ ] XMLA, with Microsoft's client library
+- [ ] `fabric-tools`: deploy, compare, download, run and delete for each kind
+- [ ] Run everything against real Fabric, in an existing workspace on a capacity. Power BI items also need a Pro licence
 
-- [ ] Find out what the free account allows: creating workspaces, a trial capacity, Fabric items, Gen1 dataflows, paginated reports, XMLA
-- [ ] Build an opt-in recorder that the user runs, which removes tokens, names and IDs
-- [ ] Run `fabric-tools` through deploy, compare, download, run and delete for each kind, against real Fabric and textile, and compare the results
-
-Then check the behaviours below. Mark the confirmed ones as `recorded` in [DESIGN.md](DESIGN.md), fix textile where it differs, and note there which ones could not be checked.
-
-### Workspaces, items and errors
-
-- [ ] Statuses and codes: missing workspace, taken workspace name, invalid body, malformed ID, bad paging token, missing or expired token
-- [ ] Page size of lists
-- [ ] Whether names must be unique per type and ignore case, also for reports and semantic models
-- [ ] What an unknown `capacityId` returns
-- [ ] What creating a report or semantic model without a definition returns
+Still to script:
 
 ### Definitions
 
@@ -59,6 +77,45 @@ Then check the behaviours below. Mark the confirmed ones as `recorded` in [DESIG
 - [ ] Whether `definition.pbir` accepts `byPath`, or a model that does not exist
 - [ ] Whether deleting a semantic model deletes its reports, also in other workspaces
 - [ ] Operations: `percentComplete`, result of an update, `Retry-After`, and all headers and the result address of a failed one
+
+### Capacities and roles
+
+- [ ] Role assignments of a second real account: which names the answers show, and whether a group's type is returned. Needs an account that agrees to it
+- [ ] What an inactive capacity refuses
+- [ ] Reading the workspaces with `roles` after the caller's own role changed
+
+### Folders
+
+- [ ] Importing a file into a folder through Power BI, and folders in My workspace
+- [ ] How many folders a workspace can have
+
+### Lakehouses
+
+- [ ] Names that start with a digit or underscore, which the checks cannot create because every name starts with their own
+- [ ] Files of other items in OneLake, and what listing a whole workspace shows
+
+### Git
+
+These need a real repository, and credentials for it.
+
+- [ ] Connecting: errors for a missing repository, branch or folder, and for conflicting logical IDs
+- [ ] `initializeConnection`: `workspaceHead` and `requiredAction` in each case, status before it and before the first update, and calling it again
+- [ ] With `PreferRemote`, what happens to items that are only in the workspace
+- [ ] Status: `SameChanges`, items deleted on both sides, moved items, namesakes on both sides, renamed directories, and `.platform` in the file details
+- [ ] Directory names for items with special characters, and for two items that would get the same one
+- [ ] Exact files of each kind: report connections, IDs inside pipelines and other definitions, and line breaks
+- [ ] Commit: default message, unknown item IDs, a report without its model, and what the operation returns as result
+- [ ] Update: errors for conflicts, missing `allowOverrideItems` and a wrong `remoteCommitHash`; whether additions need `allowOverrideItems`; which items stay changed when one fails
+- [ ] Whether errors of commit and update come at once or as a failed operation
+- [ ] Broken repositories: invalid `.platform`, repeated logical IDs, item directories inside others
+
+### Deployment pipelines
+
+- [ ] Pairing by folder when names repeat, and after a counterpart was deleted
+- [ ] Reports bound to a model of another pipeline, and model roles with members
+- [ ] Deploying to another region, over an inactive capacity, and while another deployment runs
+- [ ] Which steps a failed deployment shows, and what of it stays in the target
+- [ ] Which types are ignored, and which item IDs inside definitions are replaced
 
 ### Jobs
 
@@ -92,8 +149,6 @@ Then check the behaviours below. Mark the confirmed ones as `recorded` in [DESIG
 
 ### XMLA
 
-Needs a capacity, so probably not possible with a free account.
-
 - [ ] Whether redeploying a model keeps role members, and whether downloading it includes them
 - [ ] Which member types are accepted, and what a duplicate member returns
 - [ ] Form and texts of errors: unknown model, role or member
@@ -102,7 +157,14 @@ Needs a capacity, so probably not possible with a free account.
 
 - [ ] XMLA over `powerbi://`, which also allows model names with punctuation, but needs HTTPS on port 443 with a trusted certificate
 - [ ] XMLA beyond role members: tables, queries, creating roles
-- [ ] API coverage beyond `fabric-tools`
+- [ ] The `sqlEndpoints` addresses
+- [ ] The Blob API of OneLake, which `deltalake` and similar tools use, and leases
+- [ ] Consider loading files into lakehouse tables
+- [ ] Git: committing single files, item options and deployment plans for updates, and workspace relations
+- [ ] Git `connectionSettings`, which is in preview, and item directories with the old `item.metadata.json`
+- [ ] Consider replacing item IDs inside definitions in Git and when deploying, as Fabric does
+- [ ] Deployment plans and options for single items; deploying paginated reports and `.pbix` files; pipelines in seeds
+- [ ] Consider a real local Git repository in place of the built-in one, so that `git clone` and `push` work
 
 ## Outside this repository
 

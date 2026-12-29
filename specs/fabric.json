@@ -116,6 +116,120 @@
     }
    }
   },
+  "/v1/workspaces/{workspaceId}/roleAssignments": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.platform.WorkspaceRoleAssignments"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "post": {
+    "201": {
+     "headers": [
+      "Location"
+     ],
+     "schema": {
+      "$ref": "platform.definitions.platform.WorkspaceRoleAssignment"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/roleAssignments/{workspaceRoleAssignmentId}": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.platform.WorkspaceRoleAssignment"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "patch": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.platform.WorkspaceRoleAssignment"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "delete": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
   "/v1/workspaces/{workspaceId}/items": {
    "get": {
     "200": {
@@ -507,6 +621,336 @@
     }
    }
   },
+  "/v1/workspaces/{workspaceId}/assignToCapacity": {
+   "post": {
+    "202": {
+     "headers": [],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/unassignFromCapacity": {
+   "post": {
+    "202": {
+     "headers": [],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/git/connection": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.gitIntegration.GitConnection"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/git/connect": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/git/disconnect": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/git/initializeConnection": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.gitIntegration.InitializeGitConnectionResponse"
+     }
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/git/updateFromGit": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/git/status": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.gitIntegration.GitStatusResponse"
+     }
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/git/commitToGit": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/git/myGitCredentials": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.gitIntegration.GitCredentialsConfigurationResponse"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "patch": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.gitIntegration.GitCredentialsConfigurationResponse"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/capacities": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.platform.Capacities"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/capacities/{capacityId}": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.platform.Capacity"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
   "/v1/operations/{operationId}": {
    "get": {
     "200": {
@@ -541,6 +985,589 @@
      "headers": [],
      "schema": {
       "type": "file"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/deploymentPipelines": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.deploymentPipelines.DeploymentPipelines"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "post": {
+    "201": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.deploymentPipelines.DeploymentPipelineExtendedInfo"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/deploymentPipelines/{deploymentPipelineId}": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.deploymentPipelines.DeploymentPipelineExtendedInfo"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "patch": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.deploymentPipelines.DeploymentPipelineExtendedInfo"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "delete": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/deploymentPipelines/{deploymentPipelineId}/roleAssignments": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.deploymentPipelines.DeploymentPipelineRoleAssignments"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.deploymentPipelines.DeploymentPipelineRoleAssignment"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/deploymentPipelines/{deploymentPipelineId}/roleAssignments/{principalId}": {
+   "delete": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/deploymentPipelines/{deploymentPipelineId}/operations": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.deploymentPipelines.DeploymentPipelineOperations"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/deploymentPipelines/{deploymentPipelineId}/operations/{operationId}": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.deploymentPipelines.DeploymentPipelineOperationExtendedInfo"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/deploymentPipelines/{deploymentPipelineId}/stages": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.deploymentPipelines.DeploymentPipelineStages"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/deploymentPipelines/{deploymentPipelineId}/stages/{stageId}": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.deploymentPipelines.DeploymentPipelineStage"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "patch": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.deploymentPipelines.DeploymentPipelineStage"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/deploymentPipelines/{deploymentPipelineId}/stages/{stageId}/items": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.deploymentPipelines.DeploymentPipelineStageItems"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/deploymentPipelines/{deploymentPipelineId}/deploy": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.deploymentPipelines.DeploymentPipelineOperationExtendedInfo"
+     }
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "deployment-id",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/deploymentPipelines/{deploymentPipelineId}/stages/{stageId}/assignWorkspace": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/deploymentPipelines/{deploymentPipelineId}/stages/{stageId}/unassignWorkspace": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/folders": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.platform.Folders"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "post": {
+    "201": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.Folder"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/folders/{folderId}": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.Folder"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "patch": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.Folder"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "delete": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/folders/{folderId}/move": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.Folder"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/items/bulkMove": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.platform.MovedItems"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/items/{itemId}/move": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "platform.definitions.platform.MovedItems"
      }
     },
     "429": {
@@ -1358,6 +2385,236 @@
     "200": {
      "headers": [],
      "schema": null
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/lakehouses": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "lakehouse.definitions.Lakehouses"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "post": {
+    "201": {
+     "headers": [],
+     "schema": {
+      "$ref": "lakehouse.definitions.Lakehouse"
+     }
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/lakehouses/{lakehouseId}": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "lakehouse.definitions.Lakehouse"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "patch": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "lakehouse.definitions.Lakehouse"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   },
+   "delete": {
+    "200": {
+     "headers": [],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/lakehouses/{lakehouseId}/tables": {
+   "get": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "lakehouse.definitions.Tables"
+     }
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/lakehouses/{lakehouseId}/jobs/tableMaintenance/instances": {
+   "post": {
+    "202": {
+     "headers": [],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/lakehouses/{lakehouseId}/getDefinition": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "lakehouse.definitions.LakehouseDefinitionResponse"
+     }
+    },
+    "202": {
+     "headers": [
+      "Location",
+      "Retry-After",
+      "x-ms-operation-id"
+     ],
+     "schema": null
+    },
+    "429": {
+     "headers": [
+      "Retry-After"
+     ],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    },
+    "default": {
+     "headers": [],
+     "schema": {
+      "$ref": "common.definitions.ErrorResponse"
+     }
+    }
+   }
+  },
+  "/v1/workspaces/{workspaceId}/lakehouses/{lakehouseId}/updateDefinition": {
+   "post": {
+    "200": {
+     "headers": [],
+     "schema": {
+      "$ref": "lakehouse.definitions.Lakehouse"
+     }
     },
     "202": {
      "headers": [
@@ -2539,6 +3796,26 @@
     }
    }
   },
+  "common.definitions.AzureDevOpsDetails": {
+   "type": "object",
+   "required": [
+    "organizationName",
+    "projectName"
+   ],
+   "properties": {
+    "organizationName": {
+     "type": "string"
+    },
+    "projectName": {
+     "type": "string"
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.GitProviderDetails"
+    }
+   ]
+  },
   "common.definitions.EntireTenantPrincipal": {
    "type": "object",
    "allOf": [
@@ -2625,6 +3902,84 @@
      }
     }
    }
+  },
+  "common.definitions.Folder": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "displayName": {
+     "type": "string"
+    },
+    "workspaceId": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "parentFolderId": {
+     "type": "string",
+     "format": "uuid"
+    }
+   }
+  },
+  "common.definitions.GitHubDetails": {
+   "type": "object",
+   "required": [
+    "ownerName"
+   ],
+   "properties": {
+    "ownerName": {
+     "type": "string"
+    },
+    "customDomainName": {
+     "type": "string"
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.GitProviderDetails"
+    }
+   ]
+  },
+  "common.definitions.GitProviderDetails": {
+   "type": "object",
+   "required": [
+    "gitProviderType",
+    "repositoryName",
+    "branchName",
+    "directoryName"
+   ],
+   "properties": {
+    "gitProviderType": {
+     "$ref": "common.definitions.GitProviderType"
+    },
+    "repositoryName": {
+     "type": "string"
+    },
+    "branchName": {
+     "type": "string"
+    },
+    "directoryName": {
+     "type": "string"
+    }
+   },
+   "discriminator": "gitProviderType",
+   "variants": {
+    "AzureDevOps": {
+     "$ref": "common.definitions.AzureDevOpsDetails"
+    },
+    "GitHub": {
+     "$ref": "common.definitions.GitHubDetails"
+    }
+   }
+  },
+  "common.definitions.GitProviderType": {
+   "type": "string",
+   "enum": [
+    "AzureDevOps",
+    "GitHub"
+   ]
   },
   "common.definitions.GroupPrincipal": {
    "type": "object",
@@ -2977,6 +4332,15 @@
     {
      "$ref": "common.definitions.AppliedTag"
     }
+   ]
+  },
+  "common.definitions.WorkspaceRole": {
+   "type": "string",
+   "enum": [
+    "Admin",
+    "Member",
+    "Contributor",
+    "Viewer"
    ]
   },
   "common.definitions.WorkspaceType": {
@@ -3604,6 +4968,178 @@
     }
    }
   },
+  "lakehouse.definitions.Lakehouse": {
+   "type": "object",
+   "required": [
+    "type"
+   ],
+   "properties": {
+    "properties": {
+     "$ref": "lakehouse.definitions.LakehouseProperties"
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.Item"
+    }
+   ]
+  },
+  "lakehouse.definitions.LakehouseDefinition": {
+   "type": "object",
+   "required": [
+    "parts"
+   ],
+   "properties": {
+    "format": {
+     "type": "string"
+    },
+    "parts": {
+     "type": "array",
+     "items": {
+      "$ref": "lakehouse.definitions.LakehouseDefinitionPart"
+     }
+    }
+   }
+  },
+  "lakehouse.definitions.LakehouseDefinitionPart": {
+   "type": "object",
+   "properties": {
+    "path": {
+     "type": "string"
+    },
+    "payload": {
+     "type": "string"
+    },
+    "payloadType": {
+     "$ref": "common.definitions.PayloadType"
+    }
+   }
+  },
+  "lakehouse.definitions.LakehouseDefinitionResponse": {
+   "required": [
+    "definition"
+   ],
+   "properties": {
+    "definition": {
+     "$ref": "lakehouse.definitions.LakehouseDefinition"
+    }
+   }
+  },
+  "lakehouse.definitions.LakehouseProperties": {
+   "type": "object",
+   "required": [
+    "oneLakeTablesPath",
+    "oneLakeFilesPath"
+   ],
+   "properties": {
+    "oneLakeTablesPath": {
+     "type": "string"
+    },
+    "oneLakeFilesPath": {
+     "type": "string"
+    },
+    "sqlEndpointProperties": {
+     "$ref": "lakehouse.definitions.SqlEndpointProperties"
+    },
+    "defaultSchema": {
+     "type": "string"
+    }
+   }
+  },
+  "lakehouse.definitions.Lakehouses": {
+   "type": "object",
+   "required": [
+    "value"
+   ],
+   "properties": {
+    "value": {
+     "type": "array",
+     "items": {
+      "$ref": "lakehouse.definitions.Lakehouse"
+     }
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.PaginatedResponse"
+    }
+   ]
+  },
+  "lakehouse.definitions.SqlEndpointProperties": {
+   "type": "object",
+   "required": [
+    "provisioningStatus"
+   ],
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "connectionString": {
+     "type": "string"
+    },
+    "provisioningStatus": {
+     "$ref": "lakehouse.definitions.SqlEndpointProvisioningStatus"
+    }
+   }
+  },
+  "lakehouse.definitions.SqlEndpointProvisioningStatus": {
+   "type": "string",
+   "enum": [
+    "InProgress",
+    "Success",
+    "Failed"
+   ]
+  },
+  "lakehouse.definitions.Table": {
+   "type": "object",
+   "required": [
+    "type",
+    "name",
+    "location",
+    "format"
+   ],
+   "properties": {
+    "type": {
+     "$ref": "lakehouse.definitions.TableType"
+    },
+    "name": {
+     "type": "string"
+    },
+    "location": {
+     "type": "string"
+    },
+    "format": {
+     "type": "string"
+    }
+   }
+  },
+  "lakehouse.definitions.TableType": {
+   "type": "string",
+   "enum": [
+    "Managed",
+    "External"
+   ]
+  },
+  "lakehouse.definitions.Tables": {
+   "type": "object",
+   "required": [
+    "data"
+   ],
+   "properties": {
+    "continuationToken": {
+     "type": "string"
+    },
+    "continuationUri": {
+     "type": "string"
+    },
+    "data": {
+     "type": "array",
+     "items": {
+      "$ref": "lakehouse.definitions.Table"
+     }
+    }
+   }
+  },
   "notebook.definitions.ComputeType": {
    "type": "string",
    "enum": [
@@ -4006,6 +5542,703 @@
     }
    ]
   },
+  "platform.definitions.deploymentPipelines.DeploymentExecutionPlan": {
+   "type": "object",
+   "properties": {
+    "steps": {
+     "type": "array",
+     "items": {
+      "$ref": "platform.definitions.deploymentPipelines.DeploymentExecutionStep"
+     }
+    }
+   }
+  },
+  "platform.definitions.deploymentPipelines.DeploymentExecutionStep": {
+   "required": [
+    "index",
+    "description",
+    "status",
+    "sourceAndTarget"
+   ],
+   "properties": {
+    "index": {
+     "type": "integer"
+    },
+    "description": {
+     "type": "string"
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "NotStarted",
+      "Running",
+      "Succeeded",
+      "Failed"
+     ]
+    },
+    "preDeploymentDiffState": {
+     "$ref": "platform.definitions.deploymentPipelines.ItemPreDeploymentDiffState"
+    },
+    "sourceAndTarget": {
+     "$ref": "platform.definitions.deploymentPipelines.DeploymentSourceAndTarget"
+    },
+    "error": {
+     "$ref": "common.definitions.ErrorResponse"
+    }
+   }
+  },
+  "platform.definitions.deploymentPipelines.DeploymentPipeline": {
+   "required": [
+    "id",
+    "displayName"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "displayName": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    }
+   }
+  },
+  "platform.definitions.deploymentPipelines.DeploymentPipelineExtendedInfo": {
+   "required": [
+    "id",
+    "displayName",
+    "stages"
+   ],
+   "properties": {
+    "stages": {
+     "type": "array",
+     "items": {
+      "$ref": "platform.definitions.deploymentPipelines.DeploymentPipelineStage"
+     }
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "platform.definitions.deploymentPipelines.DeploymentPipeline"
+    }
+   ]
+  },
+  "platform.definitions.deploymentPipelines.DeploymentPipelineOperation": {
+   "required": [
+    "id",
+    "type",
+    "status",
+    "lastUpdatedTime"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "type": {
+     "type": "string",
+     "enum": [
+      "Deploy"
+     ]
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "NotStarted",
+      "Running",
+      "Succeeded",
+      "Failed"
+     ]
+    },
+    "lastUpdatedTime": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "executionStartTime": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "executionEndTime": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "sourceStageId": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "targetStageId": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "performedBy": {
+     "$ref": "common.definitions.Principal"
+    },
+    "preDeploymentDiffInformation": {
+     "$ref": "platform.definitions.deploymentPipelines.PreDeploymentDiffInformation"
+    },
+    "note": {
+     "$ref": "platform.definitions.deploymentPipelines.DeploymentPipelineOperationNote"
+    }
+   }
+  },
+  "platform.definitions.deploymentPipelines.DeploymentPipelineOperationExtendedInfo": {
+   "type": "object",
+   "required": [
+    "id",
+    "type",
+    "status",
+    "lastUpdatedTime"
+   ],
+   "properties": {
+    "executionPlan": {
+     "$ref": "platform.definitions.deploymentPipelines.DeploymentExecutionPlan"
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "platform.definitions.deploymentPipelines.DeploymentPipelineOperation"
+    }
+   ]
+  },
+  "platform.definitions.deploymentPipelines.DeploymentPipelineOperationNote": {
+   "type": "object",
+   "required": [
+    "content"
+   ],
+   "properties": {
+    "content": {
+     "type": "string"
+    },
+    "isTruncated": {
+     "type": "boolean"
+    }
+   }
+  },
+  "platform.definitions.deploymentPipelines.DeploymentPipelineOperations": {
+   "properties": {
+    "value": {
+     "type": "array",
+     "items": {
+      "$ref": "platform.definitions.deploymentPipelines.DeploymentPipelineOperation"
+     }
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.PaginatedResponse"
+    }
+   ]
+  },
+  "platform.definitions.deploymentPipelines.DeploymentPipelineRole": {
+   "type": "string",
+   "enum": [
+    "Admin"
+   ]
+  },
+  "platform.definitions.deploymentPipelines.DeploymentPipelineRoleAssignment": {
+   "required": [
+    "id",
+    "principal",
+    "role"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "principal": {
+     "$ref": "common.definitions.Principal"
+    },
+    "role": {
+     "$ref": "platform.definitions.deploymentPipelines.DeploymentPipelineRole"
+    }
+   }
+  },
+  "platform.definitions.deploymentPipelines.DeploymentPipelineRoleAssignments": {
+   "type": "object",
+   "required": [
+    "value"
+   ],
+   "properties": {
+    "value": {
+     "type": "array",
+     "items": {
+      "$ref": "platform.definitions.deploymentPipelines.DeploymentPipelineRoleAssignment"
+     }
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.PaginatedResponse"
+    }
+   ]
+  },
+  "platform.definitions.deploymentPipelines.DeploymentPipelineStage": {
+   "required": [
+    "id",
+    "order",
+    "displayName"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "order": {
+     "type": "integer"
+    },
+    "displayName": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    },
+    "workspaceId": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "workspaceName": {
+     "type": "string"
+    },
+    "isPublic": {
+     "type": "boolean"
+    }
+   }
+  },
+  "platform.definitions.deploymentPipelines.DeploymentPipelineStageItem": {
+   "required": [
+    "itemId",
+    "itemDisplayName",
+    "itemType"
+   ],
+   "properties": {
+    "itemId": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "itemType": {
+     "$ref": "common.definitions.ItemType"
+    },
+    "itemDisplayName": {
+     "type": "string"
+    },
+    "sourceItemId": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "targetItemId": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "lastDeploymentTime": {
+     "type": "string",
+     "format": "date-time"
+    }
+   }
+  },
+  "platform.definitions.deploymentPipelines.DeploymentPipelineStageItems": {
+   "properties": {
+    "value": {
+     "type": "array",
+     "items": {
+      "$ref": "platform.definitions.deploymentPipelines.DeploymentPipelineStageItem"
+     }
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.PaginatedResponse"
+    }
+   ]
+  },
+  "platform.definitions.deploymentPipelines.DeploymentPipelineStages": {
+   "properties": {
+    "value": {
+     "type": "array",
+     "items": {
+      "$ref": "platform.definitions.deploymentPipelines.DeploymentPipelineStage"
+     }
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.PaginatedResponse"
+    }
+   ]
+  },
+  "platform.definitions.deploymentPipelines.DeploymentPipelines": {
+   "properties": {
+    "value": {
+     "type": "array",
+     "items": {
+      "$ref": "platform.definitions.deploymentPipelines.DeploymentPipeline"
+     }
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.PaginatedResponse"
+    }
+   ]
+  },
+  "platform.definitions.deploymentPipelines.DeploymentSourceAndTarget": {
+   "required": [
+    "sourceItemId"
+   ],
+   "properties": {
+    "sourceItemId": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "sourceItemDisplayName": {
+     "type": "string"
+    },
+    "targetItemId": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "targetItemDisplayName": {
+     "type": "string"
+    },
+    "itemType": {
+     "$ref": "common.definitions.ItemType"
+    }
+   }
+  },
+  "platform.definitions.deploymentPipelines.ItemPreDeploymentDiffState": {
+   "type": "string",
+   "enum": [
+    "New",
+    "Different",
+    "NoDifference"
+   ]
+  },
+  "platform.definitions.deploymentPipelines.PreDeploymentDiffInformation": {
+   "type": "object",
+   "required": [
+    "newItemsCount",
+    "differentItemsCount",
+    "noDifferenceItemsCount"
+   ],
+   "properties": {
+    "newItemsCount": {
+     "type": "integer"
+    },
+    "differentItemsCount": {
+     "type": "integer"
+    },
+    "noDifferenceItemsCount": {
+     "type": "integer"
+    }
+   }
+  },
+  "platform.definitions.gitIntegration.AutomaticGitCredentialsResponse": {
+   "type": "object",
+   "allOf": [
+    {
+     "$ref": "platform.definitions.gitIntegration.GitCredentialsConfigurationResponse"
+    }
+   ]
+  },
+  "platform.definitions.gitIntegration.ChangeType": {
+   "type": "string",
+   "enum": [
+    "Added",
+    "Deleted",
+    "Modified"
+   ]
+  },
+  "platform.definitions.gitIntegration.ConfiguredConnectionGitCredentialsResponse": {
+   "type": "object",
+   "required": [
+    "connectionId"
+   ],
+   "properties": {
+    "connectionId": {
+     "$ref": "platform.definitions.gitIntegration.ConnectionId"
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "platform.definitions.gitIntegration.GitCredentialsConfigurationResponse"
+    }
+   ]
+  },
+  "platform.definitions.gitIntegration.ConflictType": {
+   "type": "string",
+   "enum": [
+    "None",
+    "Conflict",
+    "SameChanges"
+   ]
+  },
+  "platform.definitions.gitIntegration.ConnectionId": {
+   "type": "string",
+   "format": "uuid"
+  },
+  "platform.definitions.gitIntegration.GitConnection": {
+   "type": "object",
+   "properties": {
+    "gitProviderDetails": {
+     "$ref": "common.definitions.GitProviderDetails"
+    },
+    "gitSyncDetails": {
+     "$ref": "platform.definitions.gitIntegration.GitSyncDetails"
+    },
+    "gitConnectionState": {
+     "$ref": "platform.definitions.gitIntegration.GitConnectionState"
+    },
+    "gitConnectionType": {
+     "$ref": "platform.definitions.gitIntegration.GitConnectionType"
+    }
+   }
+  },
+  "platform.definitions.gitIntegration.GitConnectionState": {
+   "type": "string",
+   "enum": [
+    "NotConnected",
+    "Connected",
+    "ConnectedAndInitialized"
+   ]
+  },
+  "platform.definitions.gitIntegration.GitConnectionType": {
+   "type": "string",
+   "enum": [
+    "Full",
+    "Selective"
+   ]
+  },
+  "platform.definitions.gitIntegration.GitCredentialsConfigurationResponse": {
+   "type": "object",
+   "required": [
+    "source"
+   ],
+   "properties": {
+    "source": {
+     "$ref": "platform.definitions.gitIntegration.GitCredentialsSource"
+    }
+   },
+   "discriminator": "source",
+   "variants": {
+    "ConfiguredConnection": {
+     "$ref": "platform.definitions.gitIntegration.ConfiguredConnectionGitCredentialsResponse"
+    },
+    "Automatic": {
+     "$ref": "platform.definitions.gitIntegration.AutomaticGitCredentialsResponse"
+    },
+    "None": {
+     "$ref": "platform.definitions.gitIntegration.NoneGitCredentialsResponse"
+    }
+   }
+  },
+  "platform.definitions.gitIntegration.GitCredentialsSource": {
+   "type": "string",
+   "enum": [
+    "ConfiguredConnection",
+    "Automatic",
+    "None"
+   ]
+  },
+  "platform.definitions.gitIntegration.GitFileChange": {
+   "type": "object",
+   "required": [
+    "path",
+    "conflictType"
+   ],
+   "properties": {
+    "path": {
+     "type": "string"
+    },
+    "workspaceChange": {
+     "$ref": "platform.definitions.gitIntegration.ChangeType"
+    },
+    "remoteChange": {
+     "$ref": "platform.definitions.gitIntegration.ChangeType"
+    },
+    "conflictType": {
+     "$ref": "platform.definitions.gitIntegration.ConflictType"
+    }
+   }
+  },
+  "platform.definitions.gitIntegration.GitStatusResponse": {
+   "type": "object",
+   "required": [
+    "workspaceHead",
+    "remoteCommitHash",
+    "changes"
+   ],
+   "properties": {
+    "workspaceHead": {
+     "type": "string"
+    },
+    "remoteCommitHash": {
+     "type": "string"
+    },
+    "changes": {
+     "type": "array",
+     "items": {
+      "$ref": "platform.definitions.gitIntegration.ItemChange"
+     }
+    }
+   }
+  },
+  "platform.definitions.gitIntegration.GitSyncDetails": {
+   "type": "object",
+   "required": [
+    "head",
+    "lastSyncTime"
+   ],
+   "properties": {
+    "head": {
+     "type": "string"
+    },
+    "lastSyncTime": {
+     "type": "string",
+     "format": "date-time"
+    }
+   }
+  },
+  "platform.definitions.gitIntegration.InitializeGitConnectionResponse": {
+   "type": "object",
+   "properties": {
+    "requiredAction": {
+     "$ref": "platform.definitions.gitIntegration.RequiredAction"
+    },
+    "workspaceHead": {
+     "type": "string"
+    },
+    "remoteCommitHash": {
+     "type": "string"
+    }
+   }
+  },
+  "platform.definitions.gitIntegration.ItemChange": {
+   "type": "object",
+   "required": [
+    "itemMetadata",
+    "conflictType"
+   ],
+   "properties": {
+    "itemMetadata": {
+     "$ref": "platform.definitions.gitIntegration.ItemMetadata"
+    },
+    "remoteChange": {
+     "$ref": "platform.definitions.gitIntegration.ChangeType"
+    },
+    "workspaceChange": {
+     "$ref": "platform.definitions.gitIntegration.ChangeType"
+    },
+    "conflictType": {
+     "$ref": "platform.definitions.gitIntegration.ConflictType"
+    },
+    "fileChanges": {
+     "type": "array",
+     "items": {
+      "$ref": "platform.definitions.gitIntegration.GitFileChange"
+     }
+    }
+   }
+  },
+  "platform.definitions.gitIntegration.ItemIdentifier": {
+   "type": "object",
+   "properties": {
+    "objectId": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "logicalId": {
+     "type": "string",
+     "format": "uuid"
+    }
+   }
+  },
+  "platform.definitions.gitIntegration.ItemMetadata": {
+   "type": "object",
+   "required": [
+    "itemIdentifier",
+    "itemType",
+    "displayName"
+   ],
+   "properties": {
+    "itemIdentifier": {
+     "$ref": "platform.definitions.gitIntegration.ItemIdentifier"
+    },
+    "itemType": {
+     "$ref": "common.definitions.ItemType"
+    },
+    "displayName": {
+     "type": "string"
+    }
+   }
+  },
+  "platform.definitions.gitIntegration.NoneGitCredentialsResponse": {
+   "type": "object",
+   "allOf": [
+    {
+     "$ref": "platform.definitions.gitIntegration.GitCredentialsConfigurationResponse"
+    }
+   ]
+  },
+  "platform.definitions.gitIntegration.RequiredAction": {
+   "type": "string",
+   "enum": [
+    "None",
+    "UpdateFromGit",
+    "CommitToGit"
+   ]
+  },
+  "platform.definitions.platform.Capacities": {
+   "type": "object",
+   "required": [
+    "value"
+   ],
+   "properties": {
+    "value": {
+     "type": "array",
+     "items": {
+      "$ref": "platform.definitions.platform.Capacity"
+     }
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.PaginatedResponse"
+    }
+   ]
+  },
+  "platform.definitions.platform.Capacity": {
+   "type": "object",
+   "required": [
+    "id",
+    "displayName",
+    "sku",
+    "region",
+    "state"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "displayName": {
+     "type": "string"
+    },
+    "sku": {
+     "type": "string"
+    },
+    "region": {
+     "type": "string"
+    },
+    "state": {
+     "$ref": "platform.definitions.platform.CapacityState"
+    },
+    "azureResourceId": {
+     "type": "string"
+    }
+   }
+  },
   "platform.definitions.platform.CapacityAssignmentProgress": {
    "type": "string",
    "enum": [
@@ -4073,6 +6306,29 @@
     "China East 3",
     "China North 2",
     "China North 3"
+   ]
+  },
+  "platform.definitions.platform.CapacityState": {
+   "type": "string",
+   "enum": [
+    "Active",
+    "Inactive"
+   ]
+  },
+  "platform.definitions.platform.Folders": {
+   "type": "object",
+   "properties": {
+    "value": {
+     "type": "array",
+     "items": {
+      "$ref": "common.definitions.Folder"
+     }
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.PaginatedResponse"
+    }
    ]
   },
   "platform.definitions.platform.ItemDefinition": {
@@ -4242,6 +6498,20 @@
     }
    ]
   },
+  "platform.definitions.platform.MovedItems": {
+   "type": "object",
+   "required": [
+    "value"
+   ],
+   "properties": {
+    "value": {
+     "type": "array",
+     "items": {
+      "$ref": "common.definitions.Item"
+     }
+    }
+   }
+  },
   "platform.definitions.platform.OneLakeEndpoints": {
    "type": "object",
    "properties": {
@@ -4375,6 +6645,45 @@
    "allOf": [
     {
      "$ref": "platform.definitions.platform.Workspace"
+    }
+   ]
+  },
+  "platform.definitions.platform.WorkspaceRoleAssignment": {
+   "type": "object",
+   "required": [
+    "id",
+    "principal",
+    "role"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "principal": {
+     "$ref": "common.definitions.Principal"
+    },
+    "role": {
+     "$ref": "common.definitions.WorkspaceRole"
+    }
+   }
+  },
+  "platform.definitions.platform.WorkspaceRoleAssignments": {
+   "type": "object",
+   "required": [
+    "value"
+   ],
+   "properties": {
+    "value": {
+     "type": "array",
+     "items": {
+      "$ref": "platform.definitions.platform.WorkspaceRoleAssignment"
+     }
+    }
+   },
+   "allOf": [
+    {
+     "$ref": "common.definitions.PaginatedResponse"
     }
    ]
   },

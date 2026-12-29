@@ -17,6 +17,9 @@ public sealed record EmptyResponse;
 /// <summary>Starts and reports long-running operations.</summary>
 public sealed class Operations(Store store, TextileClock clock, TextileOptions options, Faults faults)
 {
+    private static readonly OperationKind[] HasNoResult =
+        [OperationKind.UpdateDefinition, OperationKind.CommitToGit, OperationKind.UpdateFromGit];
+
     /// <summary>Whether definition calls answer 202. Both forms are documented as valid.</summary>
     public bool RespondsLater => !options.Synchronous;
 
@@ -25,7 +28,14 @@ public sealed class Operations(Store store, TextileClock clock, TextileOptions o
     /// undone when a fault makes the operation fail or get stuck.
     /// </summary>
     public IResult Run(
-        HttpContext context, OperationKind kind, Item item, Action? effect = null, string? format = null)
+        HttpContext context, OperationKind kind, Item item, Action? effect = null, string? format = null) =>
+        Run(context, kind, item.WorkspaceId, effect, format, item.Id);
+
+    /// <summary>The same for an operation on a whole workspace.</summary>
+    /// <param name="record">Stores more about the operation, also when it has no effect.</param>
+    public IResult Run(
+        HttpContext context, OperationKind kind, string workspaceId, Action? effect = null, string? format = null, string itemId = "",
+        Action<Operation>? record = null)
     {
         FaultOutcome? outcome = null;
         store.InTransactionIf(() =>
@@ -37,9 +47,13 @@ public sealed class Operations(Store store, TextileClock clock, TextileOptions o
 
         var now = clock.GetUtcNow();
         var operation = new Operation(
-            Guid.NewGuid().ToString(), kind, item.WorkspaceId, item.Id, format, now,
+            Guid.NewGuid().ToString(), kind, workspaceId, itemId, format, now,
             FaultOutcome.EndsAt(now, options.OperationDuration, outcome), outcome?.Failure);
-        store.AddOperation(operation);
+        store.InTransaction(() =>
+        {
+            store.AddOperation(operation);
+            record?.Invoke(operation);
+        });
 
         var headers = context.Response.Headers;
         headers.Location = Url(context.Request, operation);
@@ -61,7 +75,7 @@ public sealed class Operations(Store store, TextileClock clock, TextileOptions o
             headers.Location = Url(context.Request, operation);
             headers.RetryAfter = "1";
         }
-        else if (operation.Failure is null && operation.Kind != OperationKind.UpdateDefinition)
+        else if (operation.Failure is null && !HasNoResult.Contains(operation.Kind))
         {
             headers.Location = $"{Url(context.Request, operation)}/result";
         }
@@ -89,6 +103,9 @@ public sealed class Operations(Store store, TextileClock clock, TextileOptions o
                 Results.Ok(ItemResponse.From(store.GetItem(operation.WorkspaceId, operation.ItemId))),
             OperationKind.GetDefinition =>
                 Results.Ok(Definitions.Render(store, operation.WorkspaceId, operation.ItemId, operation.Format)),
+            OperationKind.InitializeGitConnection => Results.Ok(Git.GetRequiredAction(store, operation.WorkspaceId)),
+            OperationKind.GetGitStatus => Results.Ok(Git.GetStatus(store, operation.WorkspaceId, operation.Format)),
+            OperationKind.Deploy => Results.Ok(DeploymentPipelines.Describe(store, operation.WorkspaceId, operation.ItemId, clock.GetUtcNow())),
             _ => Results.Ok(new EmptyResponse()),
         };
     }

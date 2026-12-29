@@ -86,8 +86,9 @@ public sealed class ItemTests() : ApiTestBase(new TextileOptions { PageSize = 2 
     [InlineData(400, "InvalidItemType", """{"displayName":"X","type":"Nope"}""")]
     [InlineData(400, "InvalidRequest", """{"type":"Notebook"}""")]
     [InlineData(400, "InvalidRequest", """{"displayName":"X","type":"Report"}""")]
-    [InlineData(404, "FolderNotFound", """{"displayName":"X","type":"Notebook","folderId":"x"}""")]
-    [InlineData(501, "TextileNotEmulated", """{"displayName":"X","type":"Lakehouse"}""")]
+    [InlineData(404, "FolderNotFound", """{"displayName":"X","type":"Notebook","folderId":"10000000-0000-4000-8000-00000000000f"}""")]
+    [InlineData(400, "InvalidParameter", """{"displayName":"X","type":"Notebook","folderId":"x"}""")]
+    [InlineData(501, "TextileNotEmulated", """{"displayName":"X","type":"Warehouse"}""")]
     [InlineData(400, "CorruptedPayload", """{"displayName":"X","type":"Notebook","definition":{"parts":[]}}""")]
     [InlineData(501, "TextileNotEmulated", """{"displayName":"X","type":"Notebook","creationPayload":{"a":1}}""")]
     public async Task Creation_errors_are_explicit_and_create_nothing(int status, string code, string json)

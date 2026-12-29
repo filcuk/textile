@@ -16,7 +16,7 @@ public sealed class PowerBiTests() : ApiTestBase(new TextileOptions
 })
 {
     private const string Rdl = """<Report xmlns="http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition" />""";
-    private const string Capacity = "30000000-0000-4000-8000-000000000001";
+    private const string Capacity = "c0000000-0000-4000-8000-000000000001";
 
     [Fact]
     public async Task Group_shows_the_workspace_and_its_capacity()

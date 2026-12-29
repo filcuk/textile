@@ -18,9 +18,20 @@ FABRIC = ("microsoft/fabric-rest-api-specs", "13c6764e0b2e213b8a3df5ce58b04bbff8
 POWER_BI = ("microsoft/PowerBI-CSharp", "feb3439a39a0a96fddf389c5a80aac53082fec34", "license.txt")
 
 CORE = {
+    "/capacities": "get",
+    "/capacities/{}": "get",
     "/workspaces": "get post",
     "/workspaces/{}": "get patch delete",
+    "/workspaces/{}/assignToCapacity": "post",
+    "/workspaces/{}/unassignFromCapacity": "post",
+    "/workspaces/{}/roleAssignments": "get post",
+    "/workspaces/{}/roleAssignments/{}": "get patch delete",
+    "/workspaces/{}/folders": "get post",
+    "/workspaces/{}/folders/{}": "get patch delete",
+    "/workspaces/{}/folders/{}/move": "post",
     "/workspaces/{}/items": "get post",
+    "/workspaces/{}/items/bulkMove": "post",
+    "/workspaces/{}/items/{}/move": "post",
     "/workspaces/{}/items/{}": "get patch delete",
     "/workspaces/{}/items/{}/getDefinition": "post",
     "/workspaces/{}/items/{}/updateDefinition": "post",
@@ -30,6 +41,26 @@ CORE = {
     "/workspaces/{}/items/{}/jobs/instances/{}/cancel": "post",
     "/workspaces/{}/items/{}/jobs/{}/schedules": "get post",
     "/workspaces/{}/items/{}/jobs/{}/schedules/{}": "get patch delete",
+    "/workspaces/{}/git/connection": "get",
+    "/workspaces/{}/git/connect": "post",
+    "/workspaces/{}/git/disconnect": "post",
+    "/workspaces/{}/git/myGitCredentials": "get patch",
+    "/workspaces/{}/git/initializeConnection": "post",
+    "/workspaces/{}/git/status": "get",
+    "/workspaces/{}/git/commitToGit": "post",
+    "/workspaces/{}/git/updateFromGit": "post",
+    "/deploymentPipelines": "get post",
+    "/deploymentPipelines/{}": "get patch delete",
+    "/deploymentPipelines/{}/roleAssignments": "get post",
+    "/deploymentPipelines/{}/roleAssignments/{}": "delete",
+    "/deploymentPipelines/{}/stages": "get",
+    "/deploymentPipelines/{}/stages/{}": "get patch",
+    "/deploymentPipelines/{}/stages/{}/items": "get",
+    "/deploymentPipelines/{}/stages/{}/assignWorkspace": "post",
+    "/deploymentPipelines/{}/stages/{}/unassignWorkspace": "post",
+    "/deploymentPipelines/{}/operations": "get",
+    "/deploymentPipelines/{}/operations/{}": "get",
+    "/deploymentPipelines/{}/deploy": "post",
     "/operations/{}": "get",
     "/operations/{}/result": "get",
 }
@@ -44,11 +75,14 @@ TYPED = {
     "/workspaces/{}/*/{}/jobs/execute/schedules/{}": "get patch delete",
     "/workspaces/{}/*/{}/jobs/applyChanges/schedules": "post",
     "/workspaces/{}/*/{}/jobs/applyChanges/instances": "post",
+    "/workspaces/{}/*/{}/jobs/tableMaintenance/instances": "post",
+    "/workspaces/{}/*/{}/tables": "get",
 }
 COLLECTIONS = {
     "dataPipeline": "dataPipelines",
     "dataflow": "dataflows",
     "environment": "environments",
+    "lakehouse": "lakehouses",
     "notebook": "notebooks",
     "orgApp": "orgApps",
     "report": "reports",
@@ -102,6 +136,8 @@ class Source:
         if reference := schema.get("$ref"):
             path, pointer = reference.split("#")
             path = posixpath.normpath(posixpath.join(posixpath.dirname(base), path)) if path else base
+            # Some references spell this folder with a capital, which only works where case does not matter.
+            path = path.replace("Common/", "common/")
             name = pointer.removeprefix("/definitions/")
             # Files repeat names, so each schema is stored under its file as well.
             key = f"{path.removesuffix('.json').replace('/', '.')}.{name}"

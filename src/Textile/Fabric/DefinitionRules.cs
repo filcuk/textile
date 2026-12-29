@@ -27,9 +27,16 @@ public static partial class DefinitionRules
     private static readonly string[] JsonExtensions =
         [".json", ".pbir", ".pbism", ".bim", ".ipynb", ".platform", ".schedules"];
 
-    public static CheckedDefinition Check(Kind kind, DefinitionBody body)
+    public static CheckedDefinition Check(Kind kind, DefinitionBody body) => Check(kind, Decode(body.Parts), NormalizeFormat(body.Format));
+
+    /// <param name="requested">The format that the caller named, if any.</param>
+    public static CheckedDefinition Check(Kind kind, List<DefinitionPart> parts, string? requested = null)
     {
-        var parts = Decode(body.Parts);
+        foreach (var part in parts.Where(part => IsJson(part.Path)))
+        {
+            ParseJson(part.Path, part.Content).Dispose();
+        }
+
         var platform = parts.Find(part => part.Path == PlatformPath);
         if (platform is not null)
         {
@@ -49,11 +56,11 @@ public static partial class DefinitionRules
         var format = kind.ItemType switch
         {
             "Notebook" => NotebookFormat(parts),
+            Lakehouses.ItemType => LakehouseFormat(parts),
             "SemanticModel" => ExclusiveFormat(parts, "TMDL", "TMSL", "model.bim"),
             "Report" => ExclusiveFormat(parts, "PBIR", "PBIR-Legacy", "report.json"),
             _ => null,
         };
-        var requested = NormalizeFormat(body.Format);
         if (requested is not null && kind.Formats.Count > 0
             && !string.Equals(ResolveFormat(kind, requested), format, StringComparison.Ordinal))
         {
@@ -158,11 +165,6 @@ public static partial class DefinitionRules
                 throw Corrupted("the definition exceeds 128 MB");
             }
 
-            if (JsonExtensions.Any(extension => path.EndsWith(extension, StringComparison.OrdinalIgnoreCase)))
-            {
-                ParseJson(path, content).Dispose();
-            }
-
             parts.Add(new DefinitionPart(path, content));
         }
 
@@ -171,6 +173,15 @@ public static partial class DefinitionRules
 
     private static DefinitionPart Require(List<DefinitionPart> parts, string path) =>
         parts.Find(part => part.Path == path) ?? throw Corrupted($"required part '{path}' is missing");
+
+    private static string LakehouseFormat(List<DefinitionPart> parts)
+    {
+        using var metadata = ParseJson(Lakehouses.MetadataPath, Require(parts, Lakehouses.MetadataPath).Content);
+        return metadata.RootElement.ValueKind == JsonValueKind.Object
+            && Property(metadata.RootElement, "defaultSchema").ValueKind is JsonValueKind.Undefined or JsonValueKind.Null or JsonValueKind.String
+            ? Lakehouses.Format
+            : throw Corrupted($"{Lakehouses.MetadataPath} must be an object, and defaultSchema a text");
+    }
 
     private static string NotebookFormat(List<DefinitionPart> parts)
     {
@@ -212,7 +223,11 @@ public static partial class DefinitionRules
             Guid.TryParse(logicalId, out var id) && id != Guid.Empty ? id.ToString() : null);
     }
 
-    private static string ReadSemanticModelId(DefinitionPart part)
+    private static string ReadSemanticModelId(DefinitionPart part) => FindSemanticModelId(part)
+        ?? throw Corrupted("'definition.pbir' must reference a semantic model ID through byConnection");
+
+    /// <summary>The ID of the model that a report is connected to, or null if it names none.</summary>
+    public static string? FindSemanticModelId(DefinitionPart part)
     {
         using var document = ParseJson(part.Path, part.Content);
         var connection = Property(Property(document.RootElement, "datasetReference"), "byConnection");
@@ -220,8 +235,11 @@ public static partial class DefinitionRules
         var candidate = match.Success ? match.Groups[1].Value : Text(connection, "pbiModelDatabaseName");
         return Guid.TryParse(candidate, out var id)
             ? id.ToString()
-            : throw Corrupted("'definition.pbir' must reference a semantic model ID through byConnection");
+            : null;
     }
+
+    public static bool IsJson(string path) =>
+        JsonExtensions.Any(extension => path.EndsWith(extension, StringComparison.OrdinalIgnoreCase));
 
     public static JsonDocument ParseJson(string path, byte[] content)
     {

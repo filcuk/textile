@@ -96,6 +96,7 @@ public static class DefaultDefinitions
             """),
             ("mashup.pq", "section Section1;\n")),
         "Environment" => Build(("Setting/Sparkcompute.yml", SparkCompute)),
+        Lakehouses.ItemType => Lakehouse(null),
         "Notebook" => format == "ipynb"
             ? Build(("artifact.content.ipynb", Ipynb)) with { Format = format }
             : Build(("notebook-content.py", NotebookSource)) with { Format = "fabricGitSource" },
@@ -134,6 +135,35 @@ public static class DefaultDefinitions
             """)),
         _ => null,
     };
+
+    /// <summary>An empty lakehouse, whose Git integration covers shortcuts but not access roles.</summary>
+    public static Definition Lakehouse(string? defaultSchema)
+    {
+        var definition = Build(
+            (Lakehouses.MetadataPath, defaultSchema is null ? "{}" : $$"""{"defaultSchema":"{{JsonEncodedText.Encode(defaultSchema)}}"}"""),
+            ("shortcuts.metadata.json", "[]"),
+            ("alm.settings.json", """
+                {
+                  "version": "1.0.1",
+                  "objectTypes": [
+                    {
+                      "name": "Shortcuts",
+                      "state": "Enabled",
+                      "subObjectTypes": [
+                        { "name": "Shortcuts.OneLake", "state": "Enabled" },
+                        { "name": "Shortcuts.AdlsGen2", "state": "Enabled" },
+                        { "name": "Shortcuts.Dataverse", "state": "Enabled" },
+                        { "name": "Shortcuts.AmazonS3", "state": "Enabled" },
+                        { "name": "Shortcuts.S3Compatible", "state": "Enabled" },
+                        { "name": "Shortcuts.GoogleCloudStorage", "state": "Enabled" }
+                      ]
+                    },
+                    { "name": "DataAccessRoles", "state": "Disabled" }
+                  ]
+                }
+                """));
+        return definition with { Format = Lakehouses.Format };
+    }
 
     // Raw strings take the line endings of this file, which depend on the checkout.
     private static Definition Build(params (string Path, string Text)[] parts) => new(

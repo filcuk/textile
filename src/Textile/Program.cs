@@ -1,22 +1,35 @@
 using System.CommandLine;
+using System.CommandLine.Parsing;
 using System.Net;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using Textile;
 using Textile.Core;
 
+const string PasswordVariable = "TEXTILE_CERTIFICATE_PASSWORD";
+
 var portOption = new Option<int>("--port", "-p")
 {
     Description = "Port to listen on. Use 0 to pick a free port.",
     DefaultValueFactory = _ => 5080,
 };
-portOption.Validators.Add(result =>
+portOption.Validators.Add(result => CheckPort(result, "--port"));
+
+var httpsPortOption = new Option<int?>("--https-port")
 {
-    if (result.GetValueOrDefault<int>() is < 0 or > 65535)
-    {
-        result.AddError("--port must be between 0 and 65535.");
-    }
-});
+    Description = "Also listen for HTTPS on this port. Use 0 to pick a free port.",
+};
+httpsPortOption.Validators.Add(result => CheckPort(result, "--https-port"));
+
+var certificateOption = new Option<string?>("--certificate")
+{
+    Description = "PEM or PFX file for HTTPS. The default is the .NET development certificate. "
+        + $"A password is read from the variable {PasswordVariable}.",
+};
+var certificateKeyOption = new Option<string?>("--certificate-key")
+{
+    Description = "PEM file with the key, if it is not in the same file as the certificate.",
+};
 
 var listenOption = new Option<IPAddress>("--listen")
 {
@@ -60,8 +73,20 @@ var synchronousOption = new Option<bool>("--synchronous")
 
 var serve = new Command("serve", "Start the emulator.")
 {
-    portOption, listenOption, dataOption, seedOption, pageSizeOption, operationSecondsOption, jobSecondsOption, synchronousOption,
+    portOption, httpsPortOption, certificateOption, certificateKeyOption, listenOption, dataOption, seedOption, pageSizeOption, operationSecondsOption, jobSecondsOption, synchronousOption,
 };
+serve.Validators.Add(result =>
+{
+    if (result.GetResult(certificateOption) is not null && result.GetResult(httpsPortOption) is null)
+    {
+        result.AddError("--certificate needs --https-port.");
+    }
+
+    if (result.GetResult(certificateKeyOption) is not null && result.GetResult(certificateOption) is null)
+    {
+        result.AddError("--certificate-key needs --certificate.");
+    }
+});
 serve.SetAction(async (parsed, cancellationToken) =>
 {
     var port = parsed.GetValue(portOption);
@@ -79,8 +104,19 @@ serve.SetAction(async (parsed, cancellationToken) =>
     WebApplication app;
     try
     {
+        var certificate = parsed.GetValue(certificateOption) is { } path
+            ? Https.Load(path, parsed.GetValue(certificateKeyOption), Environment.GetEnvironmentVariable(PasswordVariable))
+            : null;
         app = TextileApp.Create(options, builder =>
-            builder.WebHost.ConfigureKestrel(kestrel => kestrel.Listen(address, port)));
+        {
+            // It would show a failed start with a stack trace, in addition to the message below.
+            builder.Logging.AddFilter("Microsoft.Extensions.Hosting.Internal.Host", LogLevel.Critical);
+            builder.WebHost.ConfigureKestrel(kestrel => kestrel.Listen(address, port));
+            if (parsed.GetValue(httpsPortOption) is { } httpsPort)
+            {
+                builder.ListenHttps(address, httpsPort, certificate);
+            }
+        });
     }
     catch (Exception error) when (error is ApiException or IOException or JsonException or SqliteException
         or UnauthorizedAccessException or InvalidDataException)
@@ -91,7 +127,17 @@ serve.SetAction(async (parsed, cancellationToken) =>
 
     await using (app)
     {
-        await app.RunAsync(cancellationToken);
+        try
+        {
+            await app.StartAsync(cancellationToken);
+        }
+        catch (Exception error) when (error is IOException or InvalidOperationException)
+        {
+            Console.Error.WriteLine($"Could not start: {error.Message}");
+            return 1;
+        }
+
+        await app.WaitForShutdownAsync(cancellationToken);
     }
 
     return 0;
@@ -113,6 +159,14 @@ token.SetAction(parsed => Console.WriteLine(
 
 var root = new RootCommand("Local emulator of the Microsoft Fabric and Power BI REST APIs.") { serve, token };
 return await root.Parse(args).InvokeAsync();
+
+static void CheckPort(OptionResult result, string name)
+{
+    if (result.GetValueOrDefault<int?>() is < 0 or > 65535)
+    {
+        result.AddError($"{name} must be between 0 and 65535.");
+    }
+}
 
 static Option<double> SecondsOption(string name, string description)
 {

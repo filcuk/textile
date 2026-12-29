@@ -40,9 +40,19 @@ public static class Definitions
     public static DefinitionResponse Render(Store store, string workspaceId, string itemId, string? format)
     {
         var item = store.GetItem(workspaceId, itemId);
+        var definition = Read(store, item, format);
+        return new DefinitionResponse(new DefinitionBody(
+            definition.Format,
+            [.. definition.Parts.Append(DefinitionRules.BuildPlatform(item)).Select(part =>
+                new DefinitionPartBody(part.Path, Convert.ToBase64String(part.Content), DefinitionRules.PayloadType))]));
+    }
+
+    /// <summary>Reads a definition in the wanted or the default format, without <c>.platform</c>.</summary>
+    public static Definition Read(Store store, Item item, string? format)
+    {
         var kind = RequireKind(item);
         var wanted = DefinitionRules.ResolveFormat(kind, format) ?? kind.DefaultFormat;
-        var definition = store.GetDefinition(itemId)
+        var definition = store.GetDefinition(item.Id)
             ?? DefaultDefinitions.For(item, wanted)
             ?? throw ApiException.NotEmulated($"the definition of a {item.Type} seeded without one");
         if (definition.Format is Pbix.Format or Pbix.WorkbookFormat)
@@ -60,10 +70,7 @@ public static class Definitions
             };
         }
 
-        return new DefinitionResponse(new DefinitionBody(
-            definition.Format,
-            [.. definition.Parts.Append(DefinitionRules.BuildPlatform(item)).Select(part =>
-                new DefinitionPartBody(part.Path, Convert.ToBase64String(part.Content), DefinitionRules.PayloadType))]));
+        return definition;
     }
 
     private static void MapCollection(IEndpointRouteBuilder routes, string collection, string? itemType)
@@ -98,6 +105,9 @@ public static class Definitions
                 Workspaces.ValidateUpdate(new UpdateRequest(platform.DisplayName, platform.Description), Items.MaxDescription);
             }
 
+            Lakehouses.CheckName(item.Type, platform?.DisplayName);
+            Lakehouses.CheckSchemas(item, store.GetDefinition(item.Id), definition.Definition);
+
             void Update()
             {
                 store.SetDefinition(item.Id, definition.Definition, definition.SemanticModelId, definition.Roles);
@@ -110,7 +120,9 @@ public static class Definitions
             }
 
             store.InTransaction(Update);
-            return Results.Ok();
+            return itemType == Lakehouses.ItemType
+                ? Results.Ok(ItemResponse.From(store.GetItem(item.WorkspaceId, item.Id)))
+                : Results.Ok();
         });
     }
 

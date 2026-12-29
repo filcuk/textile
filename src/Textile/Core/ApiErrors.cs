@@ -1,11 +1,12 @@
 using Textile.Control;
+using Textile.OneLake;
 
 namespace Textile.Core;
 
 /// <summary>Error body in the Fabric REST API shape.</summary>
 public sealed record ApiError(string RequestId, string ErrorCode, string Message);
 
-/// <summary>Error body in the Power BI REST API shape.</summary>
+/// <summary>Error body in the shape of the Power BI REST API, and of OneLake.</summary>
 public sealed record PowerBiError(PowerBiErrorDetail Error);
 
 public sealed record PowerBiErrorDetail(string Code, string Message);
@@ -40,6 +41,11 @@ public static class ApiErrors
     {
         RequestLog.NoteError(context, code);
         context.Response.StatusCode = status;
+        if (context.Request.Path.StartsWithSegments(OneLakeApi.Root))
+        {
+            return OneLakeApi.WriteErrorAsync(context, code, message);
+        }
+
         return context.Request.Path.StartsWithSegments("/v1.0")
             ? context.Response.WriteAsJsonAsync(
                 new PowerBiError(new PowerBiErrorDetail(code, message)), TextileJsonContext.Default.PowerBiError)

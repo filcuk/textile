@@ -483,6 +483,8 @@ $RECYCLE.BIN/
 
 # Textile
 /artifacts/
+*.pem
+*.key
 *.db
 *.db-shm
 *.db-wal
